@@ -7,6 +7,7 @@ import { addGlow } from '../core/look';
 import { many, Inst } from '../core/build';
 import { ChunkedGeo, Geo, P3, UP } from '../core/geo';
 import { lots, Lot } from './lots';
+import { applyFacade } from '../core/assets';
 
 function facade(wall: string, glass: string[], cols: number, rows: number, frame: number, mural = false) {
   const lit: number[][] = [];
@@ -58,7 +59,9 @@ function walls(g: Geo, l: Lot, top: number) {
 }
 
 export function buildBuildings() {
-  const styles = makeStyles(), facades = styles.map(() => new ChunkedGeo()), roofs = new ChunkedGeo(), shingles = new ChunkedGeo(), shops = new ChunkedGeo();
+  const styles = makeStyles();
+  styles.forEach((m, i) => applyFacade(m, 'facade' + i)); // downloaded photo facades replace the drawn ones where listed
+  const facades = styles.map(() => new ChunkedGeo()), roofs = new ChunkedGeo(), shingles = new ChunkedGeo(), shops = new ChunkedGeo();
   const units: Inst[] = [], parapets: Inst[] = [], awnings: Inst[][] = [[], [], []];
   for (const l of lots) {
     const top = l.base + l.h, ry = -l.rot;

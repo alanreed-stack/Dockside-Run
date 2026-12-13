@@ -12,6 +12,7 @@ export function many(geo: T.BufferGeometry, m: T.Material, list: Inst[], cast = 
 
 /** Like many(), but split into map chunks with their own bounds so off-screen chunks are skipped. */
 export function manyChunked(geo: T.BufferGeometry, m: T.Material, list: Inst[], cast = true, size = 1000) {
+  const made: T.InstancedMesh[] = [];
   const groups = new Map<string, Inst[]>();
   for (const p of list) { const k = `${Math.floor(p[0] / size)},${Math.floor(p[2] / size)}`; (groups.get(k) || groups.set(k, []).get(k)).push(p); }
   const d = new T.Object3D();
@@ -20,6 +21,7 @@ export function manyChunked(geo: T.BufferGeometry, m: T.Material, list: Inst[], 
     g.boundingSphere = new T.Sphere(new T.Vector3((i + .5) * size, 40, (j + .5) * size), size * .75 + 120);
     const o = new T.InstancedMesh(g, m, items.length);
     items.forEach((p, n) => { d.position.set(p[0], p[1], p[2]); d.scale.set(p[3], p[4], p[5]); d.rotation.set(0, p[6] || 0, 0); d.updateMatrix(); o.setMatrixAt(n, d.matrix); });
-    o.castShadow = cast; o.receiveShadow = true; scene.add(o);
+    o.castShadow = cast; o.receiveShadow = true; scene.add(o); made.push(o);
   }
+  return made;
 }

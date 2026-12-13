@@ -7,12 +7,16 @@ import { nodes, edges, edgePoint, project, edgesNear, SIDEWALK } from './roadgra
 import { terrainH } from './terrain';
 import { trees } from './lots';
 import { addGlow } from '../core/look';
+import { CHUNK, propModel, placeModel, farVersion } from './prop-models';
 
 /** Ground positions under each street lamp, for the night light pools. */
 export const lampSpots: [number, number][] = [];
 
 export function buildProps() {
-  const poles: Inst[] = [], arms: Inst[] = [], lamps: Inst[] = [], hyd: Inst[] = [], seats: Inst[] = [], trunks: Inst[] = [], leaves: Inst[] = [];
+  const poles: Inst[] = [], arms: Inst[] = [], lamps: Inst[] = [], hyd: Inst[] = [], seats: Inst[] = [], trunks: Inst[] = [], leaves: Inst[] = [], bins: Inst[] = [], boxes: Inst[] = [];
+  // downloaded models, placed per item as [x, y, z, rotY]; each list stays empty when its model is missing
+  const lampM = propModel('lamp'), hydM = propModel('hydrant'), benchM = propModel('bench'), binM = propModel('trashcan'), boxM = propModel('utilitybox');
+  const lampAt: number[][] = [], hydAt: number[][] = [], benchAt: number[][] = [], binAt: number[][] = [], boxAt: number[][] = [];
   const clearOfOthers = (self: number, x: number, y: number) => !edgesNear(x, y).some(i => i !== self && edges[i].drive && !edges[i].elevated && (() => { const p = project(edges[i], x, y); return p.s > -30 && p.s < edges[i].len + 30 && Math.abs(p.lat) < edges[i].half + 4; })());
   for (const e of edges) {
     if (!e.ground) continue;
@@ -24,11 +28,21 @@ export function buildProps() {
       poles.push([p.x, g + 31, p.y, 1.3, 62, 1.3]);
       arms.push([p.x + inX * 9, g + 61, p.y + inY * 9, 20, 2, 2, -Math.atan2(inY, inX)]);
       lamps.push([p.x + inX * 19, g + 60, p.y + inY * 19, 7, 2.5, 7]);
+      if (lampM) lampAt.push([p.x, g, p.y, rnd() * 6]);
     }
     for (let s = A.r + 40 + rnd() * 150; s < e.len - B.r - 20; s += 180 + rnd() * 120) {
       const side = rnd() < .5 ? -1 : 1, p = edgePoint(e, s, side * (e.half + 3)); if (!clearOfOthers(e.id, p.x, p.y)) continue;
-      const g = terrainH(p.x, p.y); hyd.push([p.x, g + 4, p.y, 2.4, 8, 2.4]);
-      if (rnd() < .5) { const q = edgePoint(e, s + 30, side * (e.half + SIDEWALK - 4)), gq = terrainH(q.x, q.y); seats.push([q.x, gq + 4, q.y, 18, 2, 6, -rot], [edgePoint(e, s + 30, side * (e.half + SIDEWALK - 1)).x, gq + 8, edgePoint(e, s + 30, side * (e.half + SIDEWALK - 1)).y, 18, 6, 1.5, -rot]); }
+      const g = terrainH(p.x, p.y); hyd.push([p.x, g + 4, p.y, 2.4, 8, 2.4]); hydAt.push([p.x, g, p.y, rnd() * 6]);
+      if (rnd() < .5) {
+        const q = edgePoint(e, s + 30, side * (e.half + SIDEWALK - 4)), gq = terrainH(q.x, q.y), b = edgePoint(e, s + 30, side * (e.half + SIDEWALK - 1));
+        seats.push([q.x, gq + 4, q.y, 18, 2, 6, -rot], [b.x, gq + 8, b.y, 18, 6, 1.5, -rot]);
+        benchAt.push([(q.x + b.x) / 2, gq, (q.y + b.y) / 2, -rot + (side > 0 ? Math.PI : 0)]); // backrest away from the road
+        const t = edgePoint(e, s + 46, side * (e.half + SIDEWALK - 3)), gt = terrainH(t.x, t.y); // a trash can beside the bench
+        bins.push([t.x, gt + 4.5, t.y, 4.5, 9, 4.5]); binAt.push([t.x, gt, t.y, rnd() * 6]);
+      } else if (rnd() < .3) {
+        const u = edgePoint(e, s + 20, side * (e.half + SIDEWALK - 2.5)), gu = terrainH(u.x, u.y); // utility box at the back of the sidewalk
+        boxes.push([u.x, gu + 6, u.y, 5, 12, 4, -rot]); boxAt.push([u.x, gu, u.y, -rot + (side > 0 ? -Math.PI / 2 : Math.PI / 2)]);
+      }
     }
   }
   for (const [x, y, r] of trees) {
@@ -36,10 +50,22 @@ export function buildProps() {
     for (let i = 0; i < 4; i++) leaves.push([x + (rnd() - .5) * r * 1.3, g + 22 + r * .5 + rnd() * r * .8, y + (rnd() - .5) * r * 1.3, r * (.55 + rnd() * .35), r * (.55 + rnd() * .3), r * (.55 + rnd() * .35), rnd() * 6]);
   }
   const metal = mat('#4a4f54', .4, .7);
-  manyChunked(cyl, metal, poles); manyChunked(unit, metal, arms);
-  manyChunked(unit, addGlow(new T.MeshStandardMaterial({ color: lin('#fff1cc'), emissive: lin('#ffd890'), emissiveIntensity: 1 }), .1, 4), lamps, false);
-  lampSpots.length = 0; for (const l of lamps) lampSpots.push([l[0], l[2]]);
-  manyChunked(cyl, mat('#c23a2c', .4, .3), hyd); manyChunked(unit, mat('#7a5436', .7), seats);
+  // code shapes, chunked like the models so far chunks can show them in place of the models
+  const far = (geo: T.BufferGeometry, m: T.Material, list: Inst[], hasModel: unknown, cast = true) => { const made = manyChunked(geo, m, list, cast, CHUNK); if (hasModel) farVersion(made); };
+  far(cyl, metal, poles, lampM); far(unit, metal, arms, lampM);
+  far(unit, addGlow(new T.MeshStandardMaterial({ color: lin('#fff1cc'), emissive: lin('#ffd890'), emissiveIntensity: 1 }), .1, 4), lamps, lampM, false);
+  far(cyl, mat('#c23a2c', .4, .3), hyd, hydM); far(unit, mat('#7a5436', .7), seats, benchM);
+  far(cyl, mat('#3d4246', .6, .5), bins, binM, false); far(unit, mat('#6f7a72', .6, .3), boxes, boxM, false);
+  lampSpots.length = 0;
+  if (lampM) {
+    // the model lamp sits on a post with the light on top, so its night glow and light pool are at the post
+    lampM.scene.traverse(o => { const m = (o as T.Mesh).material as T.MeshStandardMaterial; if (m && /glass|bulb/i.test(m.name)) { m.emissive = lin('#ffd890'); addGlow(m, .1, 4); } });
+    placeModel(lampM, lampAt); for (const l of lampAt) lampSpots.push([l[0], l[2]]);
+  } else for (const l of lamps) lampSpots.push([l[0], l[2]]);
+  if (hydM) placeModel(hydM, hydAt, false);
+  if (benchM) placeModel(benchM, benchAt);
+  if (binM) placeModel(binM, binAt, false);
+  if (boxM) placeModel(boxM, boxAt, false);
   manyChunked(cyl, mat('#5a4030'), trunks);
   manyChunked(new T.IcosahedronGeometry(1, 1), new T.MeshStandardMaterial({ color: lin('#3f6a30'), roughness: 1, flatShading: true }), leaves);
 }

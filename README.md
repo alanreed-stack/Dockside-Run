@@ -59,5 +59,8 @@ resolution, crowds, bloom, ambient occlusion, speed blur and film grain one by o
   that darken, gloss up and form puddles. On wet roads the lamp light stretches into reflections. The menu can fix it to clear or rain.
 - **Level of detail**: people beyond 14 m and cars beyond 26 m switch to baked copies with one mesh per material.
 - **Downloaded art**: `src/core/assets.ts` loads glTF models (Draco or meshopt), PBR texture sets and HDR skies listed in
-  `assets/manifest.json`. Anything missing falls back to the look drawn in code. Road and sidewalk textures, the daytime sky
-  reflections and the car models already pick up downloads when they are listed.
+  `assets/manifest.json`. Anything missing falls back to the look drawn in code. In use now (all CC0, see `assets/LICENSES.md`):
+  a Poly Haven sky for daytime reflections, Poly Haven asphalt and sidewalk textures, ambientCG photo facades with lit night
+  windows on building styles 0-6, and Poly Haven street lamps, hydrants, benches, trash cans and utility boxes.
+  Street props show as models within about 1 km of the camera and as the cheap code shapes beyond (`src/world/prop-models.ts`).
+  Cars still use the code-drawn body until car models are listed under `models.cars`.

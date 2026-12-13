@@ -4,7 +4,8 @@
 //
 // manifest.json:
 //   hdri:     { "day": "hdri/name_1k.hdr" }
-//   textures: { "asphalt": { "map": "...jpg", "normal": "...jpg", "roughness": "...jpg", "size": 120 } }   size = world units one tile covers
+//   textures: { "asphalt": { "map": "...jpg", "normal": "...jpg", "roughness": "...jpg", "ao": "...jpg", "emission": "...jpg", "size": 120 } }
+//             size = world units one tile covers. "facade0".."facade13" replace the building facade styles of that index.
 //   models:   { "cars": [ { "file": "models/cars/sedan.glb", "length": 46, "yaw": 0, "paint": "Body" } ] }
 //             length = target length along the car (world units, 10 = 1 m), yaw = turn so it faces +x, paint = material name to recolour
 import * as T from 'three';
@@ -14,7 +15,7 @@ import { HDRLoader } from 'three/examples/jsm/loaders/HDRLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { renderer } from './renderer';
 
-export interface TexSet { map?: T.Texture; normalMap?: T.Texture; roughnessMap?: T.Texture; aoMap?: T.Texture; size: number }
+export interface TexSet { map?: T.Texture; normalMap?: T.Texture; roughnessMap?: T.Texture; aoMap?: T.Texture; emissiveMap?: T.Texture; size: number }
 export interface ModelEntry { file: string; length?: number; height?: number; yaw?: number; paint?: string }
 export interface Model { scene: T.Object3D; entry: ModelEntry }
 
@@ -55,8 +56,8 @@ export async function loadAssets() {
   const draco = new DRACOLoader(); draco.setDecoderPath(root + 'libs/draco/'); gltf.setDRACOLoader(draco); gltf.setMeshoptDecoder(MeshoptDecoder);
   const jobs: Promise<unknown>[] = [];
   for (const [k, f] of Object.entries<string>(man.hdri || {})) jobs.push(new HDRLoader().loadAsync(root + f).then(t => { t.mapping = T.EquirectangularReflectionMapping; hdris.set(k, t); }, () => console.warn('hdri not loaded:', f)));
-  for (const [k, s] of Object.entries<any>(man.textures || {})) jobs.push(Promise.all([loadTex(s.map, true), loadTex(s.normal, false), loadTex(s.roughness, false), loadTex(s.ao, false)])
-    .then(([map, normalMap, roughnessMap, aoMap]) => { if (map) textures.set(k, { map, normalMap, roughnessMap, aoMap, size: s.size || 100 }); }));
+  for (const [k, s] of Object.entries<any>(man.textures || {})) jobs.push(Promise.all([loadTex(s.map, true), loadTex(s.normal, false), loadTex(s.roughness, false), loadTex(s.ao, false), loadTex(s.emission, true)])
+    .then(([map, normalMap, roughnessMap, aoMap, emissiveMap]) => { if (map) textures.set(k, { map, normalMap, roughnessMap, aoMap, emissiveMap, size: s.size || 100 }); }));
   for (const [k, list] of Object.entries<ModelEntry[]>(man.models || {})) jobs.push(Promise.all(list.map(loadModel)).then(r => { const ok = r.filter(Boolean) as Model[]; if (ok.length) models.set(k, ok); }));
   await Promise.all(jobs); draco.dispose();
 }
@@ -72,6 +73,22 @@ export function applyTexSet(m: T.MeshStandardMaterial, name: string, uvUnit: num
   const rep = uvUnit / s.size;
   for (const k of ['map', 'normalMap', 'roughnessMap', 'aoMap'] as const) { const t = s[k]; if (t) { const c = t.clone(); c.repeat.set(rep, rep); c.needsUpdate = true; (m as any)[k] = c; } }
   m.bumpMap = null; if (s.roughnessMap) m.roughness = 1; m.color.set(0xffffff); m.needsUpdate = true;
+  return true;
+}
+
+/**
+ * Puts a downloaded facade set (photo walls with windows) on a building material. Building walls have one
+ * UV unit per ~110 world units across and 100 up; size is the world units one texture tile covers.
+ * The emission map lights the windows at night through the material's glow entry.
+ */
+export function applyFacade(m: T.MeshStandardMaterial, name: string) {
+  const s = textures.get(name); if (!s) return false;
+  for (const k of ['map', 'normalMap', 'roughnessMap', 'emissiveMap'] as const) {
+    const t = s[k]; if (!t) { (m as any)[k] = null; continue; }
+    const c = t.clone(); c.repeat.set(110 / s.size, 100 / s.size); c.needsUpdate = true; (m as any)[k] = c;
+  }
+  if (!s.emissiveMap) m.emissive.set(0x000000);
+  m.roughness = 1; m.metalness = .1; m.color.set(0xffffff); m.needsUpdate = true;
   return true;
 }
 

@@ -1,6 +1,101 @@
 {
   "note": "Lists the downloaded assets the game loads. Anything missing falls back to the look drawn in code. Paths are relative to assets/. See src/core/assets.ts for the format.",
-  "hdri": {},
-  "textures": {},
-  "models": {}
+  "hdri": {
+    "day": "hdri/kloofendal_48d_partly_cloudy_puresky_1k.hdr"
+  },
+  "textures": {
+    "asphalt": {
+      "map": "textures/asphalt_02/asphalt_02_diff_1k.jpg",
+      "normal": "textures/asphalt_02/asphalt_02_nor_gl_1k.jpg",
+      "roughness": "textures/asphalt_02/asphalt_02_rough_1k.jpg",
+      "size": 200
+    },
+    "paving": {
+      "map": "textures/concrete_pavement/concrete_pavement_diff_1k.jpg",
+      "normal": "textures/concrete_pavement/concrete_pavement_nor_gl_1k.jpg",
+      "roughness": "textures/concrete_pavement/concrete_pavement_rough_1k.jpg",
+      "size": 60
+    },
+    "facade0": {
+      "map": "textures/facades/Facade018A_Color.jpg",
+      "normal": "textures/facades/Facade018A_NormalGL.jpg",
+      "roughness": "textures/facades/Facade018A_Roughness.jpg",
+      "emission": "textures/facades/Facade018A_Emission.jpg",
+      "size": 110
+    },
+    "facade1": {
+      "map": "textures/facades/Facade020A_Color.jpg",
+      "normal": "textures/facades/Facade020A_NormalGL.jpg",
+      "roughness": "textures/facades/Facade020A_Roughness.jpg",
+      "emission": "textures/facades/Facade020A_Emission.jpg",
+      "size": 130
+    },
+    "facade2": {
+      "map": "textures/facades/Facade019A_Color.jpg",
+      "normal": "textures/facades/Facade019A_NormalGL.jpg",
+      "roughness": "textures/facades/Facade019A_Roughness.jpg",
+      "emission": "textures/facades/Facade019A_Emission.jpg",
+      "size": 130
+    },
+    "facade3": {
+      "map": "textures/facades/Facade022A_Color.jpg",
+      "normal": "textures/facades/Facade022A_NormalGL.jpg",
+      "roughness": "textures/facades/Facade022A_Roughness.jpg",
+      "emission": "textures/facades/Facade022A_Emission.jpg",
+      "size": 480
+    },
+    "facade4": {
+      "map": "textures/facades/Facade021A_Color.jpg",
+      "normal": "textures/facades/Facade021A_NormalGL.jpg",
+      "roughness": "textures/facades/Facade021A_Roughness.jpg",
+      "emission": "textures/facades/Facade021A_Emission.jpg",
+      "size": 480
+    },
+    "facade5": {
+      "map": "textures/facades/Facade024A_Color.jpg",
+      "normal": "textures/facades/Facade024A_NormalGL.jpg",
+      "roughness": "textures/facades/Facade024A_Roughness.jpg",
+      "emission": "textures/facades/Facade024A_Emission.jpg",
+      "size": 480
+    },
+    "facade6": {
+      "map": "textures/facades/Facade002_Color.jpg",
+      "normal": "textures/facades/Facade002_NormalGL.jpg",
+      "roughness": "textures/facades/Facade002_Roughness.jpg",
+      "emission": "textures/facades/Facade002_Emission.jpg",
+      "size": 300
+    }
+  },
+  "models": {
+    "lamp": [
+      {
+        "file": "models/props/street_lamp_01.glb",
+        "height": 55
+      }
+    ],
+    "hydrant": [
+      {
+        "file": "models/props/fire_hydrant.glb",
+        "height": 8
+      }
+    ],
+    "bench": [
+      {
+        "file": "models/props/street_bench.glb",
+        "length": 20
+      }
+    ],
+    "trashcan": [
+      {
+        "file": "models/props/metal_trash_can.glb",
+        "height": 9
+      }
+    ],
+    "utilitybox": [
+      {
+        "file": "models/props/utility_box_01.glb",
+        "height": 12
+      }
+    ]
+  }
 }
