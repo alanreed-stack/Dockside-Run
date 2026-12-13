@@ -1,0 +1,25 @@
+// Heads-up display: cash, heat stars, weapon, health, job banner and toasts.
+import { $ } from '../config';
+import { S } from '../state';
+import { guns } from '../combat/weapons';
+import { audio } from '../audio/sound';
+
+export function toast(t: string) { $('toast').textContent = t; S.msgT = 2.2; }
+
+/** Counts down the toast and clears it when time runs out. */
+export function tickToast(dt: number) { if (S.msgT > 0 && (S.msgT -= dt) <= 0) $('toast').textContent = ''; }
+
+export function hud() {
+  const { wi, ammo, job } = S;
+  $('arms').textContent = wi ? `${guns[wi].name} · ${ammo[wi]}` : 'Unarmed'; $('hp').style.width = Math.max(0, S.health) + '%';
+  $('cash').textContent = '$' + S.cash; $('best').textContent = 'Best $' + S.best;
+  const n = Math.ceil(S.heat); $('heat').textContent = '★'.repeat(n) + '☆'.repeat(5 - n);
+  $('job').textContent = job.stage ? `Deliver the package: ${Math.ceil(job.time)}s · $${job.pay}` : 'Pick up the package at the yellow marker';
+}
+
+/** Adds the sound toggle next to the graphics button. */
+export function addSoundButton() {
+  const snb = document.createElement('button'); snb.textContent = 'Sound: On';
+  snb.style.cssText = 'margin:6px 0 0 4px;padding:3px 8px;background:#29414a;color:inherit;font-size:12px';
+  $('gfx').after(snb); snb.onclick = () => { audio.mute = !audio.mute; snb.textContent = 'Sound: ' + (audio.mute ? 'Off' : 'On'); snb.blur(); };
+}

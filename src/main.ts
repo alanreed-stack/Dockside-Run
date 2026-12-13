@@ -1,0 +1,60 @@
+// Entry point: builds the world in a fixed order (the seeded city layout depends on it), then runs the loop.
+import './ui/style.css';
+import { $ } from './config';
+import { S } from './state';
+import { initRenderer, resize } from './core/renderer';
+import { initScene } from './core/scene';
+import { initGraphics } from './core/post';
+import { generateLayout } from './world/layout';
+import { buildCity } from './world/city';
+import { initCarMeshes } from './vehicles/car-mesh';
+import { initTyres } from './vehicles/tyres';
+import { initPeople } from './characters/person-mesh';
+import { initCombatView } from './combat/combat-view';
+import { initMarker } from './missions/marker';
+import { loadBest } from './missions/jobs';
+import { initSound } from './audio/sound';
+import { hud, tickToast, addSoundButton } from './ui/hud';
+import { initMinimap } from './ui/minimap';
+import { initInput } from './ui/input';
+import { reset, update } from './game';
+import { draw, initPlayerMesh } from './render';
+
+const cv = $('c') as HTMLCanvasElement;
+addEventListener('resize', resize); resize();
+generateLayout();
+loadBest();
+initMinimap();
+initInput(cv);
+
+let ok = true;
+try { initRenderer(cv); } catch (e) {
+  $('start').querySelector('div').innerHTML = '<p>This game needs WebGL, which is off or unavailable in this browser.</p>';
+  ok = false; console.warn(e);
+}
+
+if (ok) {
+  initScene();
+  buildCity();
+  initMarker();
+  initCarMeshes();
+  initPeople();
+  const me = initPlayerMesh();
+  initGraphics();
+  initTyres();
+  addSoundButton();
+  initCombatView(me);
+
+  let last = 0;
+  const loop = (now: number) => {
+    const dt = Math.min(.033, (now - last) / 1000 || 0); last = now;
+    if (S.running) { update(dt); tickToast(dt); }
+    draw(); hud(); requestAnimationFrame(loop);
+  };
+  reset();
+  $('go').onclick = () => { $('start').style.display = 'none'; $('go').blur(); initSound(); S.running = true; };
+  requestAnimationFrame(loop);
+
+  // Read-only hook for the Playwright smoke test (add ?test to the URL).
+  if (new URLSearchParams(location.search).has('test')) (window as any).__dockside = S;
+}

@@ -1,0 +1,98 @@
+// Arcade weapons, no gore: people get knocked down and get back up later.
+import { R, angDiff } from '../config';
+import { S, keys, Car, Ped, Body } from '../state';
+import { solid, sight, roadPoint } from '../world/layout';
+import { bang, beep } from '../audio/sound';
+import { toast } from '../ui/hud';
+import { addHeat } from '../police/police';
+import { earn } from '../missions/jobs';
+import { trafficCar } from '../vehicles/traffic';
+
+// index 0 is empty hands
+export interface Gun { name: string; rate?: number; dmg?: number; range?: number; pellets?: number; spread?: number; start?: number; box?: number }
+export const guns: Gun[] = [{ name: 'Unarmed' },
+  { name: 'Pistol', rate: .32, dmg: 34, range: 420, pellets: 1, spread: .015, start: 48, box: 24 },
+  { name: 'SMG', rate: .09, dmg: 14, range: 380, pellets: 1, spread: .07, start: 90, box: 60 },
+  { name: 'Shotgun', rate: .8, dmg: 20, range: 220, pellets: 7, spread: .13, start: 16, box: 8 }];
+
+export function armUp() {
+  S.ammo = guns.map(w => w.start || 0); S.health = 100; S.shots = [];
+  S.crates = Array.from({ length: 14 }, (_, i) => Object.assign(roadPoint(), { kind: (i % 4 === 3 ? 'health' : 'ammo') as 'health' | 'ammo', wait: 0 }));
+}
+export function swap() { S.wi = (S.wi + 1) % guns.length; toast(guns[S.wi].name); beep(440, .05); }
+
+const aimables = (): Body[] => (S.peds.filter(p => !p.down) as Body[]).concat(S.cars.filter(c => c !== S.player.inCar && c.type !== 'wreck'));
+
+function findTarget(a: number, range: number) {
+  const { player, cops } = S;
+  let best: Body | null = null, score = 1e9;
+  for (const o of aimables()) {
+    const d = Math.hypot(o.x - player.x, o.y - player.y); if (d > range) continue;
+    const off = Math.abs(angDiff(Math.atan2(o.y - player.y, o.x - player.x), a)); if (off > .3) continue;
+    const s = d * (1 + off * 5) * (cops.includes(o as Car) ? .5 : 1); if (s < score && sight(player.x, player.y, o.x, o.y)) { best = o; score = s; }
+  }
+  return best;
+}
+
+export function hurtCar(c: Car, n: number) {
+  c.hp = (c.hp ?? 100) - n;
+  if (c.hp <= 0 && c.type !== 'wreck') {
+    const cop = S.cops.includes(c); c.type = 'wreck'; c.v = c.vx = c.vy = 0; c.color = '#26211f'; c.gone = 20; S.cops = S.cops.filter(o => o !== c); S.copTimer = 4;
+    if (cop) { addHeat(1); earn(100); toast('Cruiser disabled +$100'); } else addHeat(.5); bang(.5, 200, .45);
+  }
+}
+
+function shoot() {
+  const { player, wi, ammo } = S;
+  const w = guns[wi]; if (!w.rate || S.cool > 0) return;
+  if (player.inCar && wi === 3) return;
+  if (ammo[wi] <= 0) { S.cool = .4; beep(120, .05); toast('Out of ammo'); return; }
+  S.cool = w.rate; ammo[wi]--;
+  const a = player.inCar ? player.inCar.a : player.a, target = S.target, aim = target ? Math.atan2(target.y - player.y, target.x - player.x) : a;
+  bang(wi === 3 ? .45 : wi === 2 ? .18 : .28, wi === 3 ? 700 : 1500, wi === 3 ? .22 : .11);
+  for (let i = 0; i < w.pellets; i++) {
+    const d = aim + R(-w.spread, w.spread), dx = Math.cos(d), dy = Math.sin(d);
+    let hit: Body | null = null, len = w.range;
+    for (const o of aimables()) {
+      const rx = o.x - player.x, ry = o.y - player.y, f = rx * dx + ry * dy;
+      if (f > 0 && f < len && Math.abs(rx * dy - ry * dx) < (o.color && o.type ? 16 : 8)) { len = f; hit = o; }
+    }
+    for (let f = 12; f < len; f += 10) if (solid(player.x + dx * f, player.y + dy * f, 1)) { len = f; hit = null; break; }
+    S.shots.push({ x: player.x + dx * 14, y: player.y + dy * 14, tx: player.x + dx * len, ty: player.y + dy * len, h: player.inCar ? 15 : 12, t: .07 });
+    if (!hit) continue;
+    if (S.peds.includes(hit as Ped)) { if (!(hit as Ped).down) { (hit as Ped).down = 6; hit.a = d + Math.PI; addHeat(1); } }
+    else { hurtCar(hit as Car, w.dmg); if (S.cops.includes(hit as Car)) addHeat(.12); }
+  }
+  for (const p of S.peds) {
+    const d = Math.hypot(p.x - player.x, p.y - player.y);
+    if (!p.down && d < 260) { if (!p.scare) addHeat(.12); p.scare = 3; p.a = Math.atan2(p.y - player.y, p.x - player.x); }
+  }
+}
+
+/** Returns true if the player was knocked out; the caller restarts the round. */
+export function updateCombat(dt: number) {
+  const { player } = S;
+  S.cool -= dt; S.target = guns[S.wi].rate ? findTarget(player.inCar ? player.inCar.a : player.a, guns[S.wi].range) : null;
+  if (keys.fire) shoot();
+  for (const s of S.shots) s.t -= dt; S.shots = S.shots.filter(s => s.t > 0);
+  for (const c of S.crates) {
+    if (c.wait > 0) { c.wait -= dt; continue; }
+    if (Math.hypot(c.x - player.x, c.y - player.y) < 26) {
+      if (c.kind === 'health') { if (S.health >= 100) continue; S.health = Math.min(100, S.health + 50); toast('Health +50'); }
+      else { for (let i = 1; i < guns.length; i++) S.ammo[i] += guns[i].box; toast('Ammo restocked'); }
+      c.wait = 30; beep(760, .12);
+    }
+  }
+  for (const c of [...S.cars]) if (c.type === 'wreck' && (c.gone -= dt) <= 0) { S.cars.splice(S.cars.indexOf(c), 1); S.cars.push(trafficCar()); }
+  if (S.heat >= 2.5) for (const c of S.cops) {
+    c.cool = (c.cool ?? 1.5) - dt; const d = Math.hypot(c.x - player.x, c.y - player.y);
+    if (c.cool <= 0 && d < 240 && c !== player.inCar && sight(c.x, c.y, player.x, player.y)) {
+      c.cool = R(.8, 1.5); bang(.14, 1200, .1);
+      const ok = Math.random() < .55; S.shots.push({ x: c.x, y: c.y, tx: player.x + (ok ? 0 : R(-30, 30)), ty: player.y + (ok ? 0 : R(-30, 30)), h: 14, t: .07 });
+      if (ok) S.health -= player.inCar ? 4 : 9;
+    }
+  }
+  if (!S.heat && S.health < 60) S.health = Math.min(60, S.health + dt * 3);
+  if (S.health <= 0) { const fee = Math.min(S.cash, 300); earn(-fee); toast(`Knocked out! Hospital bill $${fee}`); return true; }
+  return false;
+}

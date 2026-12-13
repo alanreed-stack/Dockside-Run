@@ -1,0 +1,63 @@
+// Per-frame drawing: syncs meshes to game objects, moves the camera, then renders.
+import * as T from 'three';
+import { angDiff } from './config';
+import { S, Car, Ped } from './state';
+import { camera } from './core/renderer';
+import { scene, sky, sun, sunDir } from './core/scene';
+import { box } from './core/materials';
+import { render } from './core/post';
+import { solid } from './world/layout';
+import { paintLights } from './world/traffic-lights';
+import { carMesh, motion } from './vehicles/car-mesh';
+import { tyres } from './vehicles/tyres';
+import { personMesh, walk } from './characters/person-mesh';
+import { drawCombat, pose } from './combat/combat-view';
+import { drawMarker } from './missions/marker';
+import { sound } from './audio/sound';
+import { drawMinimap } from './ui/minimap';
+
+let me: T.Group;
+const meshes = new Map<Car | Ped, T.Object3D>();
+let camA = -Math.PI / 2, camT = performance.now();
+
+/** Creates the player's person mesh and returns it. */
+export function initPlayerMesh() { me = personMesh(true); scene.add(me); return me; }
+
+function sync<O extends Car | Ped>(o: O, make: (o: O) => T.Object3D) {
+  let m = meshes.get(o); if (!m) { m = make(o); meshes.set(o, m); scene.add(m); }
+  m.position.set(o.x, 0, o.y); m.rotation.y = -o.a; m.userData.live = true;
+  m.visible = Math.hypot(o.x - S.player.x, o.y - S.player.y) < (o.type ? 1500 : 600); return m;
+}
+
+export function draw() {
+  const { player, cars, peds, cops } = S;
+  const now = performance.now(), dt = Math.min(.05, (now - camT) / 1000); camT = now;
+  for (const m of meshes.values()) m.userData.live = false;
+  for (const c of cars) {
+    const m = sync(c, carMesh); motion(c, m, dt);
+    if (m.userData.hex !== c.color) { m.userData.hex = c.color; m.userData.paint.color.set(c.color).convertSRGBToLinear(); }
+    if (cops.includes(c)) {
+      let l = m.userData.lights;
+      if (!l) { l = m.userData.lights = [-4.5, 4.5].map(z => box(m, 5, 2.6, 8, -4, 23.2, z, new T.MeshBasicMaterial())); box(m, 20, 7, 23.6, -1, 9.5, 0, '#14181d'); }
+      const f = (now / 160) & 1; l[0].material.color.set(f ? '#ff3b30' : '#2f6bff'); l[1].material.color.set(f ? '#2f6bff' : '#ff3b30');
+    }
+  }
+  for (const p of peds) { const m = sync(p, () => personMesh()); if (p.down) { m.rotation.z = Math.PI / 2; m.position.y = 1.6; } else { m.rotation.z = 0; walk(m, p.x, p.y); } }
+  for (const [o, m] of meshes) if (!m.userData.live) { scene.remove(m); meshes.delete(o); }
+  const inCar = player.inCar, a = inCar ? inCar.a : player.a;
+  me.visible = !inCar; me.position.set(player.x, 0, player.y); me.rotation.y = -player.a; walk(me, player.x, player.y); pose();
+
+  // chase camera, pulled in when a building is in the way
+  camA += angDiff(a, camA) * (1 - Math.pow(.02, dt));
+  const fx = Math.cos(camA), fz = Math.sin(camA), speed = inCar ? Math.abs(inCar.v) : 0;
+  let dist = inCar ? 108 + speed * .1 : 40; const high = inCar ? 46 : 25, want = dist;
+  while (dist > 8 && solid(player.x - fx * dist, player.y - fz * dist, 4)) dist -= 6;
+  camera.position.set(player.x - fx * dist, high + (want - dist) * .6, player.y - fz * dist);
+  camera.lookAt(player.x + fx * (inCar ? 60 : 30), inCar ? 16 : 13, player.y + fz * 60);
+  const fov = 62 + speed * .035; if (Math.abs(camera.fov - fov) > .1) { camera.fov = fov; camera.updateProjectionMatrix(); }
+  sky.position.copy(camera.position);
+  sun.target.position.set(player.x + fx * 220, 0, player.y + fz * 220); sun.position.copy(sun.target.position).addScaledVector(sunDir, 1100);
+  drawMarker(now);
+  paintLights(); drawCombat(now); sound(tyres(dt)); render();
+  drawMinimap(a);
+}
