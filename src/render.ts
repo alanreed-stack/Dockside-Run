@@ -17,6 +17,10 @@ import { drawCombat, pose } from './combat/combat-view';
 import { drawMarker } from './missions/marker';
 import { sound } from './audio/sound';
 import { drawMinimap } from './ui/minimap';
+import { lodSwap } from './core/lod';
+import { settings } from './core/settings';
+import { updateDaylight } from './core/daylight';
+import { updateWeather } from './core/weather';
 
 let me: T.Group;
 const meshes = new Map<Car | Ped, T.Object3D>();
@@ -32,7 +36,11 @@ const pitch = (o: Car) => { const c = Math.cos(o.a) * 15, s = Math.sin(o.a) * 15
 function sync<O extends Car | Ped>(o: O, make: (o: O) => T.Object3D) {
   let m = meshes.get(o); if (!m) { m = make(o); meshes.set(o, m); scene.add(m); }
   m.position.set(o.x, o.type ? heightAt(o.x, o.y, layerOf(o as Car)) : terrainH(o.x, o.y), o.y); m.rotation.y = -o.a; m.userData.live = true;
-  m.visible = Math.hypot(o.x - S.player.x, o.y - S.player.y) < (o.type ? 1500 : 600); return m;
+  // cull by distance from the camera, and use the baked copy past the detail range
+  const d = Math.hypot(o.x - camera.position.x, o.y - camera.position.z), car = !!o.type, far = settings.gfx.draw;
+  m.visible = d < (car ? Math.min(1500, far * .6) : Math.min(600, far * .25));
+  if (m.visible) lodSwap(m, car ? m.userData.detail : m.userData.body, d, car ? 260 : 140, car);
+  return m;
 }
 
 export function draw() {
@@ -41,7 +49,7 @@ export function draw() {
   for (const m of meshes.values()) m.userData.live = false;
   for (const c of cars) {
     const m = sync(c, carMesh); m.rotation.z = pitch(c); motion(c, m, dt);
-    if (m.userData.hex !== c.color) { m.userData.hex = c.color; m.userData.paint.color.set(c.color).convertSRGBToLinear(); }
+    if (m.userData.hex !== c.color) { m.userData.hex = c.color; m.userData.paint.color.set(c.color); }
     if (cops.includes(c)) {
       let l = m.userData.lights;
       if (!l) { l = m.userData.lights = [-4.5, 4.5].map(z => box(m, 5, 2.6, 8, -4, 23.2, z, new T.MeshBasicMaterial())); box(m, 20, 7, 23.6, -1, 9.5, 0, '#14181d'); }
@@ -65,7 +73,8 @@ export function draw() {
   const fov = 62 + speed * .035; if (Math.abs(camera.fov - fov) > .1) { camera.fov = fov; camera.updateProjectionMatrix(); }
   sky.position.copy(camera.position);
   sun.target.position.set(player.x + fx * 220, ph, player.y + fz * 220); sun.position.copy(sun.target.position).addScaledVector(sunDir, 1100);
+  updateDaylight(dt, inCar ? { x: inCar.x, y: inCar.y, z: ph, a: inCar.a } : null); updateWeather(dt);
   drawMarker(now);
-  paintLights(); drawCombat(now); sound(tyres(dt)); render();
+  paintLights(); drawCombat(now); sound(tyres(dt)); render(speed);
   drawMinimap(a);
 }

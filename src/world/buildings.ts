@@ -3,6 +3,7 @@
 import * as T from 'three';
 import { rnd } from '../config';
 import { canvasTex, speckle, mat, unit } from '../core/materials';
+import { addGlow } from '../core/look';
 import { many, Inst } from '../core/build';
 import { ChunkedGeo, Geo, P3, UP } from '../core/geo';
 import { lots, Lot } from './lots';
@@ -29,7 +30,7 @@ function facade(wall: string, glass: string[], cols: number, rows: number, frame
     x.fillStyle = '#ddd'; x.fillRect(0, 0, 256, 256); x.fillStyle = '#222'; const cw = 256 / cols, rh = 256 / rows;
     for (let i = 0; i < cols; i++) for (let j = 0; j < rows; j++) if (!mural || j < rows / 2) x.fillRect(i * cw + frame, j * rh + frame, cw - frame * 2, rh - frame * 1.6);
   }, false);
-  return new T.MeshStandardMaterial({ map, emissiveMap, emissive: 0xffffff, emissiveIntensity: .55, roughnessMap: gloss, roughness: 1, metalness: .25, envMapIntensity: 1.2 });
+  return addGlow(new T.MeshStandardMaterial({ map, emissiveMap, emissive: 0xffffff, emissiveIntensity: .55, roughnessMap: gloss, roughness: 1, metalness: .25, envMapIntensity: 1.2 }), .06, 1.6);
 }
 
 /** Facade styles by index. 0-5 are the original city's; the rest are new for the districts. */
@@ -100,7 +101,7 @@ export function buildBuildings() {
       x.fillStyle = ['#e8d9b0', '#9fd4c4', '#f0b27a', '#c9d6ff'][i]; x.font = 'bold 13px system-ui'; x.textAlign = 'center'; x.fillText(['CAFE', 'MARKET', 'RECORDS', 'DINER'][i], o + 64, 13);
     }
   });
-  shops.add(new T.MeshStandardMaterial({ map: fronts, emissiveMap: fronts, emissive: 0xffffff, emissiveIntensity: .45, roughness: .3, metalness: .2 }), false);
+  shops.add(addGlow(new T.MeshStandardMaterial({ map: fronts, emissiveMap: fronts, emissive: 0xffffff, emissiveIntensity: .45, roughness: .3, metalness: .2 }), .3, 1.3), false);
   ['#9e3b32', '#2f6b62', '#c48a2c'].forEach((c, i) => many(unit, mat(c, .7), awnings[i]));
   many(unit, mat('#a9adb0', .5, .4), units); many(unit, mat('#77726b'), parapets);
 }

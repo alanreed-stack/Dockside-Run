@@ -3,21 +3,29 @@ import * as T from 'three';
 import { angDiff } from '../config';
 import { Car } from '../state';
 import { canvasTex, std, mat, part, box, lin } from '../core/materials';
+import { addGlow } from '../core/look';
+import { lowGeo } from '../core/lod';
+import { getModels, Model } from '../core/assets';
 
 // side profile extruded across the width, with rounded edges
 function hull(pts: number[][], width: number, bevel: number) {
   const s = new T.Shape(); s.moveTo(pts[0][0], pts[0][1]); for (const p of pts.slice(1)) s.lineTo(p[0], p[1]);
-  const g = new T.ExtrudeGeometry(s, { depth: width - bevel * 2, bevelEnabled: true, bevelThickness: bevel, bevelSize: bevel, bevelSegments: 3 }); g.translate(0, 0, -(width - bevel * 2) / 2); return g;
+  const make = (seg: number) => new T.ExtrudeGeometry(s, { depth: width - bevel * 2, bevelEnabled: true, bevelThickness: bevel, bevelSize: bevel, bevelSegments: seg }).translate(0, 0, -(width - bevel * 2) / 2);
+  const g = make(3); lowGeo.set(g, make(1)); return g;
 }
 const bodyG = hull([[-21, 5], [-22, 9], [-21, 13], [-12, 14], [8, 13.6], [19, 11.5], [22, 8.5], [21, 5]], 23, 2);
 const glassG = hull([[-14, 14], [-9, 20.5], [2, 20.8], [10, 14]], 19.5, 1);
 const roofG = hull([[-9.5, 20.6], [-8, 21.6], [1, 21.8], [3, 20.8]], 18.5, .8);
 const tire = new T.CylinderGeometry(5.2, 5.2, 4.4, 20), rim = new T.CylinderGeometry(2.9, 2.9, 4.7, 10);
+lowGeo.set(tire, new T.CylinderGeometry(5.2, 5.2, 4.4, 8)); lowGeo.set(rim, new T.CylinderGeometry(2.9, 2.9, 4.7, 6));
 const glassM = std({ color: '#1a2833', roughness: .05, metalness: .9, envMapIntensity: 1.6 });
-const headM = new T.MeshStandardMaterial({ color: 0xffffff, emissive: lin('#fff2c0'), emissiveIntensity: 1 });
+const headM = addGlow(new T.MeshStandardMaterial({ color: 0xffffff, emissive: lin('#fff2c0'), emissiveIntensity: 1 }), .6, 4);
 const tailM = new T.MeshStandardMaterial({ color: lin('#801510'), emissive: lin('#ff2a1a'), emissiveIntensity: .7 });
 const blobG = new T.PlaneGeometry(56, 34);
 let blobM: T.MeshBasicMaterial;
+/** Headlight glow on the road ahead; daylight.ts fades it in after dark. */
+export let beamM: T.MeshBasicMaterial;
+const beamG = new T.PlaneGeometry(90, 40).translate(68, 0, 0);
 
 /** Needs the renderer, so it runs after initRenderer. */
 export function initCarMeshes() {
@@ -26,24 +34,52 @@ export function initCarMeshes() {
       const g = x.createRadialGradient(32, 32, 8, 32, 32, 32); g.addColorStop(0, 'rgba(0,0,0,.65)'); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64);
     }),
   });
+  beamM = new T.MeshBasicMaterial({
+    transparent: true, depthWrite: false, blending: T.AdditiveBlending, opacity: 0, color: lin('#fff0cc'),
+    polygonOffset: true, polygonOffsetFactor: -5, polygonOffsetUnits: -20, map: canvasTex(128, 64, x => {
+      // a fan of light that is brightest just ahead of the bumper
+      const g = x.createRadialGradient(0, 32, 4, 0, 32, 128); g.addColorStop(0, 'rgba(255,255,255,.9)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+      x.fillStyle = g; x.beginPath(); x.moveTo(0, 26); x.lineTo(128, 0); x.lineTo(128, 64); x.lineTo(0, 38); x.fill();
+    }),
+  });
+  beamM.visible = false;
 }
 
 export function carMesh(c: Car) {
   const m = new T.Group(), paint = new T.MeshPhysicalMaterial({ color: lin(c.color), roughness: .35, metalness: .6, clearcoat: 1, clearcoatRoughness: .06, envMapIntensity: 1.5 });
   const blob = new T.Mesh(blobG, blobM); blob.rotation.x = -Math.PI / 2; blob.position.y = .6; m.add(blob);
-  const body = new T.Group(); m.add(body); const tail = tailM.clone(), wheels: T.Group[] = [], fronts: T.Group[] = [];
+  const beam = new T.Mesh(beamG, beamM); beam.rotation.x = -Math.PI / 2; beam.position.y = .9; beam.renderOrder = 2; m.add(beam);
+  const detail = new T.Group(), body = new T.Group(); m.add(detail); detail.add(body);
+  const models = getModels('cars');
+  if (models.length) return modelCar(m, c, models[(Math.random() * models.length) | 0], detail, body, paint);
+  const tail = tailM.clone(), wheels: T.Group[] = [], fronts: T.Group[] = [];
   for (const [g, x] of [[bodyG, paint], [glassG, glassM], [roofG, paint]] as [T.BufferGeometry, T.Material][]) part(body, g, x, 1, 1, 1, 0, 0, 0);
   box(body, 1.4, 7, 19, -4, 17.3, 0, paint);
   for (const x of [-13.5, 13.5]) for (const z of [-10.6, 10.6]) {
-    const pivot = new T.Group(), spin = new T.Group(); pivot.position.set(x, 5.2, z); pivot.add(spin); m.add(pivot); wheels.push(spin); if (x > 0) fronts.push(pivot);
+    const pivot = new T.Group(), spin = new T.Group(); pivot.position.set(x, 5.2, z); pivot.add(spin); detail.add(pivot); wheels.push(spin); if (x > 0) fronts.push(pivot);
     part(spin, tire, mat('#15161a', .9), 1, 1, 1, 0, 0, 0).rotation.x = Math.PI / 2; part(spin, rim, mat('#c9ced4', .25, .9), 1, 1, 1, 0, 0, 0).rotation.x = Math.PI / 2;
-    for (const r of [0, 1.05, 2.1]) box(spin, .8, 5.4, .3, 0, 0, Math.sign(z) * 2.45, '#4a4f55').rotation.z = r;
+    for (const r of [0, 1.05, 2.1]) { const k = box(spin, .8, 5.4, .3, 0, 0, Math.sign(z) * 2.45, '#4a4f55'); k.rotation.z = r; k.userData.noBake = true; }
   }
   for (const z of [-7, 7]) { box(body, 1.2, 2.6, 5, 22.8, 10, z, headM); box(body, 1.2, 2.6, 6, -23.2, 11, z, tail); }
   for (const z of [-12.6, 12.6]) box(body, 3, 2.2, 2.4, 7, 15, z, paint);
   box(body, 2, 3.4, 22, 21.6, 6, 0, '#1b1e22'); box(body, 2, 3.4, 22, -21.8, 6, 0, '#1b1e22'); box(body, .6, 2.4, 7, -23.4, 8, 0, '#e9e9e2');
-  Object.assign(m.userData, { body, tail, wheels, fronts, px: c.x, py: c.y, pa: c.a, ps: 0, brake: 0 });
+  Object.assign(m.userData, { detail, body, tail, wheels, fronts, px: c.x, py: c.y, pa: c.a, ps: 0, brake: 0 });
   m.userData.paint = paint; return m;
+}
+
+/** A car from a downloaded model. Its paint material (named in the manifest) takes the car's colour. */
+function modelCar(m: T.Group, c: Car, model: Model, detail: T.Group, body: T.Group, paint: T.MeshPhysicalMaterial) {
+  const copy = model.scene.clone(true);
+  copy.traverse(o => {
+    const mesh = o as T.Mesh; if (!mesh.isMesh) return;
+    const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+    const swapped = mats.map(x => model.entry.paint && x.name === model.entry.paint ? paint : x);
+    mesh.material = Array.isArray(mesh.material) ? swapped : swapped[0];
+  });
+  body.add(copy);
+  const tail = tailM.clone();
+  Object.assign(m.userData, { detail, body, tail, wheels: [], fronts: [], px: c.x, py: c.y, pa: c.a, ps: 0, brake: 0, paint });
+  return m;
 }
 
 /** Spins wheels, steers front wheels, leans the body and lights brake lights. */

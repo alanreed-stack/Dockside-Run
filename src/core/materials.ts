@@ -1,11 +1,12 @@
 import * as T from 'three';
 import { renderer } from './renderer';
 
-export const lin = (c: string | number | T.Color) => new T.Color(c).convertSRGBToLinear();
+// three.js colour management converts sRGB colours to linear for us
+export const lin = (c: string | number | T.Color) => new T.Color(c);
 
 export function canvasTex(w: number, h: number, paint: (x: CanvasRenderingContext2D) => void, srgb = true) {
   const c = document.createElement('canvas'); c.width = w; c.height = h; paint(c.getContext('2d')!);
-  const t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; if (srgb) t.encoding = T.sRGBEncoding;
+  const t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; if (srgb) t.colorSpace = T.SRGBColorSpace;
   t.anisotropy = renderer.capabilities.getMaxAnisotropy(); return t;
 }
 export const speckle = (x: CanvasRenderingContext2D, w: number, h: number, n: number, spread: number) => {

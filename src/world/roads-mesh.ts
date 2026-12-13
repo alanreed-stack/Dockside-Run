@@ -1,6 +1,8 @@
 // Ground road meshes from the graph: sidewalks, asphalt, intersections, lane paint and crosswalks.
 import * as T from 'three';
 import { canvasTex, speckle, lin } from '../core/materials';
+import { wettable } from '../core/look';
+import { applyTexSet } from '../core/assets';
 import { ChunkedGeo, Geo, P3, UP } from '../core/geo';
 import { nodes, edges, edgePoint, GEdge, SIDEWALK } from './roadgraph';
 import { terrainH } from './terrain';
@@ -68,9 +70,11 @@ export function buildRoads() {
     disc(side.at(n.x, n.y), n.x, n.y, n.r + SIDEWALK, H(.25), 64); disc(road.at(n.x, n.y), n.x, n.y, n.r, H(.5), 160);
   }
   const asphalt = tx.asphalt; asphalt.repeat.set(1, 1);
-  side.add(layered(new T.MeshStandardMaterial({ map: tx.paving, roughness: .9 }), 1), false);
-  road.add(layered(new T.MeshStandardMaterial({ map: asphalt, roughness: .72, bumpMap: tx.roadBump, bumpScale: .8 }), 2), false);
-  trail.add(layered(new T.MeshStandardMaterial({ map: tx.paving, color: lin('#d8cdb8'), roughness: .9 }), 2), false);
-  yellow.add(layered(new T.MeshStandardMaterial({ color: lin('#e8c255'), roughness: .6 }), 3), false);
-  white.add(layered(new T.MeshStandardMaterial({ color: lin('#e4e4de'), roughness: .6 }), 3), false);
+  const sideM = new T.MeshStandardMaterial({ map: tx.paving, roughness: .9 }), roadM = new T.MeshStandardMaterial({ map: asphalt, roughness: .72, bumpMap: tx.roadBump, bumpScale: .8 });
+  applyTexSet(sideM, 'paving', 64); applyTexSet(roadM, 'asphalt', 160);
+  side.add(layered(wettable(sideM, .6), 1), false);
+  road.add(layered(wettable(roadM), 2), false);
+  trail.add(layered(wettable(new T.MeshStandardMaterial({ map: tx.paving, color: lin('#d8cdb8'), roughness: .9 }), .5), 2), false);
+  yellow.add(layered(wettable(new T.MeshStandardMaterial({ color: lin('#e8c255'), roughness: .6 }), .8), 3), false);
+  white.add(layered(wettable(new T.MeshStandardMaterial({ color: lin('#e4e4de'), roughness: .6 }), .8), 3), false);
 }

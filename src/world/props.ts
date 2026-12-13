@@ -6,6 +6,10 @@ import { manyChunked, Inst } from '../core/build';
 import { nodes, edges, edgePoint, project, edgesNear, SIDEWALK } from './roadgraph';
 import { terrainH } from './terrain';
 import { trees } from './lots';
+import { addGlow } from '../core/look';
+
+/** Ground positions under each street lamp, for the night light pools. */
+export const lampSpots: [number, number][] = [];
 
 export function buildProps() {
   const poles: Inst[] = [], arms: Inst[] = [], lamps: Inst[] = [], hyd: Inst[] = [], seats: Inst[] = [], trunks: Inst[] = [], leaves: Inst[] = [];
@@ -33,7 +37,8 @@ export function buildProps() {
   }
   const metal = mat('#4a4f54', .4, .7);
   manyChunked(cyl, metal, poles); manyChunked(unit, metal, arms);
-  manyChunked(unit, new T.MeshStandardMaterial({ color: lin('#fff1cc'), emissive: lin('#ffd890'), emissiveIntensity: 1 }), lamps, false);
+  manyChunked(unit, addGlow(new T.MeshStandardMaterial({ color: lin('#fff1cc'), emissive: lin('#ffd890'), emissiveIntensity: 1 }), .1, 4), lamps, false);
+  lampSpots.length = 0; for (const l of lamps) lampSpots.push([l[0], l[2]]);
   manyChunked(cyl, mat('#c23a2c', .4, .3), hyd); manyChunked(unit, mat('#7a5436', .7), seats);
   manyChunked(cyl, mat('#5a4030'), trunks);
   manyChunked(new T.IcosahedronGeometry(1, 1), new T.MeshStandardMaterial({ color: lin('#3f6a30'), roughness: 1, flatShading: true }), leaves);

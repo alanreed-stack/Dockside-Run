@@ -3,6 +3,7 @@
 import * as T from 'three';
 import { scene } from '../core/scene';
 import { canvasTex, speckle, mat, box, lin } from '../core/materials';
+import { wettable } from '../core/look';
 import { ChunkedGeo, Geo, P3, UP } from '../core/geo';
 import { terrainH } from './terrain';
 import { zone } from './districts';
@@ -92,9 +93,9 @@ export function buildLandmarks() {
   for (const d of decals) patch((d.kind === 'plaza' ? paved : clay).at(d.cx, d.cy), d.cx, d.cy, d.w, d.d, d.rot, .3, 64);
 
   grass.add(layered(new T.MeshStandardMaterial({ color: lin('#4d7a38'), roughness: 1 }), 1), false);
-  paved.add(layered(new T.MeshStandardMaterial({ map: paveTex, roughness: .9 }), 1), false);
+  paved.add(layered(wettable(new T.MeshStandardMaterial({ map: paveTex, roughness: .9 }), .6), 1), false);
   clay.add(layered(new T.MeshStandardMaterial({ color: lin('#a24f2b'), roughness: 1 }), 1), false);
-  dark.add(layered(new T.MeshStandardMaterial({ color: lin('#3c3e40'), roughness: .8 }), 1), false);
+  dark.add(layered(wettable(new T.MeshStandardMaterial({ color: lin('#3c3e40'), roughness: .8 })), 1), false);
   stripes.add(layered(new T.MeshStandardMaterial({ color: lin('#e4e4de'), roughness: .6 }), 3), false);
   water.add(layered(new T.MeshStandardMaterial({ color: lin('#2c5468'), roughness: .1, metalness: .3, envMapIntensity: 1.4 }), 2), false);
 }

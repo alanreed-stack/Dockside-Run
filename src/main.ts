@@ -3,8 +3,13 @@ import './ui/style.css';
 import { $ } from './config';
 import { S, keys } from './state';
 import { initRenderer, resize, renderer } from './core/renderer';
-import { initScene } from './core/scene';
+import { initScene, scene } from './core/scene';
 import { initGraphics } from './core/post';
+import { loadAssets } from './core/assets';
+import { loadSettings } from './core/settings';
+import { initDaylight } from './core/daylight';
+import { initWeather } from './core/weather';
+import { initSettingsMenu } from './ui/settings-menu';
 import { buildCity } from './world/city';
 import { initCarMeshes } from './vehicles/car-mesh';
 import { initTyres } from './vehicles/tyres';
@@ -20,6 +25,7 @@ import { reset, update } from './game';
 import { draw, initPlayerMesh } from './render';
 
 const cv = $('c') as HTMLCanvasElement;
+loadSettings();
 addEventListener('resize', resize); resize();
 loadBest();
 initMinimap();
@@ -31,7 +37,13 @@ try { initRenderer(cv); } catch (e) {
   ok = false; console.warn(e);
 }
 
-if (ok) {
+if (ok) start();
+
+// downloaded models and textures load first, because the city is built with them
+async function start() {
+  const go = $('go') as HTMLButtonElement; go.disabled = true; go.textContent = 'Loading…';
+  await loadAssets();
+  go.disabled = false; go.textContent = 'Start';
   initScene();
   buildCity();
   initMarker();
@@ -39,6 +51,9 @@ if (ok) {
   initPeople();
   const me = initPlayerMesh();
   initGraphics();
+  initDaylight();
+  initWeather();
+  initSettingsMenu();
   initTyres();
   addSoundButton();
   initCombatView(me);
@@ -54,5 +69,5 @@ if (ok) {
   requestAnimationFrame(loop);
 
   // Hooks for automated tests (only with ?test in the URL): game state, held keys, and a fixed-step update.
-  if (new URLSearchParams(location.search).has('test')) Object.assign(window, { __dockside: S, __docksideKeys: keys, __docksideStep: update, __docksideRenderer: renderer });
+  if (new URLSearchParams(location.search).has('test')) Object.assign(window, { __dockside: S, __docksideKeys: keys, __docksideStep: update, __docksideRenderer: renderer, __docksideScene: scene });
 }

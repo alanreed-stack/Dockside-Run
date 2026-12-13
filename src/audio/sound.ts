@@ -2,7 +2,7 @@
 import { S, keys } from '../state';
 
 let ac: AudioContext;
-interface Snd { out: GainNode; noise: AudioBuffer; eg: GainNode; ef: BiquadFilterNode; e1: OscillatorNode; e2: OscillatorNode; sg: GainNode; wg: GainNode }
+interface Snd { out: GainNode; noise: AudioBuffer; eg: GainNode; ef: BiquadFilterNode; e1: OscillatorNode; e2: OscillatorNode; sg: GainNode; wg: GainNode; rg: GainNode }
 let snd: Snd | null = null;
 export const audio = { mute: false };
 let stepD = 0, lastX = 0, lastY = 0;
@@ -35,9 +35,21 @@ export function initSound() {
     const sg = gain(0), sf = filt('bandpass', 1900, sg); sf.Q.value = 7; loop(sf);
     const wg = gain(0), siren = osc('triangle', 800, wg), lfo = ac.createGain(); lfo.gain.value = 250; lfo.connect(siren.frequency); osc('sine', .7, lfo);
     loop(filt('lowpass', 260, gain(.05)));
-    snd = { out, noise, eg, ef, e1, e2, sg, wg };
+    // rain: hiss plus a lower patter
+    const rg = gain(0); loop(filt('highpass', 1200, rg)); loop(filt('bandpass', 420, gain(.6, rg)));
+    snd = { out, noise, eg, ef, e1, e2, sg, wg, rg };
   } catch (e) { snd = null; }
 }
+
+/** Rolling thunder, louder and sharper when the strike is close. */
+export function thunder(near: number) {
+  if (!snd || audio.mute) return;
+  const t = ac.currentTime + (1 - near) * 2.5, n = ac.createBufferSource(), g = ac.createGain(), f = ac.createBiquadFilter();
+  n.buffer = snd.noise; n.loop = true; f.type = 'lowpass'; f.frequency.value = 120 + near * 260;
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.35 + near * .4, t + .08 + (1 - near) * .4); g.gain.exponentialRampToValueAtTime(.001, t + 3.5);
+  n.connect(f).connect(g).connect(snd.out); n.start(t); n.stop(t + 3.6);
+}
+export const rainVolume = (v: number) => { if (snd) snd.rg.gain.setTargetAtTime(v * .07, ac.currentTime, .4); };
 
 /** Per-frame mix. slip is tyre slip from 0 to 1. */
 export function sound(slip: number) {

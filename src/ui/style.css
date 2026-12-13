@@ -25,3 +25,13 @@ button{font:inherit;font-weight:700;border:0;border-radius:10px;cursor:pointer}
 #pad section{display:grid;grid-template-columns:repeat(3,58px);grid-auto-rows:58px;gap:6px}
 #pad button{background:var(--panel);color:var(--ink);font-size:18px}
 @media(pointer:coarse){#pad{display:flex}}
+
+/* graphics menu */
+#settings{left:50%;top:50%;transform:translate(-50%,-50%);z-index:6;padding:14px 18px;max-height:86vh;overflow:auto;width:min(460px,92vw)}
+#settings h2{font-size:15px;margin:4px 0 8px;color:var(--accent)}
+#settings .row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:6px 0;font-size:13px}
+#settings .seg{display:flex;flex-wrap:wrap;gap:3px;justify-content:flex-end}
+#settings .seg button{padding:4px 8px;font-size:12px;background:#29414a;color:var(--ink)}
+#settings .seg button.on{background:var(--accent);color:#1b1300}
+#settings .note{font-size:11px;opacity:.7;margin:4px 0 10px}
+#settings .close{display:block;margin:12px auto 0;padding:8px 26px;background:var(--accent);color:#1b1300}

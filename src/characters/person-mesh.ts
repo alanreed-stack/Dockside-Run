@@ -2,6 +2,7 @@
 import * as T from 'three';
 import { R, pick } from '../config';
 import { canvasTex, speckle, std, mat, part, box } from '../core/materials';
+import { lowGeo } from '../core/lod';
 
 const skins = ['#f0c9a8', '#d9a57e', '#b97f55', '#8a5836', '#5c3a26'];
 
@@ -63,16 +64,21 @@ export function initPeople() {
   faces = skins.map(c => [[false, false], [false, true], [true, false]].map(([w, s]) => std({ map: faceTex(c, w, s), roughness: .58, envMapIntensity: .7 })));
 }
 
-const loft = (pts: number[][], seg = 14) => new T.LatheGeometry(pts.map(p => new T.Vector2(p[0], p[1])), seg);
+// each shape is made twice: full detail, and a cheap stand-in for the far-away baked copy (see core/lod.ts)
+const twin = (make: (lo: boolean) => T.BufferGeometry) => { const g = make(false); lowGeo.set(g, make(true)); return g; };
+const loft = (pts: number[][]) => twin(lo => new T.LatheGeometry(pts.map(p => new T.Vector2(p[0], p[1])), lo ? 6 : 14));
 const torsoG = loft([[0, 0], [1.45, 0], [1.3, 1.3], [1.55, 3.2], [1.7, 4.4], [1.45, 5.3], [.6, 5.8], [0, 5.8]]);
 const hipG = loft([[0, -.9], [1.2, -.8], [1.55, .2], [1.45, 1.2], [0, 1.2]]);
 const skirtG = loft([[0, -3.6], [2.2, -3.6], [1.9, -1.8], [1.45, 1.2], [0, 1.2]]);
-const limb = (top: number, bot: number, len: number) => { const g = new T.CylinderGeometry(top, bot, len, 10); g.translate(0, -len / 2, 0); return g; };
+const limb = (top: number, bot: number, len: number) => twin(lo => new T.CylinderGeometry(top, bot, len, lo ? 5 : 10).translate(0, -len / 2, 0));
 const thighG = limb(.82, .55, 4.4), shinG = limb(.58, .34, 4.1), upperG = limb(.55, .4, 3.2), foreG = limb(.42, .26, 2.9);
-const headG = new T.SphereGeometry(1, 24, 18);
-const capG = new T.SphereGeometry(1, 32, 20, 0, Math.PI * 2, 0, Math.PI * .52);
+const neckG = limb(.48, .55, 1.1);
+const headG = twin(lo => lo ? new T.SphereGeometry(1, 7, 5) : new T.SphereGeometry(1, 24, 18));
+const cap = (lo: boolean) => new T.SphereGeometry(1, lo ? 8 : 32, lo ? 4 : 20, 0, Math.PI * 2, 0, Math.PI * .52);
+const capG = twin(cap);
 // tilt is baked in so the non-uniform head scale still wraps the skull
-const hairG = capG.clone().rotateZ(.42);
+const hairG = twin(lo => cap(lo).rotateZ(.42));
+lowGeo.set(headShape, new T.SphereGeometry(1, 10, 8));
 const unitS = (p: T.Object3D, g: T.BufferGeometry, m: T.Material, sx: number, sy: number, sz: number, x: number, y: number, z: number, shadow = true) => {
   const o = part(p, g, m, sx, sy, sz, x, y, z); o.castShadow = shadow; return o;
 };
@@ -102,7 +108,7 @@ export function personMesh(player?: boolean) {
   unitS(body, skirt ? skirtG : hipG, legM, .72, 1, woman ? 1.08 : 1, 0, 8.6, 0);
   unitS(body, torsoG, top, woman ? .68 : .74, 1, woman ? 1.05 : 1.22, 0, 9.3, 0);
   unitS(body, hipG, legM, .74, .25, woman ? 1.0 : 1.02, 0, 9.5, 0, false);
-  unitS(body, limb(.48, .55, 1.1), skin, 1, 1, 1, 0, 15.8, 0, false);
+  unitS(body, neckG, skin, 1, 1, 1, 0, 15.8, 0, false);
   const head = new T.Group(); head.position.y = 16.55; body.add(head);
   unitS(head, headShape, faces[si][woman ? 2 : (Math.random() * 2) | 0], 1.02, 1.28, .98, 0, 0, 0);
   for (const s of [-1, 1]) unitS(head, headG, skin, .22, .34, .14, -.05, 0, s * .98, false);

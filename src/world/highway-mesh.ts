@@ -1,6 +1,8 @@
 // The Connector: elevated deck, barriers, median, pillars, ramp embankments. Pillars are solid.
 import * as T from 'three';
 import { mat, unit, lin } from '../core/materials';
+import { wettable } from '../core/look';
+import { applyTexSet } from '../core/assets';
 import { many, Inst } from '../core/build';
 import { ChunkedGeo, Geo, P3, UP } from '../core/geo';
 import { nodes, edges, elevated, joints, edgePoint, edgeHeight, project, rampT, segDist, edgesNear, GEdge, SIDEWALK } from './roadgraph';
@@ -80,8 +82,10 @@ export function buildHighway() {
     }
   }
   for (const j of joints) disc(deck.at(j.n.x, j.n.y), j.n.x, j.n.y, j.r, (x, y) => terrainH(x, y) + DECK + .4, 160);
-  deck.add(layered(new T.MeshStandardMaterial({ map: tx.asphalt, roughness: .72, bumpMap: tx.roadBump, bumpScale: .8 }), 1));
-  concrete.add(new T.MeshStandardMaterial({ color: lin('#b9b6ae'), roughness: .85 }));
-  paint.add(layered(new T.MeshStandardMaterial({ color: lin('#e4e4de'), roughness: .6 }), 3), false);
+  const deckM = new T.MeshStandardMaterial({ map: tx.asphalt, roughness: .72, bumpMap: tx.roadBump, bumpScale: .8 }), concM = new T.MeshStandardMaterial({ color: lin('#b9b6ae'), roughness: .85 });
+  applyTexSet(deckM, 'asphalt', 160);
+  deck.add(layered(wettable(deckM), 1));
+  concrete.add(concM);
+  paint.add(layered(wettable(new T.MeshStandardMaterial({ color: lin('#e4e4de'), roughness: .6 }), .8), 3), false);
   many(unit, mat('#a7a49c', .85), pillars);
 }
