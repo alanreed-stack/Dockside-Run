@@ -1,5 +1,6 @@
 // Round setup and the per-frame simulation step.
-import { road } from './config';
+import { nodes, edges, edgePoint, LANE } from './world/roadgraph';
+import { zone } from './world/districts';
 import { S } from './state';
 import { mkCar, trafficCar, drive, updateTraffic } from './vehicles/traffic';
 import { ped, walkPlayer, updatePeds } from './characters/peds';
@@ -8,11 +9,25 @@ import { updatePolice } from './police/police';
 import { newJob, updateJob } from './missions/jobs';
 import { keys } from './state';
 
+/** The street right outside the respray garage, the Southside home base. */
+function spawnPoint() {
+  const [gx, gy, gw, gh] = zone('garage').rect, cx = gx + gw / 2, cy = gy + gh / 2;
+  let best = edges[0], bd = 1e18;
+  for (const e of edges) {
+    if (!e.ground || Math.abs(e.dx) > .3) continue; // a north-south street
+    const A = nodes[e.a], B = nodes[e.b]; if (Math.min(A.y, B.y) > cy || Math.max(A.y, B.y) < cy) continue;
+    const d = Math.abs((A.x + B.x) / 2 - cx); if (A.x > cx && d < bd) { bd = d; best = e; }
+  }
+  const north = best.dy < 0 ? 1 : -1, s = (cy + 60 - nodes[best.a].y) / best.dy;
+  return { p: edgePoint(best, s, north * LANE / 2), a: -Math.PI / 2 };
+}
+
 export function reset() {
-  S.car = mkCar(road(4) + 26, road(4) + 120, -Math.PI / 2, '#ffc247', 'player');
-  S.player = { x: S.car.x + 30, y: S.car.y, a: 0, inCar: S.car };
-  S.cars = [S.car]; for (let i = 0; i < 34; i++) S.cars.push(trafficCar());
-  S.peds = Array.from({ length: 70 }, ped); S.cops = []; S.heat = 0; S.bust = 0; armUp(); newJob();
+  const sp = spawnPoint();
+  S.car = mkCar(sp.p.x, sp.p.y, sp.a, '#ffc247', 'player');
+  S.player = { x: S.car.x + 30, y: S.car.y, a: 0, inCar: S.car, layer: 0 };
+  S.cars = [S.car]; for (let i = 0; i < 45; i++) S.cars.push(trafficCar(150, 1800));
+  S.peds = Array.from({ length: 80 }, () => ped(60, 1200)); S.cops = []; S.heat = 0; S.bust = 0; armUp(); newJob();
 }
 
 /** Knocked out or busted: drop the job and start over (cash is kept). */
@@ -23,7 +38,7 @@ export function update(dt: number) {
   const { player } = S, inCar = player.inCar;
   if (inCar) {
     drive(inCar, dt, (keys.up ? 1 : 0) - (keys.down ? 1 : 0), (keys.right ? 1 : 0) - (keys.left ? 1 : 0), keys.brake, 330);
-    player.x = inCar.x; player.y = inCar.y;
+    player.x = inCar.x; player.y = inCar.y; player.layer = inCar.layer || 0;
   } else walkPlayer(dt);
   updateTraffic(dt, inCar);
   updatePeds(dt, inCar);

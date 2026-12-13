@@ -4,6 +4,8 @@ import { S } from '../state';
 import { scene } from '../core/scene';
 import { camera } from '../core/renderer';
 import { mat, box, unit, puffTex } from '../core/materials';
+import { heightAt } from '../world/roadgraph';
+import { terrainH } from '../world/terrain';
 
 let held: (T.Group | null)[] = [], tracers: T.Mesh[] = [], flash: T.Sprite, mark: T.Mesh, crateMeshes: T.Group[] = [];
 let me: T.Object3D;
@@ -42,7 +44,7 @@ export function drawCombat(now: number) {
     o.position.set((s.x + s.tx) / 2, s.h, (s.y + s.ty) / 2); o.scale.set(Math.hypot(dx, dy), .35, .35); o.rotation.y = -Math.atan2(dy, dx);
   });
   const s = shots[shots.length - 1]; flash.visible = !!s; if (s) { flash.position.set(s.x, s.h, s.y); flash.scale.setScalar(9); }
-  mark.visible = !!target; if (target) { mark.position.set(target.x, target.type ? 17 : 13, target.y); mark.lookAt(camera.position); }
+  mark.visible = !!target; if (target) { mark.position.set(target.x, heightAt(target.x, target.y, (target as any).layer || 0) + (target.type ? 17 : 13), target.y); mark.lookAt(camera.position); }
   crates.forEach((c, i) => {
     const g = crateMeshes[i];
     if (g.userData.kind !== c.kind) {
@@ -50,6 +52,6 @@ export function drawCombat(now: number) {
       if (c.kind === 'health') { box(g, 11, 11, 11, 0, 0, 0, '#e8e6e1'); box(g, 11.4, 3, 7, 0, 0, 0, '#c8332a'); box(g, 11.4, 7, 3, 0, 0, 0, '#c8332a'); }
       else { box(g, 13, 8, 9, 0, 0, 0, '#4d5a35'); box(g, 13.4, 2, 9.4, 0, 1, 0, '#d9b24a'); }
     }
-    g.visible = c.wait <= 0; g.position.set(c.x, 9 + Math.sin(now / 300 + i) * 1.5, c.y); g.rotation.y = now / 900;
+    g.visible = c.wait <= 0; g.position.set(c.x, terrainH(c.x, c.y) + 9 + Math.sin(now / 300 + i) * 1.5, c.y); g.rotation.y = now / 900;
   });
 }

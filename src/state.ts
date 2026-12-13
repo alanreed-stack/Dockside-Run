@@ -3,14 +3,21 @@ export interface Car {
   x: number; y: number; a: number; v: number; vx: number; vy: number;
   color: string; type: string; hit: number;
   hp?: number; gone?: number; cool?: number; stuck?: number; slow?: number;
+  layer?: number;  // 0 ground, 1 highway deck
+  nav?: Nav;       // AI traffic: where on the road graph it is
+  path?: number[]; pathT?: number; // police route
 }
+/** AI driving state: edge index, travel direction (1 = a to b), distance from the start node, lane. */
+export interface Nav { e: number; dir: number; s: number; lane: number }
 export interface Ped {
   x: number; y: number; a: number; v: number; c: string; scare: number; down?: number;
+  e: number; dir: number; s: number; side: number; // sidewalk position on the road graph
+  mode: 'walk' | 'go' | 'free'; tx?: number; ty?: number; next?: Nav;
   // peds have no type or color; declared so Car | Ped checks read the same as the original
   type?: undefined; color?: undefined;
 }
 export type Body = Car | Ped;
-export interface Player { x: number; y: number; a: number; inCar: Car | null }
+export interface Player { x: number; y: number; a: number; inCar: Car | null; layer: number }
 export interface Job { x: number; y: number; stage: number; time: number; pay: number }
 export interface Shot { x: number; y: number; tx: number; ty: number; h: number; t: number }
 export interface Crate { x: number; y: number; kind: 'health' | 'ammo'; wait: number }

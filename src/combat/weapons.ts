@@ -1,7 +1,8 @@
 // Arcade weapons, no gore: people get knocked down and get back up later.
 import { R, angDiff } from '../config';
 import { S, keys, Car, Ped, Body } from '../state';
-import { solid, sight, roadPoint } from '../world/layout';
+import { solid, sight } from '../world/collision';
+import { roadPoint, heightAt } from '../world/roadgraph';
 import { bang, beep } from '../audio/sound';
 import { toast } from '../ui/hud';
 import { addHeat } from '../police/police';
@@ -21,7 +22,7 @@ export function armUp() {
 }
 export function swap() { S.wi = (S.wi + 1) % guns.length; toast(guns[S.wi].name); beep(440, .05); }
 
-const aimables = (): Body[] => (S.peds.filter(p => !p.down) as Body[]).concat(S.cars.filter(c => c !== S.player.inCar && c.type !== 'wreck'));
+const aimables = (): Body[] => (S.peds.filter(p => !p.down && S.player.layer === 0) as Body[]).concat(S.cars.filter(c => c !== S.player.inCar && c.type !== 'wreck' && (c.layer || 0) === S.player.layer));
 
 function findTarget(a: number, range: number) {
   const { player, cops } = S;
@@ -57,13 +58,14 @@ function shoot() {
       const rx = o.x - player.x, ry = o.y - player.y, f = rx * dx + ry * dy;
       if (f > 0 && f < len && Math.abs(rx * dy - ry * dx) < (o.color && o.type ? 16 : 8)) { len = f; hit = o; }
     }
-    for (let f = 12; f < len; f += 10) if (solid(player.x + dx * f, player.y + dy * f, 1)) { len = f; hit = null; break; }
-    S.shots.push({ x: player.x + dx * 14, y: player.y + dy * 14, tx: player.x + dx * len, ty: player.y + dy * len, h: player.inCar ? 15 : 12, t: .07 });
+    for (let f = 12; f < len; f += 10) if (solid(player.x + dx * f, player.y + dy * f, 1, player.layer)) { len = f; hit = null; break; }
+    S.shots.push({ x: player.x + dx * 14, y: player.y + dy * 14, tx: player.x + dx * len, ty: player.y + dy * len, h: heightAt(player.x, player.y, player.layer) + (player.inCar ? 15 : 12), t: .07 });
     if (!hit) continue;
     if (S.peds.includes(hit as Ped)) { if (!(hit as Ped).down) { (hit as Ped).down = 6; hit.a = d + Math.PI; addHeat(1); } }
     else { hurtCar(hit as Car, w.dmg); if (S.cops.includes(hit as Car)) addHeat(.12); }
   }
   for (const p of S.peds) {
+    if (player.layer) break;
     const d = Math.hypot(p.x - player.x, p.y - player.y);
     if (!p.down && d < 260) { if (!p.scare) addHeat(.12); p.scare = 3; p.a = Math.atan2(p.y - player.y, p.x - player.x); }
   }
@@ -83,12 +85,12 @@ export function updateCombat(dt: number) {
       c.wait = 30; beep(760, .12);
     }
   }
-  for (const c of [...S.cars]) if (c.type === 'wreck' && (c.gone -= dt) <= 0) { S.cars.splice(S.cars.indexOf(c), 1); S.cars.push(trafficCar()); }
+  for (const c of [...S.cars]) if (c.type === 'wreck' && (c.gone -= dt) <= 0) { S.cars.splice(S.cars.indexOf(c), 1); S.cars.push(trafficCar(700, 1800)); }
   if (S.heat >= 2.5) for (const c of S.cops) {
     c.cool = (c.cool ?? 1.5) - dt; const d = Math.hypot(c.x - player.x, c.y - player.y);
-    if (c.cool <= 0 && d < 240 && c !== player.inCar && sight(c.x, c.y, player.x, player.y)) {
+    if (c.cool <= 0 && d < 240 && c !== player.inCar && (c.layer || 0) === player.layer && sight(c.x, c.y, player.x, player.y)) {
       c.cool = R(.8, 1.5); bang(.14, 1200, .1);
-      const ok = Math.random() < .55; S.shots.push({ x: c.x, y: c.y, tx: player.x + (ok ? 0 : R(-30, 30)), ty: player.y + (ok ? 0 : R(-30, 30)), h: 14, t: .07 });
+      const ok = Math.random() < .55; S.shots.push({ x: c.x, y: c.y, tx: player.x + (ok ? 0 : R(-30, 30)), ty: player.y + (ok ? 0 : R(-30, 30)), h: heightAt(c.x, c.y, c.layer || 0) + 14, t: .07 });
       if (ok) S.health -= player.inCar ? 4 : 9;
     }
   }

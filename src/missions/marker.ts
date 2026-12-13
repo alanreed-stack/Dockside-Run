@@ -2,6 +2,8 @@
 import * as T from 'three';
 import { S } from '../state';
 import { scene } from '../core/scene';
+import { heightAt } from '../world/roadgraph';
+import { terrainH } from '../world/terrain';
 
 let beam: T.Mesh, arrow: T.Group;
 
@@ -13,6 +15,6 @@ export function initMarker() {
 
 export function drawMarker(now: number) {
   const { job, player } = S, inCar = player.inCar;
-  beam.position.set(job.x, 300, job.y); beam.scale.x = beam.scale.z = 1 + Math.sin(now / 200) * .12;
-  arrow.position.set(player.x, inCar ? 36 : 23, player.y); arrow.lookAt(job.x, arrow.position.y, job.y); arrow.scale.setScalar(inCar ? 1 : .5);
+  beam.position.set(job.x, terrainH(job.x, job.y) + 300, job.y); beam.scale.x = beam.scale.z = 1 + Math.sin(now / 200) * .12;
+  arrow.position.set(player.x, heightAt(player.x, player.y, player.layer) + (inCar ? 36 : 23), player.y); arrow.lookAt(job.x, arrow.position.y, job.y); arrow.scale.setScalar(inCar ? 1 : .5);
 }

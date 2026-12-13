@@ -8,8 +8,9 @@
     "strict": false,
     "noEmit": true,
     "isolatedModules": true,
+    "resolveJsonModule": true,
     "skipLibCheck": true,
     "allowImportingTsExtensions": false
   },
-  "include": ["src"]
+  "include": ["src", "data"]
 }

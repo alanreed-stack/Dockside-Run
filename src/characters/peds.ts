@@ -1,14 +1,25 @@
-// Pedestrians on the sidewalks, and the player walking on foot.
-import { N, ROAD, SIZE, road, R } from '../config';
+// Pedestrians walking the sidewalks of the road graph, and the player walking on foot.
+import { R } from '../config';
 import { S, Ped, Car, keys } from '../state';
-import { solid } from '../world/layout';
+import { nodes, edges, edgePoint, project, GEdge, SIDEWALK } from '../world/roadgraph';
+import { solid, tryMove } from '../world/collision';
 import { beep } from '../audio/sound';
 import { addHeat } from '../police/police';
 
-export function ped(): Ped {
-  const k = (Math.random() * (N + 1)) | 0, side = Math.random() < .5 ? -1 : 1, t = R(ROAD, SIZE - ROAD), h = Math.random() < .5;
-  const off = Math.min(SIZE - 6, Math.max(6, road(k) + side * (ROAD / 2 + 11)));
-  return { x: h ? t : off, y: h ? off : t, a: h ? (Math.random() < .5 ? 0 : Math.PI) : (Math.random() < .5 ? 1 : -1) * Math.PI / 2, v: R(18, 34), c: `hsl(${Math.random() * 360} 55% 65%)`, scare: 0 };
+const walkable = edges.filter(e => e.walk);
+const lat = (e: GEdge, side: number) => e.kind === 'trail' ? side * 5 : side * (e.half + SIDEWALK / 2);
+const sidewalk = (e: GEdge, dir: number, s: number, side: number) => edgePoint(e, dir > 0 ? s : e.len - s, lat(e, side) * dir);
+
+/** New pedestrian on a random sidewalk, preferably within [near, far] of the player. */
+export function ped(near = 0, far = 1200): Ped {
+  const p0 = S.player; let e: GEdge, s = 0;
+  for (let k = 0; k < 40; k++) {
+    e = walkable[(Math.random() * walkable.length) | 0]; s = Math.random() * e.len;
+    const q = edgePoint(e, s), d = p0 ? Math.hypot(q.x - p0.x, q.y - p0.y) : (near + far) / 2;
+    if (d >= near && d <= far) break;
+  }
+  const dir = Math.random() < .5 ? 1 : -1, side = Math.random() < .5 ? -1 : 1, q = sidewalk(e, dir, s, side);
+  return { x: q.x, y: q.y, a: Math.atan2(e.dy * dir, e.dx * dir), v: R(18, 34), c: `hsl(${Math.random() * 360} 55% 65%)`, scare: 0, e: e.id, dir, s, side, mode: 'walk' };
 }
 
 export function walkPlayer(dt: number) {
@@ -17,21 +28,59 @@ export function walkPlayer(dt: number) {
   const m = (keys.up ? 1 : 0) - (keys.down ? .6 : 0);
   if (m) {
     const nx = player.x + Math.cos(player.a) * m * 105 * dt, ny = player.y + Math.sin(player.a) * m * 105 * dt;
-    if (!solid(nx, player.y, 7)) player.x = nx; if (!solid(player.x, ny, 7)) player.y = ny;
+    let l = tryMove(player.layer, player.x, player.y, nx, player.y, 7); if (l >= 0) { player.x = nx; player.layer = l; }
+    l = tryMove(player.layer, player.x, player.y, player.x, ny, 7); if (l >= 0) { player.y = ny; player.layer = l; }
+  }
+}
+
+/** At the end of a sidewalk: choose the next street at that corner and walk to its start. */
+function turnCorner(p: Ped) {
+  const e = edges[p.e], end = nodes[p.dir > 0 ? e.b : e.a];
+  const opts = end.edges.filter(i => i !== e.id && edges[i].walk);
+  const ni = opts.length ? opts[(Math.random() * opts.length) | 0] : e.id, ne = edges[ni];
+  const dir = ni === e.id ? -p.dir : ne.a === end.id ? 1 : -1, s = ne.kind === 'trail' ? 0 : Math.min(ne.len / 2, end.r + 4);
+  const q = sidewalk(ne, dir, s, p.side);
+  p.next = { e: ni, dir, s, lane: 0 }; p.mode = 'go'; p.tx = q.x; p.ty = q.y;
+}
+/** Back to the nearest sidewalk after running away. */
+function rejoin(p: Ped) {
+  let best = walkable[0], bd = 1e18, bs = 0, bl = 0;
+  for (const e of walkable) { const q = project(e, p.x, p.y), s = Math.max(0, Math.min(e.len, q.s)), pt = edgePoint(e, s), d = (pt.x - p.x) ** 2 + (pt.y - p.y) ** 2; if (d < bd) { bd = d; best = e; bs = s; bl = q.lat; } }
+  const side = bl >= 0 ? 1 : -1, q = edgePoint(best, bs, lat(best, side));
+  p.next = { e: best.id, dir: 1, s: bs, lane: 0 }; p.side = side; p.mode = 'go'; p.tx = q.x; p.ty = q.y;
+}
+
+function step(p: Ped, speed: number, dt: number) {
+  if (p.mode === 'free') {
+    const nx = p.x + Math.cos(p.a) * speed * dt, ny = p.y + Math.sin(p.a) * speed * dt;
+    if (solid(nx, ny, 5)) p.a += Math.PI / 2 + Math.random(); else { p.x = nx; p.y = ny; }
+    if (!p.scare) rejoin(p);
+  } else if (p.mode === 'go') {
+    const dx = p.tx - p.x, dy = p.ty - p.y, d = Math.hypot(dx, dy); p.a = Math.atan2(dy, dx);
+    if (d < speed * dt + 1) { p.x = p.tx; p.y = p.ty; Object.assign(p, { e: p.next.e, dir: p.next.dir, s: p.next.s, mode: 'walk' }); }
+    else { p.x += dx / d * speed * dt; p.y += dy / d * speed * dt; }
+  } else {
+    const e = edges[p.e]; p.s += speed * dt;
+    const endR = e.kind === 'trail' ? 0 : nodes[p.dir > 0 ? e.b : e.a].r + 4;
+    if (p.s >= e.len - endR) { turnCorner(p); return; }
+    const q = sidewalk(e, p.dir, p.s, p.side); p.a = Math.atan2(q.y - p.y, q.x - p.x) || p.a; p.x = q.x; p.y = q.y;
   }
 }
 
 /** Knocked-down peds respawn; a fast car hitting a ped costs heat. */
 export function updatePeds(dt: number, inCar: Car | null) {
-  const { peds } = S;
+  const { peds, player } = S;
   for (let i = 0; i < peds.length; i++) {
-    const p = peds[i]; if (p.down) { p.down -= dt; if (p.down <= 0) peds[i] = ped(); continue; } p.scare = Math.max(0, p.scare - dt);
-    if (inCar && Math.abs(inCar.v) > 60) {
+    const p = peds[i];
+    if (p.down) { p.down -= dt; if (p.down <= 0) peds[i] = ped(300, 1200); continue; }
+    if (Math.hypot(p.x - player.x, p.y - player.y) > 1500) { peds[i] = ped(500, 1200); continue; }
+    p.scare = Math.max(0, p.scare - dt);
+    if (inCar && (inCar.layer || 0) === 0 && Math.abs(inCar.v) > 60) {
       const d = Math.hypot(p.x - inCar.x, p.y - inCar.y);
-      if (d < 20) { addHeat(1); beep(520, .08); peds[i] = ped(); continue; }
-      if (d < 70) { p.scare = 1; p.a = Math.atan2(p.y - inCar.y, p.x - inCar.x); }
+      if (d < 20) { addHeat(1); beep(520, .08); peds[i] = ped(300, 1200); continue; }
+      if (d < 70) { p.scare = 1; p.mode = 'free'; p.a = Math.atan2(p.y - inCar.y, p.x - inCar.x); }
     }
-    const s = p.v * (p.scare ? 3 : 1), nx = p.x + Math.cos(p.a) * s * dt, ny = p.y + Math.sin(p.a) * s * dt;
-    if (solid(nx, ny, 5)) p.a += Math.PI / 2 + Math.random(); else { p.x = nx; p.y = ny; }
+    if (p.scare && p.mode !== 'free') p.mode = 'free';
+    step(p, p.v * (p.scare ? 3 : 1), dt);
   }
 }

@@ -12,7 +12,7 @@ const skyFrag = 'uniform vec3 sun,top,mid,glow;varying vec3 d;float h(vec2 p){re
 /** Sky dome, image-based lighting, fog, hemisphere light and the sun. */
 export function initScene() {
   scene.fog = new T.Fog(lin('#d9b7a0'), 600, 2600);
-  sky = new T.Mesh(new T.SphereGeometry(4000, 32, 16), new T.ShaderMaterial({
+  sky = new T.Mesh(new T.SphereGeometry(3000, 32, 16), new T.ShaderMaterial({
     side: T.BackSide, depthWrite: false, fog: false,
     uniforms: { sun: { value: sunDir }, top: { value: lin('#4a78b5') }, mid: { value: lin('#d9b7a0') }, glow: { value: lin('#ffd9a0') } },
     vertexShader: 'varying vec3 d;void main(){d=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',

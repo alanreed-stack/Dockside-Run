@@ -3,6 +3,7 @@ import * as T from 'three';
 import { S, keys } from '../state';
 import { scene } from '../core/scene';
 import { puffTex } from '../core/materials';
+import { heightAt } from '../world/roadgraph';
 
 let skids: T.InstancedMesh, puffs: T.Sprite[] = [];
 let skidN = 0, puffN = 0;
@@ -23,9 +24,9 @@ export function tyres(dt: number) {
     slip = Math.max(0, Math.min(1, (lat - 28) / 70), keys.brake && sp > 80 ? .8 : 0);
     if (slip > .15) {
       for (const z of [-10.6, 10.6]) {
-        dummy.position.set(c.x - 13.5 * Math.cos(c.a) - z * Math.sin(c.a), .45, c.y - 13.5 * Math.sin(c.a) + z * Math.cos(c.a));
+        { const x = c.x - 13.5 * Math.cos(c.a) - z * Math.sin(c.a), y = c.y - 13.5 * Math.sin(c.a) + z * Math.cos(c.a); dummy.position.set(x, heightAt(x, y, c.layer || 0) + .9, y); }
         dummy.rotation.y = -Math.atan2(c.vy, c.vx); dummy.scale.setScalar(1); dummy.updateMatrix(); skids.setMatrixAt(skidN++ % 700, dummy.matrix);
-        if (Math.random() < .25) { const p = puffs[puffN++ % 40]; p.position.copy(dummy.position); p.position.y = 3; p.userData.age = 0; }
+        if (Math.random() < .25) { const p = puffs[puffN++ % 40]; p.position.copy(dummy.position); p.position.y += 2.5; p.userData.age = 0; }
       }
       skids.instanceMatrix.needsUpdate = true;
     }

@@ -6,7 +6,9 @@ import { camera } from './core/renderer';
 import { scene, sky, sun, sunDir } from './core/scene';
 import { box } from './core/materials';
 import { render } from './core/post';
-import { solid } from './world/layout';
+import { solid } from './world/collision';
+import { heightAt } from './world/roadgraph';
+import { terrainH } from './world/terrain';
 import { paintLights } from './world/traffic-lights';
 import { carMesh, motion } from './vehicles/car-mesh';
 import { tyres } from './vehicles/tyres';
@@ -23,9 +25,13 @@ let camA = -Math.PI / 2, camT = performance.now();
 /** Creates the player's person mesh and returns it. */
 export function initPlayerMesh() { me = personMesh(true); scene.add(me); return me; }
 
+const layerOf = (o: { layer?: number }) => o.layer || 0;
+/** Nose-up angle of a car on a slope or ramp. */
+const pitch = (o: Car) => { const c = Math.cos(o.a) * 15, s = Math.sin(o.a) * 15, l = layerOf(o); return Math.atan2(heightAt(o.x + c, o.y + s, l) - heightAt(o.x - c, o.y - s, l), 30); };
+
 function sync<O extends Car | Ped>(o: O, make: (o: O) => T.Object3D) {
   let m = meshes.get(o); if (!m) { m = make(o); meshes.set(o, m); scene.add(m); }
-  m.position.set(o.x, 0, o.y); m.rotation.y = -o.a; m.userData.live = true;
+  m.position.set(o.x, o.type ? heightAt(o.x, o.y, layerOf(o as Car)) : terrainH(o.x, o.y), o.y); m.rotation.y = -o.a; m.userData.live = true;
   m.visible = Math.hypot(o.x - S.player.x, o.y - S.player.y) < (o.type ? 1500 : 600); return m;
 }
 
@@ -34,7 +40,7 @@ export function draw() {
   const now = performance.now(), dt = Math.min(.05, (now - camT) / 1000); camT = now;
   for (const m of meshes.values()) m.userData.live = false;
   for (const c of cars) {
-    const m = sync(c, carMesh); motion(c, m, dt);
+    const m = sync(c, carMesh); m.rotation.z = pitch(c); motion(c, m, dt);
     if (m.userData.hex !== c.color) { m.userData.hex = c.color; m.userData.paint.color.set(c.color).convertSRGBToLinear(); }
     if (cops.includes(c)) {
       let l = m.userData.lights;
@@ -42,21 +48,23 @@ export function draw() {
       const f = (now / 160) & 1; l[0].material.color.set(f ? '#ff3b30' : '#2f6bff'); l[1].material.color.set(f ? '#2f6bff' : '#ff3b30');
     }
   }
-  for (const p of peds) { const m = sync(p, () => personMesh()); if (p.down) { m.rotation.z = Math.PI / 2; m.position.y = 1.6; } else { m.rotation.z = 0; walk(m, p.x, p.y); } }
+  for (const p of peds) { const m = sync(p, () => personMesh()); if (p.down) { m.rotation.z = Math.PI / 2; m.position.y += 1.6; } else { m.rotation.z = 0; walk(m, p.x, p.y); } }
   for (const [o, m] of meshes) if (!m.userData.live) { scene.remove(m); meshes.delete(o); }
   const inCar = player.inCar, a = inCar ? inCar.a : player.a;
-  me.visible = !inCar; me.position.set(player.x, 0, player.y); me.rotation.y = -player.a; walk(me, player.x, player.y); pose();
+  const ph = heightAt(player.x, player.y, player.layer);
+  me.visible = !inCar; me.position.set(player.x, ph, player.y); me.rotation.y = -player.a; walk(me, player.x, player.y); pose();
 
   // chase camera, pulled in when a building is in the way
   camA += angDiff(a, camA) * (1 - Math.pow(.02, dt));
   const fx = Math.cos(camA), fz = Math.sin(camA), speed = inCar ? Math.abs(inCar.v) : 0;
   let dist = inCar ? 108 + speed * .1 : 40; const high = inCar ? 46 : 25, want = dist;
-  while (dist > 8 && solid(player.x - fx * dist, player.y - fz * dist, 4)) dist -= 6;
-  camera.position.set(player.x - fx * dist, high + (want - dist) * .6, player.y - fz * dist);
-  camera.lookAt(player.x + fx * (inCar ? 60 : 30), inCar ? 16 : 13, player.y + fz * 60);
+  while (dist > 8 && player.layer === 0 && solid(player.x - fx * dist, player.y - fz * dist, 4)) dist -= 6;
+  const cx = player.x - fx * dist, cz = player.y - fz * dist, ch = Math.max(ph, terrainH(cx, cz));
+  camera.position.set(cx, ch + high + (want - dist) * .6, cz);
+  camera.lookAt(player.x + fx * (inCar ? 60 : 30), ph + (inCar ? 16 : 13), player.y + fz * 60);
   const fov = 62 + speed * .035; if (Math.abs(camera.fov - fov) > .1) { camera.fov = fov; camera.updateProjectionMatrix(); }
   sky.position.copy(camera.position);
-  sun.target.position.set(player.x + fx * 220, 0, player.y + fz * 220); sun.position.copy(sun.target.position).addScaledVector(sunDir, 1100);
+  sun.target.position.set(player.x + fx * 220, ph, player.y + fz * 220); sun.position.copy(sun.target.position).addScaledVector(sunDir, 1100);
   drawMarker(now);
   paintLights(); drawCombat(now); sound(tyres(dt)); render();
   drawMinimap(a);

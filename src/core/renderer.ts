@@ -20,5 +20,5 @@ export function initRenderer(cv: HTMLCanvasElement) {
   renderer = new T.WebGLRenderer({ canvas: cv, antialias: true });
   renderer.outputEncoding = T.sRGBEncoding; renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = .9;
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFSoftShadowMap;
-  camera = new T.PerspectiveCamera(62, 1, 3, 6000); resize();
+  camera = new T.PerspectiveCamera(62, 1, 3, 3400); resize();
 }

@@ -1,11 +1,10 @@
 // Entry point: builds the world in a fixed order (the seeded city layout depends on it), then runs the loop.
 import './ui/style.css';
 import { $ } from './config';
-import { S } from './state';
-import { initRenderer, resize } from './core/renderer';
+import { S, keys } from './state';
+import { initRenderer, resize, renderer } from './core/renderer';
 import { initScene } from './core/scene';
 import { initGraphics } from './core/post';
-import { generateLayout } from './world/layout';
 import { buildCity } from './world/city';
 import { initCarMeshes } from './vehicles/car-mesh';
 import { initTyres } from './vehicles/tyres';
@@ -22,7 +21,6 @@ import { draw, initPlayerMesh } from './render';
 
 const cv = $('c') as HTMLCanvasElement;
 addEventListener('resize', resize); resize();
-generateLayout();
 loadBest();
 initMinimap();
 initInput(cv);
@@ -55,6 +53,6 @@ if (ok) {
   $('go').onclick = () => { $('start').style.display = 'none'; $('go').blur(); initSound(); S.running = true; };
   requestAnimationFrame(loop);
 
-  // Read-only hook for the Playwright smoke test (add ?test to the URL).
-  if (new URLSearchParams(location.search).has('test')) (window as any).__dockside = S;
+  // Hooks for automated tests (only with ?test in the URL): game state, held keys, and a fixed-step update.
+  if (new URLSearchParams(location.search).has('test')) Object.assign(window, { __dockside: S, __docksideKeys: keys, __docksideStep: update, __docksideRenderer: renderer });
 }

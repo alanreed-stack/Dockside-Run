@@ -1,17 +1,23 @@
-// Building towers with window facades, rooftop clutter, and street-level shop fronts.
+// Building meshes: window facades per district, rooftops, pitched roofs, shop fronts and awnings.
+// All buildings of one facade style in one map chunk are merged into a single mesh.
 import * as T from 'three';
 import { rnd } from '../config';
-import { scene } from '../core/scene';
 import { canvasTex, speckle, mat, unit } from '../core/materials';
 import { many, Inst } from '../core/build';
-import { buildings, roofs } from './layout';
+import { ChunkedGeo, Geo, P3, UP } from '../core/geo';
+import { lots, Lot } from './lots';
 
-function facade(wall: string, glass: string[], cols: number, rows: number, frame: number) {
+function facade(wall: string, glass: string[], cols: number, rows: number, frame: number, mural = false) {
   const lit: number[][] = [];
   const map = canvasTex(256, 256, x => {
     x.fillStyle = wall; x.fillRect(0, 0, 256, 256); speckle(x, 256, 256, 2500, .1);
+    if (mural) for (let i = 0; i < 9; i++) { // painted wall art: bold shapes
+      x.fillStyle = ['#f2b134', '#e3553a', '#2fa39b', '#7b4fc9', '#f0e6d2', '#3a7bd5'][i % 6]; x.beginPath();
+      x.arc(Math.random() * 256, 120 + Math.random() * 136, 18 + Math.random() * 40, 0, 7); x.fill();
+    }
     const cw = 256 / cols, rh = 256 / rows;
     for (let i = 0; i < cols; i++) for (let j = 0; j < rows; j++) {
+      if (mural && j >= rows / 2) continue;
       const wx = i * cw + frame, wy = j * rh + frame, ww = cw - frame * 2, wh = rh - frame * 1.6;
       const g = x.createLinearGradient(wx, wy, wx + ww, wy + wh); g.addColorStop(0, glass[0]); g.addColorStop(1, glass[1]); x.fillStyle = g; x.fillRect(wx, wy, ww, wh);
       x.fillStyle = 'rgba(210,215,220,.55)'; x.fillRect(wx + ww / 2 - 1, wy, 2, wh); x.fillStyle = 'rgba(0,0,0,.35)'; x.fillRect(wx - 2, wy + wh, ww + 4, 4);
@@ -21,46 +27,80 @@ function facade(wall: string, glass: string[], cols: number, rows: number, frame
   const emissiveMap = canvasTex(256, 256, x => { x.fillStyle = '#000'; x.fillRect(0, 0, 256, 256); x.fillStyle = '#ffc978'; for (const r of lit) x.fillRect(r[0], r[1], r[2], r[3]); });
   const gloss = canvasTex(256, 256, x => {
     x.fillStyle = '#ddd'; x.fillRect(0, 0, 256, 256); x.fillStyle = '#222'; const cw = 256 / cols, rh = 256 / rows;
-    for (let i = 0; i < cols; i++) for (let j = 0; j < rows; j++) x.fillRect(i * cw + frame, j * rh + frame, cw - frame * 2, rh - frame * 1.6);
+    for (let i = 0; i < cols; i++) for (let j = 0; j < rows; j++) if (!mural || j < rows / 2) x.fillRect(i * cw + frame, j * rh + frame, cw - frame * 2, rh - frame * 1.6);
   }, false);
   return new T.MeshStandardMaterial({ map, emissiveMap, emissive: 0xffffff, emissiveIntensity: .55, roughnessMap: gloss, roughness: 1, metalness: .25, envMapIntensity: 1.2 });
 }
 
-export function buildBuildings() {
-  const styles = [facade('#8d4f3d', ['#2b3a48', '#7f98ad'], 4, 4, 14), facade('#c9bfa9', ['#27333d', '#738a99'], 4, 4, 12), facade('#3d4b57', ['#35566e', '#a8c4d8'], 6, 4, 3),
-    facade('#9a9a98', ['#1f2c36', '#6d8496'], 3, 4, 10), facade('#b78b62', ['#2a3540', '#8095a6'], 4, 4, 16), facade('#24303a', ['#2e4a5c', '#b5cbd8'], 8, 4, 2)];
-  const roofM = mat('#57544f'), units: Inst[] = [], parapets: Inst[] = [];
-  for (const b of buildings) {
-    const h = 70 + Math.floor(b.lit * b.lit * 7) * 40, i = roofs.indexOf(b.c);
-    const geo = new T.BoxGeometry(b.w, h, b.h), uv = geo.attributes.uv, n = geo.attributes.normal;
-    for (let v = 0; v < uv.count; v++) { const wide = Math.abs(n.getX(v)) > .5 ? b.h : b.w; uv.setXY(v, uv.getX(v) * Math.max(1, Math.round(wide / 110)), uv.getY(v) * h / 100); }
-    const o = new T.Mesh(geo, [styles[i], styles[i], roofM, roofM, styles[i], styles[i]]), cx = b.x + b.w / 2, cz = b.y + b.h / 2;
-    o.position.set(cx, h / 2 + 1.8, cz); o.castShadow = o.receiveShadow = true; scene.add(o);
-    for (const s of [-1, 1]) { parapets.push([cx, h + 4, cz + s * (b.h / 2 - 1), b.w, 6, 3]); parapets.push([cx + s * (b.w / 2 - 1), h + 4, cz, 3, 6, b.h]); }
-    units.push([cx - b.w * .2, h + 7, cz - b.h * .18, 22, 11, 16], [cx + b.w * .22, h + 5, cz + b.h * .2, 12, 7, 12]);
-    parapets.push([cx, 16, cz, b.w + 3, 3, b.h + 3]);
-  }
-  return { units, parapets };
+/** Facade styles by index. 0-5 are the original city's; the rest are new for the districts. */
+function makeStyles() {
+  return [
+    facade('#8d4f3d', ['#2b3a48', '#7f98ad'], 4, 4, 14), facade('#c9bfa9', ['#27333d', '#738a99'], 4, 4, 12), facade('#3d4b57', ['#35566e', '#a8c4d8'], 6, 4, 3),
+    facade('#9a9a98', ['#1f2c36', '#6d8496'], 3, 4, 10), facade('#b78b62', ['#2a3540', '#8095a6'], 4, 4, 16), facade('#24303a', ['#2e4a5c', '#b5cbd8'], 8, 4, 2),
+    facade('#5c7f99', ['#3d6f93', '#c3dcec'], 10, 6, 1.5), // 6 glass curtain wall
+    facade('#7e4334', ['#30363a', '#87929a'], 3, 2, 18), // 7 brick warehouse
+    facade('#844a38', ['#30363a', '#87929a'], 3, 2, 18, true), // 8 warehouse with a mural
+    facade('#e2b23f', ['#2c3a44', '#9fb4c2'], 3, 4, 14), facade('#3fa59a', ['#2c3a44', '#9fb4c2'], 3, 4, 14), facade('#d9675a', ['#2c3a44', '#9fb4c2'], 3, 4, 14), // 9-11 bright shops
+    facade('#e9e2d0', ['#28323a', '#7d8f9c'], 5, 3, 22), facade('#d8d3c8', ['#28323a', '#7d8f9c'], 4, 3, 20), // 12-13 big houses
+  ];
 }
 
-/** Ground-floor shop signs on every side, plus awnings. Uses the seeded random, so call in order. */
-export function buildShopFronts() {
+const corner = (l: Lot, u: number, v: number, h: number): P3 => [l.cx + l.box.c * l.w / 2 * u - l.box.s * l.d / 2 * v, h, l.cy + l.box.s * l.w / 2 * u + l.box.c * l.d / 2 * v];
+
+function walls(g: Geo, l: Lot, top: number) {
+  const sides: [number, number, number, number, number][] = [[1, -1, 1, 1, l.d], [1, 1, -1, 1, l.w], [-1, 1, -1, -1, l.d], [-1, -1, 1, -1, l.w]];
+  for (const [u0, v0, u1, v1, len] of sides) {
+    const ur = Math.max(1, Math.round(len / 110)), vr = (top - l.base) / 100;
+    const a = corner(l, u0, v0, l.base), b = corner(l, u1, v1, l.base), out: P3 = [(a[0] + b[0]) / 2 - l.cx, 0, (a[2] + b[2]) / 2 - l.cy];
+    g.wallF(out, a, b, corner(l, u1, v1, top), corner(l, u0, v0, top), [0, 0], [ur, 0], [ur, vr], [0, vr]);
+  }
+}
+
+export function buildBuildings() {
+  const styles = makeStyles(), facades = styles.map(() => new ChunkedGeo()), roofs = new ChunkedGeo(), shingles = new ChunkedGeo(), shops = new ChunkedGeo();
+  const units: Inst[] = [], parapets: Inst[] = [], awnings: Inst[][] = [[], [], []];
+  for (const l of lots) {
+    const top = l.base + l.h, ry = -l.rot;
+    walls(facades[l.style].at(l.cx, l.cy), l, top);
+    if (l.pitched) { // gable roof along the long side
+      const ridge = top + Math.min(l.w, l.d) * .35, g = shingles.at(l.cx, l.cy);
+      const a = corner(l, -1, -1, top), b = corner(l, 1, -1, top), c = corner(l, 1, 1, top), d = corner(l, -1, 1, top);
+      const r0 = corner(l, -1, 0, ridge), r1 = corner(l, 1, 0, ridge);
+      const o = (p: P3): P3 => [p[0] - l.cx, 0, p[2] - l.cy];
+      g.quadF(o(corner(l, 0, -1, 0)), a, b, r1, r0); g.quadF(o(corner(l, 0, 1, 0)), c, d, r0, r1); g.triF(o(r1), b, c, r1); g.triF(o(r0), d, a, r0);
+    } else {
+      roofs.at(l.cx, l.cy).quadF(UP, corner(l, -1, 1, top), corner(l, 1, 1, top), corner(l, 1, -1, top), corner(l, -1, -1, top));
+      const ox = (u: number, v: number) => [l.cx + l.box.c * u - l.box.s * v, l.cy + l.box.s * u + l.box.c * v];
+      for (const s of [-1, 1]) {
+        let p = ox(0, s * (l.d / 2 - 1)); parapets.push([p[0], top + 3, p[1], l.w, 6, 3, ry]);
+        p = ox(s * (l.w / 2 - 1), 0); parapets.push([p[0], top + 3, p[1], 3, 6, l.d, ry]);
+      }
+      if (l.h > 60) { let p = ox(-l.w * .2, -l.d * .18); units.push([p[0], top + 5.5, p[1], 22, 11, 16, ry]); p = ox(l.w * .22, l.d * .2); units.push([p[0], top + 3.5, p[1], 12, 7, 12, ry]); }
+    }
+    if (l.shops) {
+      const g = shops.at(l.cx, l.cy);
+      for (const [u0, v0, u1, v1, len, nu, nv] of [[1, -1, 1, 1, l.d, 1, 0], [1, 1, -1, 1, l.w, 0, 1], [-1, 1, -1, -1, l.d, -1, 0], [-1, -1, 1, -1, l.w, 0, -1]] as number[][]) {
+        const off = (p: P3, h: number): P3 => [p[0] + (l.box.c * nu - l.box.s * nv) * .8, h, p[2] + (l.box.s * nu + l.box.c * nv) * .8];
+        const a = corner(l, u0, v0, 0), b = corner(l, u1, v1, 0), uo = rnd(), y0 = l.base + 2, y1 = Math.min(top - 2, l.base + 24);
+        g.wallF([nu * l.box.c - nv * l.box.s, 0, nu * l.box.s + nv * l.box.c], off(a, y0), off(b, y0), off(b, y1), off(a, y1), [uo, 0], [uo + len / 200, 0], [uo + len / 200, 1], [uo, 1]);
+        if (rnd() < .6) {
+          const mx = (a[0] + b[0]) / 2 + (l.box.c * nu - l.box.s * nv) * 5, mz = (a[2] + b[2]) / 2 + (l.box.s * nu + l.box.c * nv) * 5;
+          awnings[(rnd() * 3) | 0].push([mx, l.base + 23, mz, nu ? 10 : len * .55, 2, nu ? len * .55 : 10, ry]);
+        }
+      }
+    }
+  }
+  styles.forEach((m, i) => facades[i].add(m));
+  roofs.add(mat('#57544f')); shingles.add(mat('#5a3f36', .9));
   const fronts = canvasTex(512, 64, x => {
     x.fillStyle = '#2b2724'; x.fillRect(0, 0, 512, 64);
     for (let i = 0; i < 4; i++) {
       const o = i * 128; const g = x.createLinearGradient(0, 18, 0, 62); g.addColorStop(0, '#ffe3ae'); g.addColorStop(1, '#7a5530');
       x.fillStyle = g; x.fillRect(o + 8, 18, 78, 44); x.fillStyle = '#151210'; x.fillRect(o + 46, 18, 3, 44); x.fillStyle = '#3a5563'; x.fillRect(o + 94, 20, 26, 44);
-      x.fillStyle = ['#e8d9b0', '#9fd4c4', '#f0b27a', '#c9d6ff'][i]; x.font = 'bold 13px system-ui'; x.textAlign = 'center'; x.fillText(['CAFE', 'MARKET', 'TACKLE', 'DINER'][i], o + 64, 13);
+      x.fillStyle = ['#e8d9b0', '#9fd4c4', '#f0b27a', '#c9d6ff'][i]; x.font = 'bold 13px system-ui'; x.textAlign = 'center'; x.fillText(['CAFE', 'MARKET', 'RECORDS', 'DINER'][i], o + 64, 13);
     }
   });
-  const awnings: Inst[][] = [[], [], []];
-  for (const b of buildings) {
-    for (const [len, px, pz, ry] of [[b.w, b.x + b.w / 2, b.y + b.h + .8, 0], [b.w, b.x + b.w / 2, b.y - .8, Math.PI], [b.h, b.x + b.w + .8, b.y + b.h / 2, Math.PI / 2], [b.h, b.x - .8, b.y + b.h / 2, -Math.PI / 2]]) {
-      const t = fronts.clone(); t.needsUpdate = true; t.repeat.set(len / 200, 1); t.offset.x = rnd();
-      const o = new T.Mesh(new T.PlaneGeometry(len, 22), new T.MeshStandardMaterial({ map: t, emissiveMap: t, emissive: 0xffffff, emissiveIntensity: .45, roughness: .3, metalness: .2 }));
-      o.position.set(px, 13, pz); o.rotation.y = ry; scene.add(o);
-      const nx = Math.sin(ry), nz = Math.cos(ry); if (rnd() < .6) awnings[(rnd() * 3) | 0].push([px + nx * 5, 22, pz + nz * 5, len * .55, 2, 10, ry]);
-    }
-  }
+  shops.add(new T.MeshStandardMaterial({ map: fronts, emissiveMap: fronts, emissive: 0xffffff, emissiveIntensity: .45, roughness: .3, metalness: .2 }), false);
   ['#9e3b32', '#2f6b62', '#c48a2c'].forEach((c, i) => many(unit, mat(c, .7), awnings[i]));
+  many(unit, mat('#a9adb0', .5, .4), units); many(unit, mat('#77726b'), parapets);
 }
