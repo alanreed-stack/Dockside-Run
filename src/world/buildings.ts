@@ -2,12 +2,13 @@
 // All buildings of one facade style in one map chunk are merged into a single mesh.
 import * as T from 'three';
 import { rnd } from '../config';
-import { canvasTex, speckle, mat, unit } from '../core/materials';
+import { canvasTex, speckle, mat, unit, cyl } from '../core/materials';
 import { addGlow } from '../core/look';
 import { many, Inst } from '../core/build';
 import { ChunkedGeo, Geo, P3, UP } from '../core/geo';
 import { lots, Lot } from './lots';
 import { applyFacade } from '../core/assets';
+import { facadeMaterial, PROC_STYLES } from './facade-shader';
 
 function facade(wall: string, glass: string[], cols: number, rows: number, frame: number, mural = false) {
   const lit: number[][] = [];
@@ -50,22 +51,31 @@ function makeStyles() {
 const corner = (l: Lot, u: number, v: number, h: number): P3 => [l.cx + l.box.c * l.w / 2 * u - l.box.s * l.d / 2 * v, h, l.cy + l.box.s * l.w / 2 * u + l.box.c * l.d / 2 * v];
 
 function walls(g: Geo, l: Lot, top: number) {
-  const sides: [number, number, number, number, number][] = [[1, -1, 1, 1, l.d], [1, 1, -1, 1, l.w], [-1, 1, -1, -1, l.d], [-1, -1, 1, -1, l.w]];
+  const uo = Math.floor(rnd() * 400), sides: [number, number, number, number, number][] = [[1, -1, 1, 1, l.d], [1, 1, -1, 1, l.w], [-1, 1, -1, -1, l.d], [-1, -1, 1, -1, l.w]];
   for (const [u0, v0, u1, v1, len] of sides) {
     const ur = Math.max(1, Math.round(len / 110)), vr = (top - l.base) / 100;
     const a = corner(l, u0, v0, l.base), b = corner(l, u1, v1, l.base), out: P3 = [(a[0] + b[0]) / 2 - l.cx, 0, (a[2] + b[2]) / 2 - l.cy];
-    g.wallF(out, a, b, corner(l, u1, v1, top), corner(l, u0, v0, top), [0, 0], [ur, 0], [ur, vr], [0, vr]);
+    g.wallF(out, a, b, corner(l, u1, v1, top), corner(l, u0, v0, top), [uo, 0], [uo + ur, 0], [uo + ur, vr], [uo, vr]);
   }
 }
 
 export function buildBuildings() {
   const styles = makeStyles();
-  styles.forEach((m, i) => applyFacade(m, 'facade' + i)); // downloaded photo facades replace the drawn ones where listed
+  styles.forEach((m, i) => { if (PROC_STYLES[i]) styles[i] = facadeMaterial(PROC_STYLES[i]); else applyFacade(m, 'facade' + i); }); // towers are procedural; photo facades replace the drawn ones where listed
   const facades = styles.map(() => new ChunkedGeo()), roofs = new ChunkedGeo(), shingles = new ChunkedGeo(), shops = new ChunkedGeo();
-  const units: Inst[] = [], parapets: Inst[] = [], awnings: Inst[][] = [[], [], []];
+  const units: Inst[] = [], parapets: Inst[] = [], awnings: Inst[][] = [[], [], []], tanks: Inst[] = [], legs: Inst[] = [], masts: Inst[] = [], beacons: Inst[] = [], ledges: Inst[] = [];
   for (const l of lots) {
     const top = l.base + l.h, ry = -l.rot;
-    walls(facades[l.style].at(l.cx, l.cy), l, top);
+    // tall towers step back once or twice on the way up, with a ledge at each step
+    const tiers: [Lot, number][] = [];
+    if (!l.pitched && l.h > 140) {
+      const t1 = l.base + l.h * (.5 + rnd() * .2), k1 = .74 + rnd() * .1, l2 = { ...l, w: l.w * k1, d: l.d * k1, base: t1 };
+      tiers.push([l, t1]);
+      if (l.h > 260) { const t2 = t1 + (top - t1) * (.55 + rnd() * .2), k2 = .72 + rnd() * .1; tiers.push([l2, t2], [{ ...l2, w: l2.w * k2, d: l2.d * k2, base: t2 }, top]); }
+      else tiers.push([l2, top]);
+    } else tiers.push([l, top]);
+    for (const [t, y] of tiers) walls(facades[l.style].at(l.cx, l.cy), t, y);
+    const [roofLot] = tiers[tiers.length - 1];
     if (l.pitched) { // gable roof along the long side
       const ridge = top + Math.min(l.w, l.d) * .35, g = shingles.at(l.cx, l.cy);
       const a = corner(l, -1, -1, top), b = corner(l, 1, -1, top), c = corner(l, 1, 1, top), d = corner(l, -1, 1, top);
@@ -73,13 +83,26 @@ export function buildBuildings() {
       const o = (p: P3): P3 => [p[0] - l.cx, 0, p[2] - l.cy];
       g.quadF(o(corner(l, 0, -1, 0)), a, b, r1, r0); g.quadF(o(corner(l, 0, 1, 0)), c, d, r0, r1); g.triF(o(r1), b, c, r1); g.triF(o(r0), d, a, r0);
     } else {
-      roofs.at(l.cx, l.cy).quadF(UP, corner(l, -1, 1, top), corner(l, 1, 1, top), corner(l, 1, -1, top), corner(l, -1, -1, top));
       const ox = (u: number, v: number) => [l.cx + l.box.c * u - l.box.s * v, l.cy + l.box.s * u + l.box.c * v];
-      for (const s of [-1, 1]) {
-        let p = ox(0, s * (l.d / 2 - 1)); parapets.push([p[0], top + 3, p[1], l.w, 6, 3, ry]);
-        p = ox(s * (l.w / 2 - 1), 0); parapets.push([p[0], top + 3, p[1], 3, 6, l.d, ry]);
+      for (const [t, y] of tiers) {
+        roofs.at(l.cx, l.cy).quadF(UP, corner(t, -1, 1, y), corner(t, 1, 1, y), corner(t, 1, -1, y), corner(t, -1, -1, y));
+        for (const s of [-1, 1]) {
+          let p = ox(0, s * (t.d / 2 - 1)); parapets.push([p[0], y + 3, p[1], t.w, 6, 3, ry]);
+          p = ox(s * (t.w / 2 - 1), 0); parapets.push([p[0], y + 3, p[1], 3, 6, t.d, ry]);
+        }
+        ledges.push([l.cx, y - 1, l.cy, t.w + 3, 2.5, t.d + 3, ry]); // cornice lip
       }
-      if (l.h > 60) { let p = ox(-l.w * .2, -l.d * .18); units.push([p[0], top + 5.5, p[1], 22, 11, 16, ry]); p = ox(l.w * .22, l.d * .2); units.push([p[0], top + 3.5, p[1], 12, 7, 12, ry]); }
+      // a ledge every couple of storeys on mid-rise buildings
+      if (l.h > 50 && l.h <= 140) for (let y = l.base + 40 + rnd() * 6; y < top - 20; y += 80) ledges.push([l.cx, y, l.cy, l.w + 2, 1.6, l.d + 2, ry]);
+      const rw = roofLot.w, rd = roofLot.d;
+      if (l.h > 60) { let p = ox(-rw * .2, -rd * .18); units.push([p[0], top + 5.5, p[1], Math.min(22, rw * .3), 11, Math.min(16, rd * .25), ry]); p = ox(rw * .22, rd * .2); units.push([p[0], top + 3.5, p[1], 12, 7, 12, ry]); }
+      else if (l.h > 30 && rnd() < .45) { // the classic wooden water tank on a steel stand
+        const p = ox((rnd() - .5) * rw * .4, (rnd() - .5) * rd * .4);
+        tanks.push([p[0], top + 15, p[1], 6, 12, 6, 0]); legs.push([p[0], top + 4.5, p[1], 9, 9, 9, ry]);
+      }
+      if (l.h > 240) { // antenna mast with a red warning light
+        const p = ox(rw * .1, -rd * .1); masts.push([p[0], top + 45, p[1], 1.2, 90, 1.2, 0]); beacons.push([p[0], top + 91, p[1], 2, 2, 2, 0]);
+      }
     }
     if (l.shops) {
       const g = shops.at(l.cx, l.cy);
@@ -106,5 +129,7 @@ export function buildBuildings() {
   });
   shops.add(addGlow(new T.MeshStandardMaterial({ map: fronts, emissiveMap: fronts, emissive: 0xffffff, emissiveIntensity: .45, roughness: .3, metalness: .2 }), .3, 1.3), false);
   ['#9e3b32', '#2f6b62', '#c48a2c'].forEach((c, i) => many(unit, mat(c, .7), awnings[i]));
-  many(unit, mat('#a9adb0', .5, .4), units); many(unit, mat('#77726b'), parapets);
+  many(unit, mat('#a9adb0', .5, .4), units); many(unit, mat('#77726b'), parapets); many(unit, mat('#8c8780', .7), ledges);
+  many(cyl, mat('#6e5a45', .9), tanks); many(unit, mat('#3b3d40', .6, .6), legs, false); many(cyl, mat('#9a9fa4', .4, .8), masts);
+  many(unit, addGlow(new T.MeshStandardMaterial({ color: '#400', emissive: '#ff2a1a', emissiveIntensity: 1 }), .8, 5), beacons, false);
 }

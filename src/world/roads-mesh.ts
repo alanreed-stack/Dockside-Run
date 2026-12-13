@@ -71,7 +71,7 @@ export function buildRoads() {
   }
   const asphalt = tx.asphalt; asphalt.repeat.set(1, 1);
   const sideM = new T.MeshStandardMaterial({ map: tx.paving, roughness: .9 }), roadM = new T.MeshStandardMaterial({ map: asphalt, roughness: .72, bumpMap: tx.roadBump, bumpScale: .8 });
-  applyTexSet(sideM, 'paving', 64); applyTexSet(roadM, 'asphalt', 160);
+  applyTexSet(sideM, 'paving', 64); if (applyTexSet(roadM, 'asphalt', 160)) { roadM.color.set('#8c8c8c'); roadM.envMapIntensity = .6; }
   side.add(layered(wettable(sideM, .6), 1), false);
   road.add(layered(wettable(roadM), 2), false);
   trail.add(layered(wettable(new T.MeshStandardMaterial({ map: tx.paving, color: lin('#d8cdb8'), roughness: .9 }), .5), 2), false);

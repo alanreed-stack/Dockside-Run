@@ -4,6 +4,7 @@ import D from '../../data/districts.json';
 import { scene } from '../core/scene';
 import { canvasTex, speckle, lin } from '../core/materials';
 import { districtAt, DIST } from './districts';
+import { getTexSet } from '../core/assets';
 
 export const WORLD_W = D.world.w, WORLD_H = D.world.h;
 
@@ -39,6 +40,9 @@ export function buildTerrain() {
   g.setAttribute('color', new T.BufferAttribute(col, 3)); g.computeVertexNormals();
   const tex = canvasTex(256, 256, x => { x.fillStyle = '#c8c8c8'; x.fillRect(0, 0, 256, 256); speckle(x, 256, 256, 6000, .18); });
   tex.repeat.set(w / 90, h / 90);
-  const m = new T.Mesh(g, new T.MeshStandardMaterial({ map: tex, vertexColors: true, roughness: 1 }));
+  // a downloaded grass photo (made mostly grey so the district colours still tint it) replaces the drawn speckle
+  const grass = getTexSet('grass'), map = grass?.map ? grass.map.clone() : tex;
+  if (grass) { map.repeat.set(w / grass.size, h / grass.size); map.needsUpdate = true; }
+  const m = new T.Mesh(g, new T.MeshStandardMaterial({ map, vertexColors: true, roughness: 1, envMapIntensity: .5 }));
   m.receiveShadow = true; scene.add(m);
 }

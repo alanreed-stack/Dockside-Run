@@ -6,6 +6,7 @@ import { canvasTex, std, mat, part, box, lin } from '../core/materials';
 import { addGlow } from '../core/look';
 import { lowGeo } from '../core/lod';
 import { getModels, Model } from '../core/assets';
+import { paintKey, paintMaterial } from './car-paint';
 
 // side profile extruded across the width, with rounded edges
 function hull(pts: number[][], width: number, bevel: number) {
@@ -50,8 +51,9 @@ export function carMesh(c: Car) {
   const blob = new T.Mesh(blobG, blobM); blob.rotation.x = -Math.PI / 2; blob.position.y = .6; m.add(blob);
   const beam = new T.Mesh(beamG, beamM); beam.rotation.x = -Math.PI / 2; beam.position.y = .9; beam.renderOrder = 2; m.add(beam);
   const detail = new T.Group(), body = new T.Group(); m.add(detail); detail.add(body);
-  const models = getModels('cars');
-  if (models.length) return modelCar(m, c, models[(Math.random() * models.length) | 0], detail, body, paint);
+  const cop = c.type === 'cop', models = cop && getModels('police').length ? getModels('police') : getModels('cars');
+  const pick = c.type === 'player' ? models.find(x => /sedan-sports/.test(x.entry.file)) : null; // the player's starting car is always the sports sedan
+  if (models.length) return modelCar(m, c, pick || models[(Math.random() * models.length) | 0], detail, body, paint, !cop);
   const tail = tailM.clone(), wheels: T.Group[] = [], fronts: T.Group[] = [];
   for (const [g, x] of [[bodyG, paint], [glassG, glassM], [roofG, paint]] as [T.BufferGeometry, T.Material][]) part(body, g, x, 1, 1, 1, 0, 0, 0);
   box(body, 1.4, 7, 19, -4, 17.3, 0, paint);
@@ -67,18 +69,28 @@ export function carMesh(c: Car) {
   m.userData.paint = paint; return m;
 }
 
-/** A car from a downloaded model. Its paint material (named in the manifest) takes the car's colour. */
-function modelCar(m: T.Group, c: Car, model: Model, detail: T.Group, body: T.Group, paint: T.MeshPhysicalMaterial) {
-  const copy = model.scene.clone(true);
+/**
+ * A car from a downloaded model. Its paint (a material named in the manifest, or else the body's main
+ * palette colour) takes the car's colour. Nodes named wheel* spin, and front ones steer.
+ */
+function modelCar(m: T.Group, c: Car, model: Model, detail: T.Group, body: T.Group, paint: T.MeshPhysicalMaterial, recolour: boolean) {
+  const copy = model.scene.clone(true), key = recolour && !model.entry.paint && !/taxi/.test(model.entry.file) ? paintKey(model.scene) : null;
+  const swaps = new Map<T.Material, T.Material>(), wheels: T.Object3D[] = [], fronts: T.Object3D[] = [];
   copy.traverse(o => {
+    if (/^wheel/i.test(o.name) && !/^wheel/i.test(o.parent?.name || '')) { o.rotation.order = 'YXZ'; o.userData.axis = model.entry.axle || 'x'; wheels.push(o); if (/front/i.test(o.name)) fronts.push(o); }
     const mesh = o as T.Mesh; if (!mesh.isMesh) return;
-    const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
-    const swapped = mats.map(x => model.entry.paint && x.name === model.entry.paint ? paint : x);
-    mesh.material = Array.isArray(mesh.material) ? swapped : swapped[0];
+    const swap = (x: T.Material) => {
+      if (model.entry.paint) return x.name === model.entry.paint ? paint : x;
+      if (!key || !(x as T.MeshStandardMaterial).map) return x;
+      return swaps.get(x) || swaps.set(x, paintMaterial(x as T.MeshStandardMaterial, key, paint.color)).get(x)!;
+    };
+    mesh.material = Array.isArray(mesh.material) ? mesh.material.map(swap) : swap(mesh.material);
   });
   body.add(copy);
-  const tail = tailM.clone();
-  Object.assign(m.userData, { detail, body, tail, wheels: [], fronts: [], px: c.x, py: c.y, pa: c.a, ps: 0, brake: 0, paint });
+  // head and tail lamps on the model's bumpers, so traffic lights up at night and brakes show
+  const bb = new T.Box3().setFromObject(copy), tail = tailM.clone(), hy = bb.min.y + (bb.max.y - bb.min.y) * .36, zw = (bb.max.z - bb.min.z) * .32;
+  for (const z of [-zw, zw]) { box(body, .8, 1.8, 4, bb.max.x + .1, hy, z, headM); box(body, .8, 1.8, 4.6, bb.min.x - .1, hy + 1, z, tail); }
+  Object.assign(m.userData, { detail, body, tail, wheels, fronts, px: c.x, py: c.y, pa: c.a, ps: 0, brake: 0, paint });
   return m;
 }
 
@@ -88,7 +100,7 @@ export function motion(c: Car, m: T.Object3D, dt: number) {
   let moved = dx * Math.cos(c.a) + dy * Math.sin(c.a); if (Math.abs(moved) > 40) moved = 0;
   const speed = moved / (dt || .016), turn = angDiff(c.a, u.pa) / (dt || .016); u.pa = c.a;
   const accel = (speed - u.ps) / (dt || .016); u.ps += (speed - u.ps) * .5;
-  for (const w of u.wheels) w.rotation.z -= moved / 5.2;
+  for (const w of u.wheels) w.rotation[w.userData.axis || 'z'] -= moved / 5.2;
   const steer = Math.max(-.5, Math.min(.5, turn * 22 / Math.max(40, Math.abs(speed)))); for (const f of u.fronts) f.rotation.y += (-steer - f.rotation.y) * .25;
   const k = Math.min(1, dt * 7);
   u.body.rotation.x += (Math.max(-.07, Math.min(.07, -turn * speed * .00011)) - u.body.rotation.x) * k;

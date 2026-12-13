@@ -16,7 +16,7 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
 import { renderer } from './renderer';
 
 export interface TexSet { map?: T.Texture; normalMap?: T.Texture; roughnessMap?: T.Texture; aoMap?: T.Texture; emissiveMap?: T.Texture; size: number }
-export interface ModelEntry { file: string; length?: number; height?: number; yaw?: number; paint?: string }
+export interface ModelEntry { file: string; length?: number; height?: number; yaw?: number; paint?: string; axle?: 'x' | 'z' }
 export interface Model { scene: T.Object3D; entry: ModelEntry }
 
 // assets/ is Vite's public folder, so its files are served from the site root
@@ -63,6 +63,7 @@ export async function loadAssets() {
 }
 
 export const getModels = (kind: string) => models.get(kind) || [];
+export const getTexSet = (name: string) => textures.get(name);
 
 /**
  * Puts a downloaded PBR texture set on a material, if there is one. uvUnit is how many world units

@@ -29,8 +29,30 @@ gl_FragColor=vec4(c,1.);
 #include <colorspace_fragment>
 }`;
 
+/**
+ * Height fog: haze gathers in the low streets and thins with altitude, so tower tops stand out against
+ * the sky while the far city melts into it. Replaces three's linear fog in every built-in material.
+ */
+function heightFog() {
+  const C = T.ShaderChunk;
+  C.fog_pars_vertex = '#ifdef USE_FOG\nvarying float vFogDepth;varying float vFogY;\n#endif';
+  C.fog_vertex = '#ifdef USE_FOG\nvFogDepth=-mvPosition.z;vFogY=cameraPosition.y+(transpose(mat3(viewMatrix))*mvPosition.xyz).y;\n#endif';
+  C.fog_pars_fragment = '#ifdef USE_FOG\nuniform vec3 fogColor;varying float vFogDepth;varying float vFogY;\n#ifdef FOG_EXP2\nuniform float fogDensity;\n#else\nuniform float fogNear;uniform float fogFar;\n#endif\n#endif';
+  C.fog_fragment = `#ifdef USE_FOG
+    #ifdef FOG_EXP2
+      float fogFactor=1.0-exp(-fogDensity*fogDensity*vFogDepth*vFogDepth);
+    #else
+      float fogT=clamp((vFogDepth-fogNear)/(fogFar-fogNear),0.,1.);
+      float fogFactor=1.-exp(-fogT*fogT*3.2);fogFactor/=1.-exp(-3.2);
+      fogFactor*=mix(mix(.45,1.,exp(-max(vFogY,0.)/380.)),1.,smoothstep(.7,1.,fogT));
+    #endif
+    gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor,fogFactor);
+  #endif`;
+}
+
 /** Sky dome, image-based lighting, fog, hemisphere light and the sun. */
 export function initScene() {
+  heightFog();
   scene.fog = new T.Fog(lin('#d9b7a0'), 600, 2600);
   sky = new T.Mesh(new T.SphereGeometry(3000, 32, 16), new T.ShaderMaterial({
     side: T.BackSide, depthWrite: false, fog: false, uniforms: skyU,

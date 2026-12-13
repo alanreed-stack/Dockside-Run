@@ -20,12 +20,17 @@ Every downloaded asset goes here: file name, source URL, license.
 | models/props/street_bench.glb | Poly Haven, "Modular Street Seating", https://polyhaven.com/a/modular_street_seating | CC0 |
 | models/props/metal_trash_can.glb | Poly Haven, "Metal Trash Can", https://polyhaven.com/a/metal_trash_can | CC0 |
 | models/props/utility_box_01.glb | Poly Haven, "Utility Box 01", https://polyhaven.com/a/utility_box_01 | CC0 |
+| models/cars/sedan.glb, sedan-sports.glb, hatchback-sports.glb, suv.glb, suv-luxury.glb, taxi.glb, van.glb, delivery.glb, police.glb, Textures/colormap.png | Kenney, "Car Kit", https://kenney.nl/assets/car-kit | CC0 |
+| textures/grass/leafy_grass_detail_1k.jpg | Poly Haven, "Leafy Grass", https://polyhaven.com/a/leafy_grass | CC0 |
 
 ## How the files were prepared
 - Poly Haven textures and the sky are the 1k downloads, unchanged.
 - ambientCG facades are the 1K-JPG downloads; normal and roughness maps were resized to 512 px and file names shortened (`Facade018A_1K-JPG_Color.jpg` -> `Facade018A_Color.jpg`).
 - Poly Haven models are the 1k glTF downloads, converted to .glb with gltf-transform: unused variants removed (aged hydrant, rusted can, the chain on the hydrant, the bench connectors), polygons reduced with meshoptimizer, textures resized to 512 px, meshopt compressed.
 
-## Wanted but not downloadable from this build environment
-Kenney (kenney.nl) and poly.pizza refuse automated downloads, and Quaternius hosts its files on Google Drive, which is not reachable here.
-Cars and whole buildings therefore stay drawn in code. To add Kenney or Quaternius cars, download the pack by hand and list the files here and in manifest.json (`models.cars`).
+- Kenney Car Kit models are the GLB files from the pack, unchanged (they share one palette texture, Textures/colormap.png). The game finds each car's paint patch in the palette and recolours it in a shader.
+- leafy_grass_detail_1k.jpg is the Poly Haven 1k diffuse map, mostly desaturated and normalised so the district ground colours tint it.
+
+## Notes on sources
+Kenney downloads work from this build environment again (2026-12-13). The Kenney City Kit packs (Commercial, Industrial, Roads, Suburban, all CC0) were downloaded for evaluation but are not used yet.
+poly.pizza still refuses automated downloads, and Quaternius hosts its files on Google Drive, which is not reachable here.

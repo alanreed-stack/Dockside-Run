@@ -1,7 +1,7 @@
 // Street furniture and trees: lamps, hydrants, benches, and the many trees Atlanta is known for.
 import * as T from 'three';
 import { rnd } from '../config';
-import { mat, unit, cyl, lin } from '../core/materials';
+import { mat, unit, cyl, lin, canvasTex } from '../core/materials';
 import { manyChunked, Inst } from '../core/build';
 import { nodes, edges, edgePoint, project, edgesNear, SIDEWALK } from './roadgraph';
 import { terrainH } from './terrain';
@@ -47,7 +47,8 @@ export function buildProps() {
   }
   for (const [x, y, r] of trees) {
     const g = terrainH(x, y); trunks.push([x, g + 11, y, 2.4, 22, 2.4]);
-    for (let i = 0; i < 4; i++) leaves.push([x + (rnd() - .5) * r * 1.3, g + 22 + r * .5 + rnd() * r * .8, y + (rnd() - .5) * r * 1.3, r * (.55 + rnd() * .35), r * (.55 + rnd() * .3), r * (.55 + rnd() * .35), rnd() * 6]);
+    leaves.push([x, g + 22 + r * .75, y, r * (.95 + rnd() * .2), r * (.85 + rnd() * .25), r * (.95 + rnd() * .2), rnd() * 6]);
+    if (rnd() < .7) leaves.push([x + (rnd() - .5) * r * .8, g + 22 + r * 1.2, y + (rnd() - .5) * r * .8, r * .7, r * .65, r * .7, rnd() * 6]);
   }
   const metal = mat('#4a4f54', .4, .7);
   // code shapes, chunked like the models so far chunks can show them in place of the models
@@ -67,5 +68,45 @@ export function buildProps() {
   if (binM) placeModel(binM, binAt, false);
   if (boxM) placeModel(boxM, boxAt, false);
   manyChunked(cyl, mat('#5a4030'), trunks);
-  manyChunked(new T.IcosahedronGeometry(1, 1), new T.MeshStandardMaterial({ color: lin('#3f6a30'), roughness: 1, flatShading: true }), leaves);
+  manyChunked(canopyGeo(), canopyMat(), leaves);
+}
+
+/**
+ * A tree crown made of leafy cards scattered through a ball, with normals pointing out from the centre
+ * so it shades like a soft round mass but has a ragged, see-through edge instead of a faceted blob.
+ */
+function canopyGeo() {
+  const pos: number[] = [], nor: number[] = [], uv: number[] = [], idx: number[] = [];
+  const q = new T.Quaternion(), e = new T.Euler(), v = new T.Vector3(), c = new T.Vector3();
+  for (let i = 0; i < 26; i++) {
+    // centres spread through the ball, biased outward so the silhouette is full
+    c.set(rnd() - .5, rnd() - .5, rnd() - .5).normalize().multiplyScalar(.35 + rnd() * .5); c.y *= .8;
+    e.set(rnd() * 6.3, rnd() * 6.3, rnd() * 6.3); q.setFromEuler(e);
+    const s = .55 + rnd() * .3, base = pos.length / 3, tile = (i % 4) * .5, row = ((i >> 2) % 2) * .5;
+    for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
+      v.set(a * s, b * s, 0).applyQuaternion(q).add(c); pos.push(v.x, v.y, v.z);
+      const n = v.clone().normalize(); nor.push(n.x, n.y, n.z);
+      uv.push(tile * 0 + (a + 1) / 2, row * 0 + (b + 1) / 2);
+    }
+    idx.push(base, base + 1, base + 2, base, base + 2, base + 3);
+  }
+  const g = new T.BufferGeometry();
+  g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(nor, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); g.setIndex(idx);
+  return g;
+}
+
+/** Leaf clump texture painted in code: many small leaves in mixed greens, thinning toward the edge. */
+function canopyMat() {
+  const map = canvasTex(256, 256, x => {
+    x.clearRect(0, 0, 256, 256);
+    const greens = ['#2f5a24', '#3b6b2a', '#4a7a31', '#5d8c3a', '#28501f', '#6f9a45'];
+    for (let i = 0; i < 1400; i++) {
+      const a = rnd() * 6.3, r = Math.sqrt(rnd()) * 118, px = 128 + Math.cos(a) * r, py = 128 + Math.sin(a) * r;
+      x.save(); x.translate(px, py); x.rotate(rnd() * 6.3);
+      x.fillStyle = greens[(rnd() * greens.length) | 0]; x.globalAlpha = 1;
+      x.beginPath(); x.ellipse(0, 0, 3 + rnd() * 4, 1.6 + rnd() * 2, 0, 0, 7); x.fill(); x.restore();
+    }
+  });
+  map.wrapS = map.wrapT = T.ClampToEdgeWrapping;
+  return new T.MeshStandardMaterial({ map, alphaTest: .5, side: T.DoubleSide, roughness: .9, color: lin('#c8d8b8') });
 }

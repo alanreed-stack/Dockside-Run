@@ -64,6 +64,10 @@
       "roughness": "textures/facades/Facade002_Roughness.jpg",
       "emission": "textures/facades/Facade002_Emission.jpg",
       "size": 300
+    },
+    "grass": {
+      "map": "textures/grass/leafy_grass_detail_1k.jpg",
+      "size": 70
     }
   },
   "models": {
@@ -95,6 +99,55 @@
       {
         "file": "models/props/utility_box_01.glb",
         "height": 12
+      }
+    ],
+    "cars": [
+      {
+        "file": "models/cars/sedan.glb",
+        "length": 46,
+        "yaw": 1.5708
+      },
+      {
+        "file": "models/cars/sedan-sports.glb",
+        "length": 46,
+        "yaw": 1.5708
+      },
+      {
+        "file": "models/cars/hatchback-sports.glb",
+        "length": 42,
+        "yaw": 1.5708
+      },
+      {
+        "file": "models/cars/suv.glb",
+        "length": 48,
+        "yaw": 1.5708
+      },
+      {
+        "file": "models/cars/suv-luxury.glb",
+        "length": 48,
+        "yaw": 1.5708
+      },
+      {
+        "file": "models/cars/taxi.glb",
+        "length": 46,
+        "yaw": 1.5708
+      },
+      {
+        "file": "models/cars/van.glb",
+        "length": 50,
+        "yaw": 1.5708
+      },
+      {
+        "file": "models/cars/delivery.glb",
+        "length": 52,
+        "yaw": 1.5708
+      }
+    ],
+    "police": [
+      {
+        "file": "models/cars/police.glb",
+        "length": 47,
+        "yaw": 1.5708
       }
     ]
   }

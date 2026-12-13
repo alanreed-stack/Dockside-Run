@@ -24,14 +24,14 @@ const lerpK = (v: number[]) => (s: number) => {
   let i = 0; while (s > KEYS[i + 1]) i++; return v[i] + (v[i + 1] - v[i]) * (s - KEYS[i]) / (KEYS[i + 1] - KEYS[i]);
 };
 const topC = ramp(['#03060f', '#14213f', '#3d5f99', '#4a78b5']);
-const midC = ramp(['#0b1120', '#3a3550', '#e0a27a', '#cfd3d2']);
+const midC = ramp(['#0b1120', '#3a3550', '#e0a27a', '#c3cfdb']);
 const glowC = ramp(['#6f7fa8', '#d67a4a', '#ffbe7a', '#fff0d0']);
 const sunC = ramp(['#8fa6e0', '#ff9a5a', '#ffc58a', '#fff3e0']);
-const sunI = lerpK([.3, .25, 1.8, 2.1]);
-const hemiSky = ramp(['#1c2742', '#3c4262', '#bcc6e8', '#bcd4ff']), hemiGround = ramp(['#141210', '#2a2420', '#6b5a48', '#6b5a48']);
-const hemiI = lerpK([.3, .3, .45, .5]);
-const envI = lerpK([.12, .2, .75, .85]);
-const exposure = lerpK([1.3, 1.1, .9, .85]);
+const sunI = lerpK([.35, .25, 2.3, 2.9]);
+const hemiSky = ramp(['#24335a', '#3c4262', '#bcc6e8', '#bcd4ff']), hemiGround = ramp(['#141210', '#2a2420', '#6b5a48', '#6b5a48']);
+const hemiI = lerpK([.5, .36, .3, .3]);
+const envI = lerpK([.26, .26, .6, .62]);
+const exposure = lerpK([1.45, 1.15, .92, .84]);
 const grey = new T.Color('#5c6168'), rainTop = new T.Color('#3e464f'), tmp = new T.Color();
 
 let spot: T.SpotLight, pools: T.InstancedMesh, poolM: T.ShaderMaterial;
@@ -99,7 +99,7 @@ export function updateDaylight(dt: number, carPose: { x: number; y: number; z: n
   scene.environmentIntensity = envI(s) * (1 - cover * .3);
   renderer.toneMappingExposure = exposure(s);
   const fog = scene.fog as T.Fog, far = settings.gfx.draw * (1 - cover * .45);
-  fog.color.copy(skyU.mid.value); fog.near = far * .2; fog.far = far;
+  fog.color.copy(skyU.mid.value); fog.near = 40; fog.far = far;
   for (const g of glows) g.m.emissiveIntensity = g.day + (g.night - g.day) * Math.max(n, cover * .6);
   refreshEnv(dt);
   // player's headlights
