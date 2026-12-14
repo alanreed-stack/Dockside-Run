@@ -320,6 +320,23 @@
       {
         "file": "models/buildings/suburban/building-type-u.glb"
       }
+    ],
+    "bld-tower": [
+      {
+        "file": "models/buildings/towers/building-skyscraper-a.glb"
+      },
+      {
+        "file": "models/buildings/towers/building-skyscraper-b.glb"
+      },
+      {
+        "file": "models/buildings/towers/building-skyscraper-c.glb"
+      },
+      {
+        "file": "models/buildings/towers/building-skyscraper-d.glb"
+      },
+      {
+        "file": "models/buildings/towers/building-skyscraper-e.glb"
+      }
     ]
   }
 }

@@ -12,7 +12,7 @@ import { nightU } from '../core/look';
 import { Lot } from './lots';
 import { chunkVersion, CHUNK } from './prop-models';
 
-export type Kit = 'commercial' | 'industrial' | 'suburban';
+export type Kit = 'commercial' | 'industrial' | 'suburban' | 'tower';
 
 /** Wall and roof colours per district (sRGB). Walls multiply Kenney's white, roofs replace its green. */
 const WALLS: Record<string, string[]> = {
@@ -20,14 +20,15 @@ const WALLS: Record<string, string[]> = {
   westend: ['#c97a5c', '#e8d6b4', '#d9b48c', '#b9c9b0', '#efe6d6', '#a86450'],
   o4w: ['#b4644e', '#c8735a', '#9e5544', '#d8c3a5', '#e4dccb'],
   industrial: ['#a65a46', '#8f949a', '#c09a76', '#b8b2a6', '#7e4a3c'],
+  tower: ['#c9ccd1', '#9aa3ad', '#d8cbb4', '#7d8a98', '#e6e2da', '#b7c4cf'],
   suburban: ['#f4efe4', '#eadcbc', '#dfe7ea', '#e9d2c4', '#d5dfc6', '#f7f3ea', '#c9b59a'],
 };
 const ROOFS = ['#5b5f66', '#6b4c3e', '#3f4650', '#7a6a5a', '#4d5a4a'];
 
-/** Which kit (if any) builds this lot. Downtown and Midtown keep their procedural towers. */
+/** Which kit (if any) builds this lot. About half the Downtown and Midtown towers stay procedural. */
 export function kitFor(l: Lot): Kit | null {
   if (l.pitched) return getModels('bld-suburban').length ? 'suburban' : null;
-  if (l.dist === 'downtown' || l.dist === 'midtown' || l.h > 140) return null;
+  if (l.h > 140) return getModels('bld-tower').length && rnd() < .5 ? 'tower' : null;
   if (l.style === 7 || l.style === 8) return getModels('bld-industrial').length ? 'industrial' : null;
   return getModels('bld-commercial').length ? 'commercial' : null;
 }
@@ -83,13 +84,15 @@ export function placeKit(l: Lot, kit: Kit) {
   const list = getModels('bld-' + kit);
   const ranked = list.map(m => [fit(m, l.w, l.d, Math.max(l.h, 40)), m] as [number, Model]).sort((a, b) => a[0] - b[0]);
   const model = ranked[Math.min(ranked.length - 1, (rnd() * 3) | 0)][1], size = model.scene.userData.size as T.Vector3;
-  const kx = l.w * .92 / size.x, kz = l.d * .9 / size.z, ky = (kx + kz) / 2;
+  const kx = l.w * .92 / size.x, kz = l.d * .9 / size.z, avg = (kx + kz) / 2;
+  // towers keep the lot's planned height (within reason); smaller buildings keep their own proportions
+  const ky = kit === 'tower' ? Math.min(avg * 1.5, Math.max(avg * .85, l.h / size.y)) : avg;
   const side = l.side, yaw = Math.atan2(-side * l.box.s, side * l.box.c) // kit fronts face -z;
   const m = new T.Matrix4().compose(new T.Vector3(l.cx, l.base, l.cy), new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 1, 0), yaw), new T.Vector3(kx, ky, kz));
   const pal = WALLS[kit === 'commercial' ? l.dist : kit] || WALLS.westend;
   placed.push({ model, m, tint: lin(pal[(rnd() * pal.length) | 0]), roof: lin(ROOFS[(rnd() * ROOFS.length) | 0]), x: l.cx, z: l.cy });
   const nx = side * l.box.s, nz = -side * l.box.c, f = size.z * kz / 2;
-  return { x: l.cx + nx * f, z: l.cy + nz * f, nx, nz, w: size.x * kx, height: size.y * ky, floor: size.y * ky * (size.y > 1.1 ? .24 : .32), base: l.base };
+  return { x: l.cx + nx * f, z: l.cy + nz * f, nx, nz, w: size.x * kx, height: size.y * ky, floor: kit === 'tower' ? .3 * ky : size.y * ky * (size.y > 1.1 ? .24 : .32), base: l.base };
 }
 
 /** Builds the instanced meshes, one per model part per map chunk, as the near version of each chunk. */

@@ -83,7 +83,7 @@ export function buildBuildings() {
       const f = placeKit(l, kit), kh = l.base + f.height;
       walls(farFacades[l.style].at(l.cx, l.cy), l, kh);
       if (l.pitched) gable(farShingles, l, kh); else farRoofs.at(l.cx, l.cy).quadF(UP, corner(l, -1, 1, kh), corner(l, 1, 1, kh), corner(l, 1, -1, kh), corner(l, -1, -1, kh));
-      if (kit === 'commercial' && l.shops) addSign(f.x, f.base + f.floor, f.z, f.nx, f.nz, f.w * .62, f.base);
+      if ((kit === 'commercial' || kit === 'tower') && l.shops) addSign(f.x, f.base + f.floor, f.z, f.nx, f.nz, f.w * .62, f.base);
       continue;
     }
     // tall towers step back once or twice on the way up, with a ledge at each step

@@ -1,7 +1,7 @@
 // Street furniture and trees: lamps, hydrants, benches, and the many trees Atlanta is known for.
 import * as T from 'three';
 import { rnd } from '../config';
-import { mat, unit, cyl, lin, canvasTex } from '../core/materials';
+import { mat, unit, cyl, lin } from '../core/materials';
 import { manyChunked, Inst } from '../core/build';
 import { nodes, edges, edgePoint, project, edgesNear, SIDEWALK } from './roadgraph';
 import { terrainH } from './terrain';
@@ -72,41 +72,30 @@ export function buildProps() {
 }
 
 /**
- * A tree crown made of leafy cards scattered through a ball, with normals pointing out from the centre
- * so it shades like a soft round mass but has a ragged, see-through edge instead of a faceted blob.
+ * A tree crown: a lumpy low-poly ball, flat shaded, to match the faceted look of the city kit buildings.
+ * Each vertex is pushed in or out by a hash of its position, so shared corners stay joined.
  */
 function canopyGeo() {
-  const pos: number[] = [], nor: number[] = [], uv: number[] = [], idx: number[] = [];
-  const q = new T.Quaternion(), e = new T.Euler(), v = new T.Vector3(), c = new T.Vector3();
-  for (let i = 0; i < 26; i++) {
-    // centres spread through the ball, biased outward so the silhouette is full
-    c.set(rnd() - .5, rnd() - .5, rnd() - .5).normalize().multiplyScalar(.35 + rnd() * .5); c.y *= .8;
-    e.set(rnd() * 6.3, rnd() * 6.3, rnd() * 6.3); q.setFromEuler(e);
-    const s = .55 + rnd() * .3, base = pos.length / 3, tile = (i % 4) * .5, row = ((i >> 2) % 2) * .5;
-    for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
-      v.set(a * s, b * s, 0).applyQuaternion(q).add(c); pos.push(v.x, v.y, v.z);
-      const n = v.clone().normalize(); nor.push(n.x, n.y, n.z);
-      uv.push(tile * 0 + (a + 1) / 2, row * 0 + (b + 1) / 2);
-    }
-    idx.push(base, base + 1, base + 2, base, base + 2, base + 3);
+  const g = new T.IcosahedronGeometry(1, 1), p = g.attributes.position as T.BufferAttribute, v = new T.Vector3();
+  for (let i = 0; i < p.count; i++) {
+    v.fromBufferAttribute(p, i);
+    const h = Math.abs(Math.sin(v.x * 12.9898 + v.y * 78.233 + v.z * 37.719) * 43758.5453) % 1;
+    v.multiplyScalar(.82 + h * .3); if (v.y < 0) v.y *= .7; p.setXYZ(i, v.x, v.y, v.z);
   }
-  const g = new T.BufferGeometry();
-  g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(nor, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); g.setIndex(idx);
-  return g;
+  g.computeVertexNormals(); return g;
 }
 
-/** Leaf clump texture painted in code: many small leaves in mixed greens, thinning toward the edge. */
+/** Leaf green that varies from tree to tree (from a hash of where the tree stands). */
 function canopyMat() {
-  const map = canvasTex(256, 256, x => {
-    x.clearRect(0, 0, 256, 256);
-    const greens = ['#2f5a24', '#3b6b2a', '#4a7a31', '#5d8c3a', '#28501f', '#6f9a45'];
-    for (let i = 0; i < 1400; i++) {
-      const a = rnd() * 6.3, r = Math.sqrt(rnd()) * 118, px = 128 + Math.cos(a) * r, py = 128 + Math.sin(a) * r;
-      x.save(); x.translate(px, py); x.rotate(rnd() * 6.3);
-      x.fillStyle = greens[(rnd() * greens.length) | 0]; x.globalAlpha = 1;
-      x.beginPath(); x.ellipse(0, 0, 3 + rnd() * 4, 1.6 + rnd() * 2, 0, 0, 7); x.fill(); x.restore();
-    }
-  });
-  map.wrapS = map.wrapT = T.ClampToEdgeWrapping;
-  return new T.MeshStandardMaterial({ map, alphaTest: .5, side: T.DoubleSide, roughness: .9, color: lin('#c8d8b8') });
+  const m = new T.MeshStandardMaterial({ color: lin('#4e7d32'), flatShading: true, roughness: .85 });
+  m.onBeforeCompile = s => {
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vLeaf;')
+      .replace('#include <begin_vertex>', `#include <begin_vertex>
+vec2 lp=instanceMatrix[3].xz;float lh=fract(sin(dot(lp,vec2(12.9898,78.233)))*43758.5453);
+vLeaf=mix(vec3(.8,.9,.7),vec3(1.12,1.04,.8),lh)*(.92+.16*fract(lh*7.3))*(.85+.3*clamp(position.y*.5+.5,0.,1.));`);
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vLeaf;')
+      .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb*=vLeaf;');
+  };
+  m.customProgramCacheKey = () => 'leaf';
+  return m;
 }

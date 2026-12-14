@@ -22,6 +22,7 @@ Every downloaded asset goes here: file name, source URL, license.
 | models/props/utility_box_01.glb | Poly Haven, "Utility Box 01", https://polyhaven.com/a/utility_box_01 | CC0 |
 | models/cars/sedan.glb, sedan-sports.glb, hatchback-sports.glb, suv.glb, suv-luxury.glb, taxi.glb, van.glb, delivery.glb, police.glb, Textures/colormap.png | Kenney, "Car Kit", https://kenney.nl/assets/car-kit | CC0 |
 | models/buildings/commercial/building-a.glb ... building-n.glb, Textures/colormap.png | Kenney, "City Kit (Commercial)" 2.1, https://kenney.nl/assets/city-kit-commercial | CC0 |
+| models/buildings/towers/building-skyscraper-a.glb ... building-skyscraper-e.glb, Textures/colormap.png | Kenney, "City Kit (Commercial)" 2.1, https://kenney.nl/assets/city-kit-commercial | CC0 |
 | models/buildings/industrial/building-a.glb ... building-t.glb, Textures/colormap.png | Kenney, "City Kit (Industrial)", https://kenney.nl/assets/city-kit-industrial | CC0 |
 | models/buildings/suburban/building-type-a.glb ... building-type-u.glb, Textures/colormap.png | Kenney, "City Kit (Suburban)", https://kenney.nl/assets/city-kit-suburban | CC0 |
 | textures/grass/leafy_grass_detail_1k.jpg | Poly Haven, "Leafy Grass", https://polyhaven.com/a/leafy_grass | CC0 |
