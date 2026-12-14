@@ -10,7 +10,7 @@ import { angDiff } from '../config';
 import { mkCar, drive } from '../vehicles/traffic';
 import { beep } from '../audio/sound';
 import { toast } from '../ui/hud';
-import { say } from '../ui/talk';
+import { say, talking } from '../ui/talk';
 import { peachDoor } from '../world/peachline';
 import type { Line } from './story';
 import type { VKind } from '../vehicles/classes';
@@ -95,8 +95,10 @@ function flee(c: Car, dt: number) {
 /** Runs the current step. Returns 'done' when the last step is finished, or a reason when the chapter fails. */
 export function updateHeist(m: any, dt: number): 'done' | string | null {
   const st: Step = m.steps[m.i], { player } = S, car = player.inCar;
-  for (const c of Object.values<Car>(m.cars)) if (c.type === 'npc') flee(c, dt);
-  if (m.stepTime > 0) { m.stepTime -= dt; if (m.stepTime <= 0) return 'out of time'; }
+  // while the crew is talking, the clock holds and a fleeing car waits for the lines to finish
+  const hush = talking();
+  for (const c of Object.values<Car>(m.cars)) if (c.type === 'npc' && !hush) flee(c, dt);
+  if (m.stepTime > 0 && !hush) { m.stepTime -= dt; if (m.stepTime <= 0) return 'out of time'; }
   let ok = false;
   if (st.lose) ok = S.heat <= 0;
   else if (st.chase) {

@@ -10,7 +10,7 @@ import { mkCar } from '../vehicles/traffic';
 import { addHeat } from '../police/police';
 import { beep } from '../audio/sound';
 import { toast } from '../ui/hud';
-import { say } from '../ui/talk';
+import { say, talking } from '../ui/talk';
 import { earn } from './jobs';
 import { CHAPTERS, garageSpot, Line } from './story';
 import type { VKind } from '../vehicles/classes';
@@ -95,7 +95,7 @@ function start(o: { kind: string; x: number; y: number; story?: number }) {
   let m: Mission;
   if (o.kind === 'story') {
     const ch = CHAPTERS[o.story!], stops = ch.stops.map(([x, y]) => spotNear(x, y));
-    say(...ch.intro);
+    say(...ch.intro); setTimeout(() => toast(chapterCard(o.story!)), 0);
     if (ch.steps) {
       m = { kind: 'story', title: ch.title, pay: ch.pay, goals: [], i: 0, time: 0, clockFrom: 0, hits: 0, base: 0, story: o.story, outro: ch.outro };
       S.mission = m; S.offers = []; beep(660, .12); startHeist(m, ch.steps, spotNear); return;
@@ -110,9 +110,12 @@ function start(o: { kind: string; x: number; y: number; story?: number }) {
   }
   // the fare is waiting right where the offer was, so the first goal is already done
   if ((m.goals[0].text === 'Pick up your fare' && dist(m.goals[0], o) < 60)) { m.i = 1; toast('Fare is in. Go!'); }
-  else toast(m.title);
+  else if (m.kind !== 'story') toast(m.title);
   S.mission = m; S.offers = []; beep(660, .12); aim();
 }
+
+/** 'Act 2 · Chapter 6 of 15: Pole Position' */
+export const chapterCard = (i: number) => `Act ${CHAPTERS[i].act} · Chapter ${i + 1} of ${CHAPTERS.length}: ${CHAPTERS[i].title}`;
 
 const aim = () => { const g = S.mission?.goals[S.mission.i]; S.job = g ? { x: g.x, y: g.y, stage: 1, time: 0, pay: 0 } : null; };
 
@@ -138,7 +141,7 @@ function finish() {
 /** Ends the running mission (busted, knocked out, clock ran out). */
 export function failMission(why: string) {
   if (!S.mission) return;
-  toast(`Mission failed: ${why}`); beep(180, .35); clearHeist(S.mission); S.mission = null; refreshOffers();
+  toast(S.mission.story !== undefined ? `Mission failed: ${why}. Try again at the green beam by Big Clutch.` : `Mission failed: ${why}`); beep(180, .35); clearHeist(S.mission); S.mission = null; refreshOffers();
 }
 
 let lastHit = 0;
@@ -156,7 +159,7 @@ export function updateMissions(dt: number) {
     return;
   }
   if ((m as any).steps) { const r = updateHeist(m, dt); if (r === 'done') finish(); else if (r) failMission(r); return; }
-  if (m.time > 0 && m.i >= m.clockFrom) { m.time -= dt; if (m.time <= 0) return failMission('out of time'); }
+  if (m.time > 0 && m.i >= m.clockFrom && !talking()) { m.time -= dt; if (m.time <= 0) return failMission('out of time'); }
   // bumps cost the fare's tip
   const car = player.inCar, hit = car ? car.hit : 0; if (hit > lastHit + .2 && m.kind === 'fare' && m.i >= 1) { m.hits++; toast('Your fare did not enjoy that'); } lastHit = hit;
   if (m.car && m.i === 0 && car === m.car) { m.i = 1; aim(); addHeat(2); say(['Neighbor', "Hey! That's not your car! I'm calling the police!"]); return; }
@@ -174,7 +177,7 @@ export function updateMissions(dt: number) {
 /** One line for the top banner. */
 export function objective() {
   const m: Mission = S.mission;
-  if (!m) return S.story < CHAPTERS.length ? 'Drive into a beam to take a job. Green is the story.' : 'Drive into a beam to take a job';
+  if (!m) return S.story < CHAPTERS.length ? `Next story: ${CHAPTERS[S.story].title} (green beam at Big Clutch) · or take a side job` : 'Story complete. Drive into a beam to take a side job';
   if ((m as any).steps) return heistLine(m);
   const g = m.goals[m.i], clock = m.time > 0 && m.i >= m.clockFrom ? ` · ${Math.ceil(m.time)}s` : '';
   return `${m.title}: ${g ? g.text : ''}${clock}${m.kind !== 'story' ? ' · $' + m.pay : ''}`;
