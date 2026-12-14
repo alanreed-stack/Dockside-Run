@@ -64,14 +64,20 @@ export function draw() {
   for (const [o, m] of meshes) if (!m.userData.live) { scene.remove(m); meshes.delete(o); }
   const inCar = player.inCar, a = inCar ? inCar.a : player.a;
   const ph = heightAt(player.x, player.y, player.layer);
-  me.visible = !inCar; me.position.set(player.x, ph, player.y); me.rotation.y = -player.a; pose(); walk(me, player.x, player.y, S.ko > 0);
+  // on a motorbike Jo rides it, seated and leaning with the bike
+  const bike = inCar && inCar.kind === 'bike' ? meshes.get(inCar) : null; me.rotation.order = 'YXZ';
+  me.visible = !inCar || !!bike; me.userData.riding = !!bike;
+  if (bike) { me.position.set(player.x - Math.cos(inCar.a) * 5, ph + bike.userData.seat - 2, player.y - Math.sin(inCar.a) * 5); me.rotation.set(bike.userData.body.rotation.x, -inCar.a, 0); }
+  else { me.position.set(player.x, ph, player.y); me.rotation.set(0, -player.a, 0); }
+  pose(); walk(me, player.x, player.y, S.ko > 0);
 
   // chase camera, pulled in when a building is in the way
   camA += angDiff(a, camA) * (1 - Math.pow(.02, dt));
   const fx = Math.cos(camA), fz = Math.sin(camA), speed = inCar ? Math.abs(inCar.v) : 0;
   // aiming on foot eases into an over-the-shoulder view: closer, lower, over her right shoulder
   aimK += ((S.aiming ? 1 : 0) - aimK) * (1 - Math.pow(.001, dt));
-  let dist = inCar ? 108 + speed * .1 : 40 - aimK * 12; const high = inCar ? 46 : 25 - aimK * 7, want = dist;
+  const onBike = inCar && inCar.kind === 'bike', big = inCar && inCar.kind === 'boxtruck' ? 1.25 : 1;
+  let dist = inCar ? (onBike ? 66 : 108 * big) + speed * .1 : 40 - aimK * 12; const high = inCar ? (onBike ? 32 : 46 * big) : 25 - aimK * 7, want = dist;
   while (dist > 8 && player.layer === 0 && solid(player.x - fx * dist, player.y - fz * dist, 4)) dist -= 6;
   const sx = inCar ? 0 : -fz * aimK * 15, sz = inCar ? 0 : fx * aimK * 15; // over the right shoulder
   const cx = player.x - fx * dist + sx, cz = player.y - fz * dist + sz, ch = Math.max(ph, terrainH(cx, cz));

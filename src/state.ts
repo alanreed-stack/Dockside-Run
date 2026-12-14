@@ -6,6 +6,7 @@ export interface Car {
   layer?: number;  // 0 ground, 1 highway deck
   nav?: Nav;       // AI traffic: where on the road graph it is
   path?: number[]; pathT?: number; // police route
+  kind?: import('./vehicles/classes').VKind; // vehicle class: speed, handling, weight, which models fit
   block?: boolean;                 // a roadblock cruiser, parked across the road
   search?: { x: number; y: number } | null; // where a searching cop is heading
 }

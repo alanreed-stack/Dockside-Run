@@ -7,6 +7,8 @@ import { addGlow } from '../core/look';
 import { lowGeo } from '../core/lod';
 import { getModels, Model } from '../core/assets';
 import { paintKey, paintMaterial } from './car-paint';
+import { cls } from './classes';
+import { bikeMesh } from './bike-mesh';
 
 // side profile extruded across the width, with rounded edges
 function hull(pts: number[][], width: number, bevel: number) {
@@ -51,7 +53,10 @@ export function carMesh(c: Car) {
   const blob = new T.Mesh(blobG, blobM); blob.rotation.x = -Math.PI / 2; blob.position.y = .6; m.add(blob);
   const beam = new T.Mesh(beamG, beamM); beam.rotation.x = -Math.PI / 2; beam.position.y = .9; beam.renderOrder = 2; m.add(beam);
   const detail = new T.Group(), body = new T.Group(); m.add(detail); detail.add(body);
-  const cop = c.type === 'cop', models = cop && getModels('police').length ? getModels('police') : getModels('cars');
+  if (c.kind === 'bike') return bikeMesh(m, c, detail, body, paint, beam);
+  const cop = c.type === 'cop', all = cop && getModels('police').length ? getModels('police') : getModels('cars');
+  // the models that fit the vehicle's class (any car if none do)
+  const fit = cls(c).models, fits = fit ? all.filter(x => fit.test('/' + x.entry.file)) : [], models = fits.length ? fits : all;
   const pick = c.type === 'player' ? models.find(x => /sedan-sports/.test(x.entry.file)) : null; // the player's starting car is always the sports sedan
   if (models.length) return modelCar(m, c, pick || models[(Math.random() * models.length) | 0], detail, body, paint, !cop);
   const tail = tailM.clone(), wheels: T.Group[] = [], fronts: T.Group[] = [];
@@ -105,7 +110,8 @@ export function motion(c: Car, m: T.Object3D, dt: number) {
   for (const w of u.wheels) w.rotation[w.userData.axis || 'z'] -= moved / 5.2;
   const steer = Math.max(-.5, Math.min(.5, turn * 22 / Math.max(40, Math.abs(speed)))); for (const f of u.fronts) f.rotation.y += (-steer - f.rotation.y) * .25;
   const k = Math.min(1, dt * 7);
-  u.body.rotation.x += (Math.max(-.07, Math.min(.07, -turn * speed * .00011)) - u.body.rotation.x) * k;
+  const lean = u.leanK || 1; // bikes lean into turns
+  u.body.rotation.x += (Math.max(-.07 * lean, Math.min(.07 * lean, -turn * speed * .00011 * lean)) - u.body.rotation.x) * k;
   u.body.rotation.z += (Math.max(-.04, Math.min(.04, accel * .00012)) - u.body.rotation.z) * k;
   u.brake = accel < -60 ? .25 : Math.max(0, u.brake - dt); u.tail.emissiveIntensity = u.brake || Math.abs(speed) < 3 ? 2.2 : .55;
 }

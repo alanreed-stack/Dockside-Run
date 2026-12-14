@@ -4,6 +4,7 @@ import { S } from '../state';
 import { guns } from '../combat/weapons';
 import { audio } from '../audio/sound';
 import { objective } from '../missions/missions';
+import { crew } from '../missions/story';
 
 export function toast(t: string) { $('toast').textContent = t; S.msgT = 2.2; }
 
@@ -20,7 +21,7 @@ export function hud() {
   $('hurt').style.opacity = S.hurtT > 0 ? String(Math.min(1, S.hurtT * 3)) : '0';
   const ko = $('ko'); ko.style.display = S.ko > 0 ? 'flex' : 'none';
   if (S.ko > 0) ko.querySelector('span').textContent = `Beanbag rounds. You wake up at Halden Street General with a $${S.bill} bill.`;
-  $('debt').textContent = S.debt > 0 ? `Owe Big Clutch: $${S.debt}` : 'Debt paid';
+  const c = crew(S.story); $('debt').textContent = (S.debt > 0 ? `Owe Big Clutch: $${S.debt}` : 'Debt paid') + (c.length ? ` · Crew: ${c.join(', ')}` : '');
 }
 
 /** Adds the sound toggle next to the graphics button. */

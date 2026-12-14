@@ -13,6 +13,7 @@ import { toast } from '../ui/hud';
 import { say } from '../ui/talk';
 import { earn } from './jobs';
 import { CHAPTERS, garageSpot, Line } from './story';
+import type { VKind } from '../vehicles/classes';
 
 export type Kind = 'courier' | 'fare' | 'race' | 'repo' | 'story';
 export const KIND_COLOR: Record<Kind, string> = { courier: '#ffc247', fare: '#4fd1ff', race: '#ff5fa0', repo: '#b48cff', story: '#3ddc91' };
@@ -63,7 +64,7 @@ export function refreshOffers() {
 }
 
 /** Builds a mission of one kind. stops are fixed places for story chapters; side jobs pick their own. */
-function build(kind: Exclude<Kind, 'story'>, at: { x: number; y: number }, stops?: { x: number; y: number }[], time = 0): Mission {
+function build(kind: Exclude<Kind, 'story'>, at: { x: number; y: number }, stops?: { x: number; y: number }[], time = 0, carKind?: VKind): Mission {
   const m: Mission = { kind, title: KIND_NAME[kind], pay: 0, goals: [], i: 0, time: 0, clockFrom: 0, hits: 0, base: 0 };
   if (kind === 'courier') {
     const pts = stops || [far(900, 2400)];
@@ -80,7 +81,7 @@ function build(kind: Exclude<Kind, 'story'>, at: { x: number; y: number }, stops
     m.time = time || Math.round(len / 215 + 10); m.pay = Math.round((150 + len / 10) / 10) * 10;
   } else {
     const spot = stops ? stops[0] : far(700, 1600), [gx, gy] = garageSpot(), home = stops ? stops[1] : spotNear(gx, gy);
-    m.car = mkCar(spot.x, spot.y, Math.random() * 6.28, ['#e8417a', '#2bb6a8', '#f2a541', '#6a5cff'][(Math.random() * 4) | 0], 'parked');
+    m.car = mkCar(spot.x, spot.y, Math.random() * 6.28, ['#e8417a', '#2bb6a8', '#f2a541', '#6a5cff'][(Math.random() * 4) | 0], 'parked', carKind);
     S.cars.push(m.car);
     m.goals = [{ ...spot, text: 'Get in the car' }, { ...home, text: 'Bring it to Big Clutch Garage', needCar: true }];
     m.pay = 400 + Math.round(dist(spot, home) / 8 / 10) * 10;
@@ -92,7 +93,7 @@ function start(o: { kind: string; x: number; y: number; story?: number }) {
   let m: Mission;
   if (o.kind === 'story') {
     const ch = CHAPTERS[o.story!], stops = ch.stops.map(([x, y]) => spotNear(x, y));
-    m = build(ch.kind, o, stops, ch.time); m.kind = 'story'; m.title = ch.title; m.story = o.story; m.pay = ch.pay; m.outro = ch.outro;
+    m = build(ch.kind, o, stops, ch.time, ch.car); m.kind = 'story'; m.title = ch.title; m.story = o.story; m.pay = ch.pay; m.outro = ch.outro;
     if (ch.kind === 'fare') m.base = 0;
     say(...ch.intro);
   } else {
@@ -110,9 +111,13 @@ const aim = () => { const g = S.mission?.goals[S.mission.i]; S.job = g ? { x: g.
 function finish() {
   const m: Mission = S.mission; beep(990, .25);
   if (m.story !== undefined) {
-    S.debt = Math.max(0, S.debt - m.pay); S.story = m.story + 1; saveStory();
-    toast(`${m.title}: passed. Debt -$${m.pay}`); if (m.outro) say(...m.outro);
-    if (S.story >= CHAPTERS.length) setTimeout(() => toast('Act 1 complete. Side jobs keep coming.'), 2600);
+    // story pay clears the debt first; once it's paid, it's cash
+    const off = Math.min(S.debt, m.pay); S.debt -= off; if (m.pay > off) earn(m.pay - off);
+    S.story = m.story + 1; saveStory();
+    const ch = CHAPTERS[m.story], next = CHAPTERS[S.story];
+    toast(`${m.title}: passed. ${off ? `Debt -$${off}` : `+$${m.pay}`}`); if (m.outro) say(...m.outro);
+    if (ch.recruit) setTimeout(() => toast(`${ch.recruit} joined the crew`), 2600);
+    else if (!next || next.act !== ch.act) setTimeout(() => toast(ch.act === 1 ? 'Act 1 complete. Lenny Vale is calling.' : `Act ${ch.act} complete. Side jobs keep coming.`), 2600);
   } else {
     let pay = m.pay;
     if (m.kind === 'fare') { const tip = Math.max(0, Math.round(m.base * (.5 - .15 * m.hits) * Math.min(1, m.time / 20) / 5) * 5); pay += tip; }

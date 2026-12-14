@@ -141,6 +141,21 @@
         "file": "models/cars/delivery.glb",
         "length": 52,
         "yaw": 1.5708
+      },
+      {
+        "file": "models/cars/truck.glb",
+        "length": 53,
+        "yaw": 1.5708
+      },
+      {
+        "file": "models/cars/truck-flat.glb",
+        "length": 50,
+        "yaw": 1.5708
+      },
+      {
+        "file": "models/cars/garbage-truck.glb",
+        "length": 62,
+        "yaw": 1.5708
       }
     ],
     "police": [

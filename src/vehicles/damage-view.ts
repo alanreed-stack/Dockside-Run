@@ -29,7 +29,7 @@ export function damageCar(c: Car, m: T.Object3D, dt: number) {
   // paint: dull it toward soot as the damage builds (the key makes it update only when it changes)
   const key = c.color + '|' + Math.round(dmg * 8);
   if (u.hex !== key) { u.hex = key; u.paint.color.set(c.color).lerp(burnt, dmg * .55); }
-  u.body.scale.set(1 - dmg * .05, 1 - dmg * .1, 1);
+  if (!u.leanK) u.body.scale.set(1 - dmg * .05, 1 - dmg * .1, 1);
   const lit = hp > 35; if (u.heads && u.heads[0].visible !== lit) { for (const h of u.heads) h.visible = lit; if (u.beam) u.beam.visible = lit; }
   if (hp >= 60 || !m.visible) return;
   // smoke from the hood, more often the worse it is; only near the camera

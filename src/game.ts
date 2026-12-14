@@ -1,5 +1,5 @@
 // Round setup and the per-frame simulation step.
-import { nodes, edges, edgePoint, LANE } from './world/roadgraph';
+import { nodes, edges, edgePoint, LANE, roadPoint } from './world/roadgraph';
 import { zone } from './world/districts';
 import { S } from './state';
 import { mkCar, trafficCar, drive, updateTraffic } from './vehicles/traffic';
@@ -27,8 +27,15 @@ export function reset() {
   const sp = spawnPoint();
   S.car = mkCar(sp.p.x, sp.p.y, sp.a, '#ffc247', 'player');
   S.player = { x: S.car.x + 30, y: S.car.y, a: 0, inCar: S.car, layer: 0 };
-  S.cars = [S.car]; for (let i = 0; i < Math.round(45 * settings.gfx.crowd); i++) S.cars.push(trafficCar(150, 1800));
+  S.cars = [S.car, ...parkedBikes()]; for (let i = 0; i < Math.round(45 * settings.gfx.crowd); i++) S.cars.push(trafficCar(150, 1800));
   S.peds = Array.from({ length: Math.round(80 * settings.gfx.crowd) }, () => ped(60, 1200)); S.cops = []; S.heat = 0; S.bust = 0; S.heli = null; S.seen = null; S.searching = false; S.blockT = 0; S.crouch = false; armUp(); S.mission = null; refreshOffers();
+}
+
+/** A motorbike parked behind the player's car, and a few more on streets around town. */
+function parkedBikes() {
+  const c = S.car, out = [mkCar(c.x - Math.cos(c.a) * 30 + Math.cos(c.a - 1.57) * 30, c.y - Math.sin(c.a) * 30 + Math.sin(c.a - 1.57) * 30, c.a, '#d8452f', 'parked', 'bike')];
+  for (let i = 0; i < 6; i++) { const p = roadPoint(); out.push(mkCar(p.x, p.y, Math.random() * 6.3, ['#d8452f', '#2f6fd8', '#1b1d21', '#e8b52a'][i % 4], 'parked', 'bike')); }
+  return out;
 }
 
 /** Knocked out or busted: the mission fails and the round starts over (cash and story are kept). */

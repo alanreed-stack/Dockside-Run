@@ -7,8 +7,11 @@ import { mustStop } from '../world/traffic-lights';
 import { beep } from '../audio/sound';
 import { addHeat } from '../police/police';
 import { hurtCar } from '../combat/weapons';
+import { VKind, trafficKind, cls } from './classes';
 
-export function mkCar(x: number, y: number, a: number, color: string, type: string): Car { return { x, y, a, v: 0, vx: 0, vy: 0, color, type, hit: 0, layer: 0 }; }
+export function mkCar(x: number, y: number, a: number, color: string, type: string, kind?: VKind): Car {
+  return { x, y, a, v: 0, vx: 0, vy: 0, color, type, hit: 0, layer: 0, kind: kind || (type === 'cop' ? 'cop' : type === 'player' ? 'sports' : trafficKind()) };
+}
 
 const drivable = edges.filter(e => e.drive);
 const lanesPerDir = (e: GEdge) => Math.max(1, e.lanes / 2);
@@ -37,13 +40,14 @@ export function trafficCar(near = 0, far = 1e9) {
   return c;
 }
 
-/** Arcade car model with drift: gas and steer from -1 to 1. */
+/** Arcade car model with drift: gas and steer from -1 to 1. max is a sedan's top speed; the class scales it. */
 export function drive(c: Car, dt: number, gas: number, steer: number, brake: number | boolean, max: number) {
-  c.v += gas * (gas > 0 ? 260 : 200) * dt;
+  const k = cls(c);
+  c.v += gas * (gas > 0 ? k.accel : 200) * dt;
   c.v *= Math.pow(brake ? .12 : gas ? .8 : .45, dt);
-  c.v = Math.max(-90, Math.min(max, c.v));
-  c.a += steer * Math.min(1, Math.abs(c.v) / 90) * (brake ? 3.6 : 2.5) * dt * Math.sign(c.v);
-  const grip = 1 - Math.pow(brake ? .15 : .001, dt);
+  c.v = Math.max(-90, Math.min(max * k.top, c.v));
+  c.a += steer * Math.min(1, Math.abs(c.v) / 90) * (brake ? k.turn * 1.45 : k.turn) * dt * Math.sign(c.v);
+  const grip = 1 - Math.pow(brake ? .15 : k.slide, dt);
   c.vx += (Math.cos(c.a) * c.v - c.vx) * grip; c.vy += (Math.sin(c.a) * c.v - c.vy) * grip;
   const nx = c.x + c.vx * dt, ny = c.y + c.vy * dt, layer = tryMove(c.layer || 0, c.x, c.y, nx, ny, 14);
   if (layer < 0) { if (Math.abs(c.v) > 140) { if (c === S.car) beep(90, .15); hurtCar(c, (Math.abs(c.v) - 120) * .12, false); } c.v *= -.3; c.vx *= -.3; c.vy *= -.3; }
@@ -89,7 +93,7 @@ export function updateTraffic(dt: number, inCar: Car | null) {
   for (const c of cars) {
     c.hit = Math.max(0, c.hit - dt);
     if (c.type !== 'traffic' || c === inCar || !c.nav) continue;
-    if (Math.hypot(c.x - player.x, c.y - player.y) > 2300) { Object.assign(c, trafficCar(700, 1800), { color: c.color, hp: undefined }); continue; }
+    if (Math.hypot(c.x - player.x, c.y - player.y) > 2300) { Object.assign(c, trafficCar(700, 1800), { color: c.color, kind: c.kind, hp: undefined }); continue; }
     const fx = Math.cos(c.a), fy = Math.sin(c.a), cl = c.layer || 0;
     const blocked = cars.some(o => {
       if (o === c || (o.layer || 0) !== cl) return false; const dx = o.x - c.x, dy = o.y - c.y, f = dx * fx + dy * fy; return f > 0 && f < 52 && Math.abs(dx * -fy + dy * fx) < 16;
@@ -99,10 +103,12 @@ export function updateTraffic(dt: number, inCar: Car | null) {
   if (inCar) for (const c of cars) {
     if (c === inCar || (c.layer || 0) !== (inCar.layer || 0)) continue; const dx = c.x - inCar.x, dy = c.y - inCar.y, d = Math.hypot(dx, dy);
     if (d < 30 && d > 0) {
-      const push = 30 - d; const nx = inCar.x - dx / d * push, ny = inCar.y - dy / d * push;
+      // the lighter vehicle gives way: a bike bounces off a box truck, a box truck barely notices a bike
+      const ma = cls(inCar).mass, mb = cls(c).mass, share = mb / (ma + mb) * 2;
+      const push = (30 - d) * Math.min(1, share); const nx = inCar.x - dx / d * push, ny = inCar.y - dy / d * push;
       if (tryMove(inCar.layer || 0, inCar.x, inCar.y, nx, ny, 14) === (inCar.layer || 0)) { inCar.x = nx; inCar.y = ny; }
-      if (!c.hit && Math.abs(inCar.v) > 110) { beep(110); if (cops.includes(c)) addHeat(.6); else addHeat(.25); const n = (Math.abs(inCar.v) - 80) * .18; hurtCar(c, n); hurtCar(inCar, n * .5); }
-      c.hit = 1; inCar.v *= .6; inCar.vx *= .6; inCar.vy *= .6;
+      if (!c.hit && Math.abs(inCar.v) > 110) { beep(110); if (cops.includes(c)) addHeat(.6); else addHeat(.25); const n = (Math.abs(inCar.v) - 80) * .18 * ma; hurtCar(c, n / mb); hurtCar(inCar, n * .5 / ma * mb); }
+      const keep = 1 - .4 * Math.min(1.5, share); c.hit = 1; inCar.v *= keep; inCar.vx *= keep; inCar.vy *= keep;
     }
   }
 }

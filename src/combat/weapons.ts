@@ -137,7 +137,7 @@ export function updateCombat(dt: number) {
     if (c.cool <= 0 && d < 240 && c !== player.inCar && (c.layer || 0) === player.layer && sight(c.x, c.y, player.x, player.y)) {
       c.cool = R(.8, 1.5); bang(.14, 1200, .1);
       const ok = Math.random() < (S.cover ? .08 : S.crouch ? .4 : .55); S.shots.push({ x: c.x, y: c.y, tx: player.x + (ok ? 0 : R(-30, 30)), ty: player.y + (ok ? 0 : R(-30, 30)), h: heightAt(c.x, c.y, c.layer || 0) + 14, t: .07 });
-      if (ok) { S.health -= player.inCar ? 4 : 9; S.hurtT = .35; if (player.inCar) hurtCar(player.inCar, 3); }
+      if (ok) { S.health -= player.inCar && player.inCar.kind !== 'bike' ? 4 : 9; S.hurtT = .35; if (player.inCar) hurtCar(player.inCar, 3); }
     }
   }
   if (!S.heat && S.health < 60) S.health = Math.min(60, S.health + dt * 3);
