@@ -27,7 +27,7 @@ export function bikeMesh(m: T.Group, c: Car, detail: T.Group, body: T.Group, pai
   box(body, 4, 5, 6.8, 9.5, 15, 0, paint);
   box(body, 1, 1, 13, 7.6, 18, 0, dark);
   const heads = [box(body, 1, 2.2, 3, 11.8, 14.5, 0, headM)], tail = tailM.clone(); box(body, .8, 1.4, 3, -14.2, 13.4, 0, tail);
-  body.scale.setScalar(1.3); // chunky, to match the big-headed people
-  Object.assign(m.userData, { detail, body, tail, wheels, fronts, heads, beam, hoodX: 2, hoodY: 11, leanK: 5, seat: 14, px: c.x, py: c.y, pa: c.a, ps: 0, brake: 0, paint });
+  body.scale.setScalar(.95);
+  Object.assign(m.userData, { detail, body, tail, wheels, fronts, heads, beam, hoodX: 2, hoodY: 9, leanK: 5, seat: 9.6, px: c.x, py: c.y, pa: c.a, ps: 0, brake: 0, paint });
   return m;
 }
