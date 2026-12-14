@@ -62,10 +62,11 @@ export function carMesh(c: Car) {
     part(spin, tire, mat('#15161a', .9), 1, 1, 1, 0, 0, 0).rotation.x = Math.PI / 2; part(spin, rim, mat('#c9ced4', .25, .9), 1, 1, 1, 0, 0, 0).rotation.x = Math.PI / 2;
     for (const r of [0, 1.05, 2.1]) { const k = box(spin, .8, 5.4, .3, 0, 0, Math.sign(z) * 2.45, '#4a4f55'); k.rotation.z = r; k.userData.noBake = true; }
   }
-  for (const z of [-7, 7]) { box(body, 1.2, 2.6, 5, 22.8, 10, z, headM); box(body, 1.2, 2.6, 6, -23.2, 11, z, tail); }
+  const heads: T.Mesh[] = [];
+  for (const z of [-7, 7]) { heads.push(box(body, 1.2, 2.6, 5, 22.8, 10, z, headM)); box(body, 1.2, 2.6, 6, -23.2, 11, z, tail); }
   for (const z of [-12.6, 12.6]) box(body, 3, 2.2, 2.4, 7, 15, z, paint);
   box(body, 2, 3.4, 22, 21.6, 6, 0, '#1b1e22'); box(body, 2, 3.4, 22, -21.8, 6, 0, '#1b1e22'); box(body, .6, 2.4, 7, -23.4, 8, 0, '#e9e9e2');
-  Object.assign(m.userData, { detail, body, tail, wheels, fronts, px: c.x, py: c.y, pa: c.a, ps: 0, brake: 0 });
+  Object.assign(m.userData, { detail, body, tail, wheels, fronts, heads, beam, hoodX: 14, hoodY: 15, px: c.x, py: c.y, pa: c.a, ps: 0, brake: 0 });
   m.userData.paint = paint; return m;
 }
 
@@ -89,8 +90,9 @@ function modelCar(m: T.Group, c: Car, model: Model, detail: T.Group, body: T.Gro
   body.add(copy);
   // head and tail lamps on the model's bumpers, so traffic lights up at night and brakes show
   const bb = new T.Box3().setFromObject(copy), tail = tailM.clone(), hy = bb.min.y + (bb.max.y - bb.min.y) * .36, zw = (bb.max.z - bb.min.z) * .32;
-  for (const z of [-zw, zw]) { box(body, .8, 1.8, 4, bb.max.x + .1, hy, z, headM); box(body, .8, 1.8, 4.6, bb.min.x - .1, hy + 1, z, tail); }
-  Object.assign(m.userData, { detail, body, tail, wheels, fronts, px: c.x, py: c.y, pa: c.a, ps: 0, brake: 0, paint });
+  const heads: T.Mesh[] = [];
+  for (const z of [-zw, zw]) { heads.push(box(body, .8, 1.8, 4, bb.max.x + .1, hy, z, headM)); box(body, .8, 1.8, 4.6, bb.min.x - .1, hy + 1, z, tail); }
+  Object.assign(m.userData, { detail, body, tail, wheels, fronts, heads, beam: m.children[1], hoodX: bb.max.x * .6, hoodY: bb.max.y * .8, px: c.x, py: c.y, pa: c.a, ps: 0, brake: 0, paint });
   return m;
 }
 

@@ -35,11 +35,13 @@ function findTarget(a: number, range: number) {
   return best;
 }
 
-export function hurtCar(c: Car, n: number) {
+/** Damage to a car; at zero it becomes a smoking wreck. The player's own car never quite dies, it just smokes and slows. */
+export function hurtCar(c: Car, n: number, byPlayer = true) {
   c.hp = (c.hp ?? 100) - n;
+  if (c === S.player.inCar || c.type === 'player') { c.hp = Math.max(5, c.hp); return; }
   if (c.hp <= 0 && c.type !== 'wreck') {
     const cop = S.cops.includes(c); c.type = 'wreck'; c.v = c.vx = c.vy = 0; c.color = '#26211f'; c.gone = 20; S.cops = S.cops.filter(o => o !== c); S.copTimer = 4;
-    if (cop) { addHeat(1); earn(100); toast('Cruiser disabled +$100'); } else addHeat(.5); bang(.5, 200, .45);
+    if (byPlayer) { if (cop) { addHeat(1); earn(100); toast('Cruiser disabled +$100'); } else addHeat(.5); } bang(.5, 200, .45);
   }
 }
 
@@ -76,6 +78,21 @@ function shoot() {
   }
 }
 
+/** Crouched with something solid (a wall or a car) close by, between Jo and the nearest cop. */
+function inCover() {
+  const { player } = S; let cop: Car | null = null, cd = 1e9;
+  for (const c of S.cops) { const d = Math.hypot(c.x - player.x, c.y - player.y); if (d < cd) { cd = d; cop = c; } }
+  const dirs = cop ? [Math.atan2(cop.y - player.y, cop.x - player.x)] : [0, 1.57, 3.14, 4.71];
+  return dirs.some(a => {
+    const c = Math.cos(a), s = Math.sin(a);
+    for (let f = 8; f <= 20; f += 4) if (solid(player.x + c * f, player.y + s * f, 1, player.layer)) return true;
+    return S.cars.some(o => o !== cop && Math.hypot(o.x - (player.x + c * 16), o.y - (player.y + s * 16)) < 16);
+  });
+}
+
+/** Crouch on foot (C): slower, harder to hit, and behind cover the police mostly miss. */
+export function crouch() { if (!S.player.inCar) S.crouch = !S.crouch; }
+
 function spark(x: number, y: number, h: number) { S.sparks.push({ x, y, h, t: .16 }); if (S.sparks.length > 12) S.sparks.shift(); }
 
 /** A two-handed shove at whoever is right in front of Jo: they go down and get back up. Civilians cost heat. */
@@ -98,6 +115,8 @@ export function updateCombat(dt: number) {
   const { player } = S;
   S.cool -= dt; S.hitT -= dt; S.hurtT -= dt;
   S.aiming = !!keys.aim && !player.inCar && S.wi > 0;
+  if (player.inCar) S.crouch = false;
+  S.cover = S.crouch && inCover();
   for (const s of S.sparks) s.t -= dt; S.sparks = S.sparks.filter(s => s.t > 0);
   S.target = guns[S.wi].rate ? findTarget(player.inCar ? player.inCar.a : player.a, guns[S.wi].range) : null;
   // aiming swings Jo round onto the locked target
@@ -117,8 +136,8 @@ export function updateCombat(dt: number) {
     c.cool = (c.cool ?? 1.5) - dt; const d = Math.hypot(c.x - player.x, c.y - player.y);
     if (c.cool <= 0 && d < 240 && c !== player.inCar && (c.layer || 0) === player.layer && sight(c.x, c.y, player.x, player.y)) {
       c.cool = R(.8, 1.5); bang(.14, 1200, .1);
-      const ok = Math.random() < .55; S.shots.push({ x: c.x, y: c.y, tx: player.x + (ok ? 0 : R(-30, 30)), ty: player.y + (ok ? 0 : R(-30, 30)), h: heightAt(c.x, c.y, c.layer || 0) + 14, t: .07 });
-      if (ok) { S.health -= player.inCar ? 4 : 9; S.hurtT = .35; }
+      const ok = Math.random() < (S.cover ? .08 : S.crouch ? .4 : .55); S.shots.push({ x: c.x, y: c.y, tx: player.x + (ok ? 0 : R(-30, 30)), ty: player.y + (ok ? 0 : R(-30, 30)), h: heightAt(c.x, c.y, c.layer || 0) + 14, t: .07 });
+      if (ok) { S.health -= player.inCar ? 4 : 9; S.hurtT = .35; if (player.inCar) hurtCar(player.inCar, 3); }
     }
   }
   if (!S.heat && S.health < 60) S.health = Math.min(60, S.health + dt * 3);

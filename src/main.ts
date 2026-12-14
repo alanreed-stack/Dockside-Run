@@ -16,6 +16,8 @@ import { initCarMeshes } from './vehicles/car-mesh';
 import { initTyres } from './vehicles/tyres';
 import { initPeople } from './characters/person-mesh';
 import { initCombatView } from './combat/combat-view';
+import { initDamageView } from './vehicles/damage-view';
+import { initHeliView } from './police/heli-view';
 import { initMarker } from './missions/marker';
 import { loadBest } from './missions/jobs';
 import { loadStory } from './missions/missions';
@@ -60,7 +62,7 @@ async function start() {
   initSettingsMenu();
   initTyres();
   addSoundButton();
-  initCombatView(me);
+  initCombatView(me); initDamageView(); initHeliView();
 
   let last = 0;
   const loop = (now: number) => {

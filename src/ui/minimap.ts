@@ -3,6 +3,7 @@ import { S } from '../state';
 import { nodes, edges } from '../world/roadgraph';
 import { zone } from '../world/districts';
 import { KIND_COLOR } from '../missions/missions';
+import { searchRadius } from '../police/police';
 
 let mm: CanvasRenderingContext2D;
 const VIEW = 1800; // world units across the map
@@ -27,6 +28,9 @@ export function drawMinimap(a: number) {
     if (clamp) { x = Math.max(r, Math.min(150 - r, x)); y = Math.max(r, Math.min(150 - r, y)); }
     mm.fillStyle = c; mm.fillRect(x - r, y - r, r * 2, r * 2);
   };
+  // the police search ring, around where they last saw the player
+  if (S.heat > 0 && S.seen) { mm.strokeStyle = S.searching ? '#ff4d42' : '#ff4d4255'; mm.fillStyle = '#ff4d4222'; mm.lineWidth = 1.5; mm.beginPath(); mm.arc(X(S.seen.x), Y(S.seen.y), searchRadius() * s, 0, 7); mm.fill(); mm.stroke(); }
+  if (S.heli) md(S.heli, '#ffd36b', 3);
   const [gx, gy, gw, gh] = zone('garage').rect;
   md({ x: gx + gw / 2, y: gy + gh / 2 }, '#3ddc91', 3, true); crates.forEach(c => c.wait <= 0 && md(c, c.kind === 'health' ? '#ff8fb0' : '#9fd4ff', 2));
   cops.forEach(c => md(c, '#ff4d42', 3)); S.offers.forEach(o => md(o, KIND_COLOR[o.kind as keyof typeof KIND_COLOR], 4, true)); if (job) md(job, S.mission ? KIND_COLOR[S.mission.kind as keyof typeof KIND_COLOR] : '#ffc247', 5, true); md(player, '#fff', 3);

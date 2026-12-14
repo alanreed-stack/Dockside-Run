@@ -6,6 +6,8 @@ export interface Car {
   layer?: number;  // 0 ground, 1 highway deck
   nav?: Nav;       // AI traffic: where on the road graph it is
   path?: number[]; pathT?: number; // police route
+  block?: boolean;                 // a roadblock cruiser, parked across the road
+  search?: { x: number; y: number } | null; // where a searching cop is heading
 }
 /** AI driving state: edge index, travel direction (1 = a to b), distance from the start node, lane. */
 export interface Nav { e: number; dir: number; s: number; lane: number }
@@ -59,6 +61,11 @@ export const S = {
   hitT: 0, hurtT: 0,             // hit-marker flash, and the red edge when Jo is hit
   ko: 0,                         // seconds left on the knocked-out screen before the round restarts
   bill: 0,                       // the hospital bill shown on that screen
+  crouch: false, cover: false,   // crouching on foot; crouched with a car or wall between Jo and the nearest cop
+  seen: null as { x: number; y: number } | null, // where the police last saw the player
+  searching: false,              // heat is up but no one can see the player
+  heli: null as { x: number; y: number; h: number; a: number; leave: number } | null,
+  blockT: 0,                     // seconds until the next roadblock may go up
 };
 
 /** Held controls: up, down, left, right, brake, use, fire, swap, aim. */

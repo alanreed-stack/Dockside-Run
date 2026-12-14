@@ -28,7 +28,7 @@ export function reset() {
   S.car = mkCar(sp.p.x, sp.p.y, sp.a, '#ffc247', 'player');
   S.player = { x: S.car.x + 30, y: S.car.y, a: 0, inCar: S.car, layer: 0 };
   S.cars = [S.car]; for (let i = 0; i < Math.round(45 * settings.gfx.crowd); i++) S.cars.push(trafficCar(150, 1800));
-  S.peds = Array.from({ length: Math.round(80 * settings.gfx.crowd) }, () => ped(60, 1200)); S.cops = []; S.heat = 0; S.bust = 0; armUp(); S.mission = null; refreshOffers();
+  S.peds = Array.from({ length: Math.round(80 * settings.gfx.crowd) }, () => ped(60, 1200)); S.cops = []; S.heat = 0; S.bust = 0; S.heli = null; S.seen = null; S.searching = false; S.blockT = 0; S.crouch = false; armUp(); S.mission = null; refreshOffers();
 }
 
 /** Knocked out or busted: the mission fails and the round starts over (cash and story are kept). */
@@ -39,7 +39,7 @@ export function update(dt: number) {
   S.clock += dt; if (updateCombat(dt)) { S.ko = 2.6; return; }
   const { player } = S, inCar = player.inCar;
   if (inCar) {
-    drive(inCar, dt, (keys.up ? 1 : 0) - (keys.down ? 1 : 0), (keys.right ? 1 : 0) - (keys.left ? 1 : 0), keys.brake, 330);
+    drive(inCar, dt, (keys.up ? 1 : 0) - (keys.down ? 1 : 0), (keys.right ? 1 : 0) - (keys.left ? 1 : 0), keys.brake, inCar.hp !== undefined && inCar.hp < 30 ? 250 : 330); // a smoking car is slower
     player.x = inCar.x; player.y = inCar.y; player.layer = inCar.layer || 0;
   } else walkPlayer(dt);
   updateTraffic(dt, inCar);

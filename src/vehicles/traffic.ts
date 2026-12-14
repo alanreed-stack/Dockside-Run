@@ -6,6 +6,7 @@ import { solid, tryMove } from '../world/collision';
 import { mustStop } from '../world/traffic-lights';
 import { beep } from '../audio/sound';
 import { addHeat } from '../police/police';
+import { hurtCar } from '../combat/weapons';
 
 export function mkCar(x: number, y: number, a: number, color: string, type: string): Car { return { x, y, a, v: 0, vx: 0, vy: 0, color, type, hit: 0, layer: 0 }; }
 
@@ -45,7 +46,7 @@ export function drive(c: Car, dt: number, gas: number, steer: number, brake: num
   const grip = 1 - Math.pow(brake ? .15 : .001, dt);
   c.vx += (Math.cos(c.a) * c.v - c.vx) * grip; c.vy += (Math.sin(c.a) * c.v - c.vy) * grip;
   const nx = c.x + c.vx * dt, ny = c.y + c.vy * dt, layer = tryMove(c.layer || 0, c.x, c.y, nx, ny, 14);
-  if (layer < 0) { if (Math.abs(c.v) > 140 && c === S.car) beep(90, .15); c.v *= -.3; c.vx *= -.3; c.vy *= -.3; }
+  if (layer < 0) { if (Math.abs(c.v) > 140) { if (c === S.car) beep(90, .15); hurtCar(c, (Math.abs(c.v) - 120) * .12, false); } c.v *= -.3; c.vx *= -.3; c.vy *= -.3; }
   else { c.x = nx; c.y = ny; c.layer = layer; }
 }
 
@@ -100,7 +101,7 @@ export function updateTraffic(dt: number, inCar: Car | null) {
     if (d < 30 && d > 0) {
       const push = 30 - d; const nx = inCar.x - dx / d * push, ny = inCar.y - dy / d * push;
       if (tryMove(inCar.layer || 0, inCar.x, inCar.y, nx, ny, 14) === (inCar.layer || 0)) { inCar.x = nx; inCar.y = ny; }
-      if (!c.hit && Math.abs(inCar.v) > 110) { beep(110); if (cops.includes(c)) addHeat(.6); else addHeat(.25); }
+      if (!c.hit && Math.abs(inCar.v) > 110) { beep(110); if (cops.includes(c)) addHeat(.6); else addHeat(.25); const n = (Math.abs(inCar.v) - 80) * .18; hurtCar(c, n); hurtCar(inCar, n * .5); }
       c.hit = 1; inCar.v *= .6; inCar.vx *= .6; inCar.vy *= .6;
     }
   }

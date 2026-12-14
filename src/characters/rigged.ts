@@ -7,9 +7,9 @@ import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { getModels, Model } from '../core/assets';
 import { pick } from '../config';
 
-export type Move = 'idle' | 'walk' | 'run' | 'down' | 'aim' | 'shoot' | 'shove';
+export type Move = 'idle' | 'walk' | 'run' | 'down' | 'aim' | 'shoot' | 'shove' | 'crouch';
 const CLIP: Record<Move, RegExp> = { idle: /idle|stand/i, walk: /walk/i, run: /sprint|run/i, down: /^die$|death|^fall$|knock/i, aim: /^holding-right$|aim|hold.*gun/i,
-  shoot: /^holding-right-shoot$|shoot/i, shove: /^attack-melee-right$|melee|punch/i };
+  shoot: /^holding-right-shoot$|shoot/i, shove: /^attack-melee-right$|melee|punch/i, crouch: /^crouch$/i };
 const SHIRTS = ['#e8e6e1', '#2b2d33', '#3f5f8a', '#8a2f35', '#4d6b52', '#c67a5a', '#e2b23f', '#5cc2b3', '#7b4fc9'];
 
 export const riggedReady = () => getModels('people').length > 0;
@@ -49,7 +49,7 @@ const clock = (u: any) => { const now = performance.now(), dt = u.t ? (now - u.t
 export function animateRigged(m: T.Object3D, x: number, z: number, down = false) {
   const u = m.userData, dt = clock(u), d = Math.hypot(x - u.lx, z - u.lz); u.lx = x; u.lz = z;
   const speed = dt > 0 ? Math.min(400, d / dt) : 0;
-  const want: Move = down ? 'down' : u.act === 'shove' ? 'shove' : speed > 45 ? 'run' : u.act === 'shoot' ? 'shoot' : speed > 4 ? 'walk' : u.armed ? 'aim' : 'idle';
+  const want: Move = down ? 'down' : u.act === 'shove' ? 'shove' : speed > 45 ? 'run' : u.act === 'shoot' ? 'shoot' : u.act === 'crouch' ? 'crouch' : speed > 4 ? 'walk' : u.armed ? 'aim' : 'idle';
   const acts = u.actions as Partial<Record<Move, T.AnimationAction>>;
   const next = acts[want] ? want : acts.walk ? 'walk' : u.move;
   if (next !== u.move) {

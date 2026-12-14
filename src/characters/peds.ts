@@ -27,7 +27,7 @@ export function walkPlayer(dt: number) {
   player.a += ((keys.right ? 1 : 0) - (keys.left ? 1 : 0)) * 2.8 * dt;
   const m = (keys.up ? 1 : 0) - (keys.down ? .6 : 0);
   if (m) {
-    const v = S.aiming ? 50 : 105, nx = player.x + Math.cos(player.a) * m * v * dt, ny = player.y + Math.sin(player.a) * m * v * dt;
+    const v = S.aiming || S.crouch ? 50 : 105, nx = player.x + Math.cos(player.a) * m * v * dt, ny = player.y + Math.sin(player.a) * m * v * dt;
     let l = tryMove(player.layer, player.x, player.y, nx, player.y, 7); if (l >= 0) { player.x = nx; player.layer = l; }
     l = tryMove(player.layer, player.x, player.y, player.x, ny, 7); if (l >= 0) { player.y = ny; player.layer = l; }
   }

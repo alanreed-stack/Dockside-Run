@@ -32,6 +32,8 @@ try {
     if (at) await page.evaluate(([x, y, a]) => { const s = window.__dockside; for (const o of [s.car, s.player]) { o.x = x; o.y = y; o.a = a; } }, spot(at));
     // FOOT=1: the player steps out of the car first
     if (process.env.FOOT) await page.evaluate(side => { const s = window.__dockside, c = s.car; s.player.inCar = null; s.player.x = c.x + Math.cos(c.a + 1.57) * 34; s.player.y = c.y + Math.sin(c.a + 1.57) * 34; s.player.a = c.a + Math.PI; c.type = 'parked'; if (side) s.player.a -= .8; }, process.env.FOOT === 'side');
+    // WANTED=1: five stars, a smoking car, the helicopter overhead and a roadblock up ahead
+    if (process.env.WANTED) await page.evaluate(() => { const s = window.__dockside, c = s.car; s.heat = 5; s.seen = { x: c.x, y: c.y }; c.hp = 18; s.blockT = 0; for (let i = 0; i < 20; i++) { c.v = 200; window.__docksideStep(1 / 60); } c.v = 0; s.heli.x = c.x + Math.cos(c.a) * 520; s.heli.y = c.y + Math.sin(c.a) * 520; s.heli.h = 120; s.heli.a = c.a + 2; s.seen = { x: s.heli.x, y: s.heli.y }; for (const k of s.cops) if (!k.block) { k.x = c.x + 2000; } });
     // AIM=1: hold aim with someone standing a little way ahead to lock on to
     if (process.env.AIM) await page.evaluate(() => { const s = window.__dockside, p = s.player, q = s.peds[0]; window.__docksideKeys.aim = 1; Object.assign(q, { x: p.x + Math.cos(p.a + .15) * 70, y: p.y + Math.sin(p.a + .15) * 70, v: 0, scare: 0, mode: 'free', down: 0 }); });
     await page.evaluate(() => { for (let i = 0; i < 30; i++) window.__docksideStep(1 / 60); });

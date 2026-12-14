@@ -2,6 +2,8 @@
 import * as T from 'three';
 import { angDiff } from './config';
 import { S, Car, Ped } from './state';
+import { damageCar, drawSmoke } from './vehicles/damage-view';
+import { drawHeli } from './police/heli-view';
 import { camera } from './core/renderer';
 import { scene, sky, sun, sunDir } from './core/scene';
 import { box } from './core/materials';
@@ -51,7 +53,7 @@ export function draw() {
   for (const m of meshes.values()) m.userData.live = false;
   for (const c of cars) {
     const m = sync(c, carMesh); m.rotation.z = pitch(c); motion(c, m, dt);
-    if (m.userData.hex !== c.color) { m.userData.hex = c.color; m.userData.paint.color.set(c.color); }
+    damageCar(c, m, dt);
     if (cops.includes(c)) {
       let l = m.userData.lights;
       if (!l) { l = m.userData.lights = [-4.5, 4.5].map(z => box(m, 5, 2.6, 8, -4, 23.2, z, new T.MeshBasicMaterial())); box(m, 20, 7, 23.6, -1, 9.5, 0, '#14181d'); }
@@ -80,6 +82,6 @@ export function draw() {
   sun.target.position.set(player.x + fx * 220, ph, player.y + fz * 220); sun.position.copy(sun.target.position).addScaledVector(sunDir, 1100);
   updateDaylight(dt, inCar ? { x: inCar.x, y: inCar.y, z: ph, a: inCar.a } : null); updateWeather(dt);
   updatePropLod(camera.position.x, camera.position.z); updateReflections(); drawMarker(now);
-  paintLights(); drawCombat(now); sound(tyres(dt)); render(speed);
+  paintLights(); drawCombat(now); drawSmoke(dt); drawHeli(now, dt); sound(tyres(dt)); render(speed);
   drawMinimap(a);
 }

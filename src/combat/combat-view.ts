@@ -46,7 +46,7 @@ export function initCombatView(player: T.Object3D) {
 export function pose() {
   const u = me.userData, wi = S.wi; for (let i = 1; i < held.length; i++) held[i].visible = i === wi;
   if (u.rigged) {
-    u.armed = !!wi; u.act = S.clock - S.shoveAt < .45 ? 'shove' : wi && (S.clock - S.shotAt < .22 || S.aiming) ? 'shoot' : null;
+    u.armed = !!wi; u.act = S.clock - S.shoveAt < .45 ? 'shove' : wi && (S.clock - S.shotAt < .22 || S.aiming) ? 'shoot' : S.crouch ? 'crouch' : null;
     // point the gun (and its laser) at the locked target, within the auto-aim cone
     const { player, target } = S;
     grip.rotation.y = target && wi ? -angDiff(Math.atan2(target.y - player.y, target.x - player.x), player.a) : 0;
