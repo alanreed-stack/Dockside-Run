@@ -18,6 +18,7 @@ import { initPeople } from './characters/person-mesh';
 import { initCombatView } from './combat/combat-view';
 import { initDamageView } from './vehicles/damage-view';
 import { initHeliView } from './police/heli-view';
+import { peachDoor, peachLot } from './world/peachline';
 import { initMarker } from './missions/marker';
 import { loadBest } from './missions/jobs';
 import { loadStory } from './missions/missions';
@@ -75,5 +76,5 @@ async function start() {
   requestAnimationFrame(loop);
 
   // Hooks for automated tests (only with ?test in the URL): game state, held keys, and a fixed-step update.
-  if (new URLSearchParams(location.search).has('test')) Object.assign(window, { __dockside: S, __docksideKeys: keys, __docksideStep: update, __docksideRenderer: renderer, __docksideScene: scene });
+  if (new URLSearchParams(location.search).has('test')) Object.assign(window, { __dockside: S, __docksideKeys: keys, __docksideStep: update, __docksideRenderer: renderer, __docksideScene: scene, __docksidePeach: peachDoor, __docksidePeachLot: peachLot });
 }

@@ -6,10 +6,11 @@
 import D from '../../data/districts.json';
 import { zone } from '../world/districts';
 import type { VKind } from '../vehicles/classes';
+import type { Step } from './heist';
 
 export type Line = [string, string];
 export interface Chapter {
-  title: string; kind: 'courier' | 'fare' | 'race' | 'repo';
+  title: string; kind: 'courier' | 'fare' | 'race' | 'repo' | 'heist';
   pay: number;                  // taken off the debt
   stops: [number, number][];    // map points the goals snap to, in order
   time: number;                 // seconds once the clock starts (0 = no clock)
@@ -17,11 +18,12 @@ export interface Chapter {
   act: number;
   recruit?: string;             // joins the crew when the chapter is passed
   car?: VKind;                  // repo chapters: what kind of vehicle to bring back
+  steps?: Step[];               // heist chapters: scripted steps (missions/heist.ts)
 }
 
 const seed = (id: string) => { const s = D.seeds.find(s => s.id === id)!; return [s.x, s.y] as [number, number]; };
 const mid = (id: string) => { const [x, y, w, h] = zone(id).rect; return [x + w / 2, y + h / 2] as [number, number]; };
-const MARI = 'Mari', JO = 'Jo', DASH = 'Dash', PATCH = 'Patch', RAY = 'Ray', LENNY = 'Lenny';
+const MARI = 'Mari', JO = 'Jo', DASH = 'Dash', PATCH = 'Patch', RAY = 'Ray', LENNY = 'Lenny', ROSA = 'Rosa';
 
 export const CHAPTERS: Chapter[] = ([
   {
@@ -125,7 +127,100 @@ export const CHAPTERS: Chapter[] = ([
       [JO, "He always says it fast. That's how you know it's going to be complicated."],
     ],
   },
-] as Omit<Chapter, 'act'>[]).map(c => ({ ...c, act: 2 } as Chapter)));
+] as Omit<Chapter, 'act'>[]).map(c => ({ ...c, act: 2 } as Chapter))).concat(([
+  {
+    title: 'Paper Trail', kind: 'heist', pay: 1400, stops: [], time: 0,
+    intro: [
+      [LENNY, "Here's the job. Victor Crane, the developer who built the Peachline Tower, talked half of Southside into signing their shops over to him."],
+      [LENNY, "The deeds are in a vault on the ground floor. Big Clutch's deed is in there too, Mari."],
+      [MARI, "...He told me it was a lease renewal."],
+      [RAY, "First we need the floor plans. My old pal Rosa works the desk at the records office in the convention center."],
+    ],
+    outro: [[RAY, "Vault's behind the loading dock. One guard, one camera loop, one very old door."]],
+    steps: [
+      { text: 'Drive to the records office at the convention center', at: 'zone:convention', need: 'car' },
+      { text: "Walk up to Rosa's desk", at: 'zone:convention', need: 'foot', hold: 6,
+        say: [[ROSA, "Ray Booker! You still owe me a lunch. Fine. One set of plans, and I never saw you."]] },
+      { text: 'Bring the plans to Big Clutch before Rosa notices the copier is jammed', at: 'garage', need: 'car', time: 160 },
+    ],
+  },
+  {
+    title: 'Getaway Ride', kind: 'heist', pay: 1400, stops: [], time: 0,
+    intro: [
+      [DASH, "The box truck is for the distraction. For the getaway we need something quick and boring-looking."],
+      [DASH, "My cousin left a black sports car parked up in Buckhead. He says we can borrow it if we fill the tank."],
+    ],
+    outro: [[DASH, "Parked, tank full, nobody looked twice. That's a getaway car."]],
+    steps: [
+      { text: 'Pick up the getaway car in Buckhead', at: 'getaway', need: 'getaway',
+        spawn: { id: 'getaway', kind: 'sports', at: 'seed:buckhead', color: '#1b1d21' } },
+      { text: 'Park it on the quiet street behind the Peachline Tower', at: 'hideout', need: 'getaway' },
+      { text: 'Get out and stroll past the tower, nice and casual', at: 'dock', need: 'foot' },
+    ],
+  },
+  {
+    title: 'Wing Night', kind: 'heist', pay: 1500, stops: [], time: 0,
+    intro: [
+      [DASH, "Distraction time. The guards all eat at the stadium on game nights."],
+      [DASH, "We park the onion truck by the stadium and hand out free wings. Every guard downtown will be in that line."],
+      [PATCH, "This is the most delicious crime I've ever been part of."],
+    ],
+    outro: [[DASH, "Three hundred wings and two marriage proposals. The guards will be busy all night."]],
+    steps: [
+      { text: 'Get in the box truck at the garage', at: 'truck', need: 'truck',
+        spawn: { id: 'truck', kind: 'boxtruck', at: 'garage', color: '#f2efe6' } },
+      { text: 'Drive the box truck to the stadium', at: 'zone:stadium', need: 'truck' },
+      { text: 'Hold the spot while Dash hands out free wings', at: 'zone:stadium', need: 'truck', hold: 8,
+        say: [[DASH, "Free wings! Lemon pepper, honey hot, one tray each, no cutting!"]] },
+      { text: 'Slip back to Big Clutch before the crowd turns into traffic', at: 'garage', need: 'car', time: 200 },
+    ],
+  },
+  {
+    title: 'The Peachline Job', kind: 'heist', pay: 2500, stops: [], time: 0,
+    intro: [
+      [LENNY, "Gala's tonight. Patch opens the vault, Ray watches the doors, Jo drives. Nobody gets hurt and nobody gets caught."],
+      [RAY, "And if anything goes wrong?"],
+      [LENNY, "Then we improvise. Gracefully."],
+    ],
+    outro: [
+      [MARI, "Forty-two deeds. The laundromat, the bakery, the barber shop... and Big Clutch."],
+      [LENNY, "Lovely work, everyone. Let me hold that bag for safekeeping."],
+    ],
+    steps: [
+      { text: 'Drive to the Peachline Tower loading dock', at: 'dock', need: 'car',
+        spawn: { id: 'getaway', kind: 'sports', at: 'hideout', color: '#1b1d21' },
+        say: [[RAY, "Guard's watching the game on his phone. Camera loops in ten seconds."]] },
+      { text: 'Walk to the service door', at: 'door', need: 'foot' },
+      { text: 'Keep watch while Patch opens the vault', at: 'door', need: 'foot', hold: 12,
+        say: [[PATCH, "Old door, new lock, very rude password. Give me a minute."]] },
+      { text: 'Alarm! Run to the getaway car', at: 'getaway', need: 'getaway', heat: 3,
+        say: [[RAY, "That wasn't the guard. A raccoon set off the alarm. A raccoon, Jo!"], [PATCH, "Got the deeds! Go go go!"]] },
+      { text: 'Lose the police', lose: true },
+      { text: 'Bring the deeds to Big Clutch', at: 'garage', need: 'getaway' },
+    ],
+  },
+  {
+    title: 'Fallout', kind: 'heist', pay: 3000, stops: [], time: 0,
+    intro: [
+      [LENNY, "Here's the thing. Crane will pay a fortune to get these back. Sorry, Jo. It's business."],
+      [JO, "Lenny. Lenny, those are people's shops."],
+      [MARI, "He's taking my gold car! Jo, get him before he reaches the airport!"],
+    ],
+    outro: [
+      [MARI, "Every deed, back where it belongs. The block keeps its shops, and I keep my garage."],
+      [DASH, "And Lenny's explaining a gold sports car full of paperwork to the airport police."],
+      [JO, "So what's next?"],
+      [MARI, "Next? You've got a tow truck to pay off. I'm kidding. Mostly."],
+    ],
+    steps: [
+      { text: 'Ram Lenny\'s car to stop him before the airport', at: 'lenny', chase: 3, need: 'car',
+        spawn: { id: 'lenny', kind: 'sports', at: 'garage', color: '#d4a630', flee: 'zone:airport' } },
+      { text: 'Grab the bag of deeds from Lenny\'s car', at: 'lenny', need: 'foot',
+        say: [[LENNY, "Okay, okay! Take them. Can I at least keep the car? No? Fair."]] },
+      { text: 'Bring the deeds home to Big Clutch', at: 'garage', need: 'car' },
+    ],
+  },
+] as Omit<Chapter, 'act'>[]).map(c => ({ ...c, act: 3 } as Chapter)));
 
 /** Who has joined Jo's crew so far. */
 export const crew = (story: number) => CHAPTERS.slice(0, story).map(c => c.recruit).filter(Boolean) as string[];

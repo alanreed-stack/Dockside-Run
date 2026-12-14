@@ -20,7 +20,7 @@ test('Act 2: the crew joins, and vehicle classes differ', async ({ page }) => {
     for (let ch = 0; ch < 10; ch++) {
       if (ch === 5) cash0 = s.cash;
       const o = s.offers.find((o: any) => o.kind === 'story'); if (!o) break;
-      go(o); titles.push(s.mission?.title);
+      go({ x: o.x + 200, y: o.y }); go(o); titles.push(s.mission?.title); // step away first: an offer only fires once you've left it
       if (s.mission?.car) { repoKind = s.mission.car.kind; s.player.inCar = s.car = s.mission.car; s.car.type = 'player'; step(); }
       for (let n = 0; s.mission && n < 40; n++) go(s.mission.goals[s.mission.i]);
       s.heat = 0; s.cops = [];

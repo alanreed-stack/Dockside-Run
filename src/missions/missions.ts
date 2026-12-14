@@ -14,6 +14,7 @@ import { say } from '../ui/talk';
 import { earn } from './jobs';
 import { CHAPTERS, garageSpot, Line } from './story';
 import type { VKind } from '../vehicles/classes';
+import { startHeist, updateHeist, heistLine, clearHeist } from './heist';
 
 export type Kind = 'courier' | 'fare' | 'race' | 'repo' | 'story';
 export const KIND_COLOR: Record<Kind, string> = { courier: '#ffc247', fare: '#4fd1ff', race: '#ff5fa0', repo: '#b48cff', story: '#3ddc91' };
@@ -60,6 +61,7 @@ function checkpoints(a: { x: number; y: number }, b: { x: number; y: number }) {
 export function refreshOffers() {
   S.offers = (['courier', 'fare', 'race', 'repo'] as Kind[]).map(kind => { const p = far(500, 1600); return { kind, x: p.x, y: p.y }; });
   if (S.story < CHAPTERS.length) { const [gx, gy] = garageSpot(), p = spotNear(gx, gy); S.offers.push({ kind: 'story', x: p.x, y: p.y, story: S.story }); }
+  for (const o of S.offers) o.armed = !S.player || dist(S.player, o) > 70;
   S.job = null;
 }
 
@@ -93,9 +95,13 @@ function start(o: { kind: string; x: number; y: number; story?: number }) {
   let m: Mission;
   if (o.kind === 'story') {
     const ch = CHAPTERS[o.story!], stops = ch.stops.map(([x, y]) => spotNear(x, y));
-    m = build(ch.kind, o, stops, ch.time, ch.car); m.kind = 'story'; m.title = ch.title; m.story = o.story; m.pay = ch.pay; m.outro = ch.outro;
-    if (ch.kind === 'fare') m.base = 0;
     say(...ch.intro);
+    if (ch.steps) {
+      m = { kind: 'story', title: ch.title, pay: ch.pay, goals: [], i: 0, time: 0, clockFrom: 0, hits: 0, base: 0, story: o.story, outro: ch.outro };
+      S.mission = m; S.offers = []; beep(660, .12); startHeist(m, ch.steps, spotNear); return;
+    }
+    m = build(ch.kind as Exclude<typeof ch.kind, 'heist'>, o, stops, ch.time, ch.car); m.kind = 'story'; m.title = ch.title; m.story = o.story; m.pay = ch.pay; m.outro = ch.outro;
+    if (ch.kind === 'fare') m.base = 0;
   } else {
     m = build(o.kind as Exclude<Kind, 'story'>, o);
     if (m.kind === 'fare') say(['Fare', ['Downtown, and step on it.', 'Take the scenic route. Kidding. Hurry.', "I'm late for my own birthday party."][(Math.random() * 3) | 0]]);
@@ -117,20 +123,20 @@ function finish() {
     const ch = CHAPTERS[m.story], next = CHAPTERS[S.story];
     toast(`${m.title}: passed. ${off ? `Debt -$${off}` : `+$${m.pay}`}`); if (m.outro) say(...m.outro);
     if (ch.recruit) setTimeout(() => toast(`${ch.recruit} joined the crew`), 2600);
-    else if (!next || next.act !== ch.act) setTimeout(() => toast(ch.act === 1 ? 'Act 1 complete. Lenny Vale is calling.' : `Act ${ch.act} complete. Side jobs keep coming.`), 2600);
+    else if (!next || next.act !== ch.act) setTimeout(() => toast(ch.act === 1 ? 'Act 1 complete. Lenny Vale is calling.' : ch.act === 2 ? 'Act 2 complete. The Peachline job is on.' : 'The end of the story. Thanks for playing! Side jobs keep coming.'), 2600);
   } else {
     let pay = m.pay;
     if (m.kind === 'fare') { const tip = Math.max(0, Math.round(m.base * (.5 - .15 * m.hits) * Math.min(1, m.time / 20) / 5) * 5); pay += tip; }
     if (m.kind === 'race') pay += Math.round(m.time) * 5;
     earn(pay); toast(`Job done! +$${pay}`);
   }
-  S.mission = null; refreshOffers();
+  clearHeist(m); S.mission = null; refreshOffers();
 }
 
 /** Ends the running mission (busted, knocked out, clock ran out). */
 export function failMission(why: string) {
   if (!S.mission) return;
-  toast(`Mission failed: ${why}`); beep(180, .35); S.mission = null; refreshOffers();
+  toast(`Mission failed: ${why}`); beep(180, .35); clearHeist(S.mission); S.mission = null; refreshOffers();
 }
 
 let lastHit = 0;
@@ -138,12 +144,16 @@ export function updateMissions(dt: number) {
   const { player } = S, m: Mission = S.mission;
   if (!m) {
     if (player.layer !== 0) return;
-    for (const o of S.offers) if (dist(player, o) < 44) {
+    // an offer only triggers after the player has been away from it, so finishing a chapter at the
+    // garage doesn't start the next one on the spot
+    for (const o of S.offers) if (!o.armed) { if (dist(player, o) > 70) o.armed = true; }
+    else if (dist(player, o) < 44) {
       if (o.kind !== 'courier' && o.kind !== 'story' && !player.inCar) { toast('You need a car for this one'); return; }
       start(o); return;
     }
     return;
   }
+  if ((m as any).steps) { const r = updateHeist(m, dt); if (r === 'done') finish(); else if (r) failMission(r); return; }
   if (m.time > 0 && m.i >= m.clockFrom) { m.time -= dt; if (m.time <= 0) return failMission('out of time'); }
   // bumps cost the fare's tip
   const car = player.inCar, hit = car ? car.hit : 0; if (hit > lastHit + .2 && m.kind === 'fare' && m.i >= 1) { m.hits++; toast('Your fare did not enjoy that'); } lastHit = hit;
@@ -163,6 +173,7 @@ export function updateMissions(dt: number) {
 export function objective() {
   const m: Mission = S.mission;
   if (!m) return S.story < CHAPTERS.length ? 'Drive into a beam to take a job. Green is the story.' : 'Drive into a beam to take a job';
+  if ((m as any).steps) return heistLine(m);
   const g = m.goals[m.i], clock = m.time > 0 && m.i >= m.clockFrom ? ` · ${Math.ceil(m.time)}s` : '';
   return `${m.title}: ${g ? g.text : ''}${clock}${m.kind !== 'story' ? ' · $' + m.pay : ''}`;
 }

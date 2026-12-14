@@ -5,6 +5,7 @@ import { buildRoads } from './roads-mesh';
 import { buildHighway } from './highway-mesh';
 import { buildBuildings } from './buildings';
 import { buildLandmarks } from './landmarks';
+import { buildPeachline } from './peachline';
 import { buildProps } from './props';
 import { buildTrafficLights } from './traffic-lights';
 import { addSolid } from './collision';
@@ -17,6 +18,7 @@ export function buildCity() {
   buildHighway();
   buildBuildings();
   buildLandmarks();
+  buildPeachline();
   buildProps();
   buildTrafficLights();
 }

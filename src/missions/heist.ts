@@ -1,0 +1,132 @@
+// Scripted story chapters made of steps, for Act 3's heist and its fallout. Each step is one thing to do:
+// go somewhere (in a car, on foot, or in a particular vehicle), hold a spot for a few seconds while the crew
+// works, lose the police, or ram a fleeing car to a stop. Steps can say lines, set the heat, and bring
+// vehicles onto the map. Cars a chapter brings are taken away when it ends.
+import { S, Car } from '../state';
+import { nodes, nearestNode, route } from '../world/roadgraph';
+import { zone } from '../world/districts';
+import D from '../../data/districts.json';
+import { angDiff } from '../config';
+import { mkCar, drive } from '../vehicles/traffic';
+import { beep } from '../audio/sound';
+import { toast } from '../ui/hud';
+import { say } from '../ui/talk';
+import { peachDoor } from '../world/peachline';
+import type { Line } from './story';
+import type { VKind } from '../vehicles/classes';
+
+/** A place: 'garage', 'door' (the Peachline service door, on foot), 'dock' (the street in front of it),
+ *  'hideout' (a quiet street near the tower), 'zone:<id>', 'seed:<id>', or the id of a car the chapter brought. */
+export type Spot = string;
+export interface Step {
+  text: string;
+  at?: Spot;
+  need?: 'car' | 'foot' | string;  // 'car', 'foot', or the id of a car the chapter brought
+  hold?: number;                  // seconds to stay there once arrived
+  lose?: boolean;                 // done once the heat is gone
+  chase?: number;                 // rams needed to stop the car at `at`
+  heat?: number;                  // heat when the step starts
+  time?: number;                  // seconds allowed for this step
+  say?: Line[];
+  spawn?: { id: string; kind: VKind; at: Spot; color: string; flee?: Spot };
+}
+
+const dist = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.hypot(a.x - b.x, a.y - b.y);
+let snap: (x: number, y: number) => { x: number; y: number };
+
+/** Where a spot is right now. */
+function where(m: any, at: Spot): { x: number; y: number } | null {
+  if (!at) return null;
+  if (m.cars[at]) return m.cars[at];
+  if (at === 'door') return peachDoor(10);
+  if (at === 'dock') { const d = peachDoor(10); return snap(d.x, d.y); }
+  if (at === 'hideout') { const d = peachDoor(10); return snap(d.x + 320, d.y + 140); }
+  if (at === 'garage') { const [x, y, w, h] = zone('garage').rect; return snap(x + w / 2, y + h / 2); }
+  const [k, id] = at.split(':');
+  if (k === 'zone') { const [x, y, w, h] = zone(id as any).rect; return snap(x + w / 2, y + h / 2); }
+  if (k === 'seed') { const s = D.seeds.find(s => s.id === id)!; return snap(s.x, s.y); }
+  return null;
+}
+
+/** Starts a stepped chapter: m already has its title, pay and outro. */
+export function startHeist(m: any, steps: Step[], spotNear: typeof snap) {
+  snap = spotNear; m.steps = steps; m.cars = {}; m.goals = []; m.i = 0; m.held = 0; m.rams = 0; m.lastHit = 0;
+  enter(m);
+}
+
+function enter(m: any) {
+  const st: Step = m.steps[m.i]; if (!st) return;
+  if (st.spawn) {
+    const p = where(m, st.spawn.at), c = mkCar(p.x + 30, p.y + 30, Math.random() * 6.3, st.spawn.color, st.spawn.flee ? 'npc' : 'parked', st.spawn.kind);
+    if (st.spawn.flee) { c.flee = where(m, st.spawn.flee); c.v = 60; }
+    m.cars[st.spawn.id] = c; S.cars.push(c);
+  }
+  if (st.heat) { S.heat = Math.max(S.heat, st.heat); S.seen = { x: S.player.x, y: S.player.y }; }
+  if (st.say) say(...st.say);
+  m.held = 0; m.stepTime = st.time || 0; m.rams = 0;
+  toast(st.text); aimAt(m);
+}
+
+function aimAt(m: any) {
+  const st: Step = m.steps[m.i], p = st && where(m, st.at);
+  S.job = p ? { x: p.x, y: p.y, stage: 1, time: 0, pay: 0 } : null;
+}
+
+/** Lenny's car runs for the exit along the road graph. */
+function flee(c: Car, dt: number) {
+  const t = c.flee; if (!t) return;
+  c.pathT = (c.pathT || 0) - dt;
+  if (!c.path || !c.path.length || c.pathT <= 0) { c.path = route(nearestNode(c.x, c.y, c.layer || 0), nearestNode(t.x, t.y)); c.pathT = 1; }
+  while (c.path.length > 1 && Math.hypot(nodes[c.path[0]].x - c.x, nodes[c.path[0]].y - c.y) < 50) c.path.shift();
+  const n = nodes[c.path[0]] || t, turn = angDiff(Math.atan2(n.y - c.y, n.x - c.x), c.a);
+  if (c.stuck > 0) { c.stuck -= dt; drive(c, dt, -1, turn > 0 ? 1 : -1, false, 150); return; }
+  const ox = c.x, oy = c.y; drive(c, dt, Math.abs(turn) > 1 && c.v > 80 ? 0 : 1, Math.max(-1, Math.min(1, turn * 3)), false, 235);
+  c.slow = Math.hypot(c.x - ox, c.y - oy) < 15 * dt ? (c.slow || 0) + dt : 0; if (c.slow > .8) { c.stuck = .8; c.slow = 0; }
+}
+
+/** Runs the current step. Returns 'done' when the last step is finished, or a reason when the chapter fails. */
+export function updateHeist(m: any, dt: number): 'done' | string | null {
+  const st: Step = m.steps[m.i], { player } = S, car = player.inCar;
+  for (const c of Object.values<Car>(m.cars)) if (c.type === 'npc') flee(c, dt);
+  if (m.stepTime > 0) { m.stepTime -= dt; if (m.stepTime <= 0) return 'out of time'; }
+  let ok = false;
+  if (st.lose) ok = S.heat <= 0;
+  else if (st.chase) {
+    const c: Car = m.cars[st.at];
+    if (c.flee && dist(c, c.flee) < 120) return 'Lenny got away';
+    if (dist(player, c) > 1500) return 'you lost Lenny';
+    if (car && c.hit > m.lastHit + .5) { m.rams++; c.v *= .25; beep(300, .1); toast(m.rams >= st.chase ? 'Lenny is stopped!' : `Rammed ${m.rams} of ${st.chase}`); }
+    m.lastHit = c.hit;
+    if (m.rams >= st.chase) { c.type = 'parked'; c.v = c.vx = c.vy = 0; c.flee = null; ok = true; }
+    S.job = { x: c.x, y: c.y, stage: 1, time: 0, pay: 0 };
+  } else {
+    const p = where(m, st.at);
+    if (p && player.layer === 0 && dist(player, p) < (st.need === 'foot' ? 30 : 44)) {
+      const need = st.need, want = need && need !== 'car' && need !== 'foot' ? m.cars[need] : null;
+      if (need === 'car' && !car) { m.warn = 'Get a car first'; }
+      else if (need === 'foot' && car) { m.warn = 'Get out and go on foot'; }
+      else if (want && car !== want) { m.warn = want.kind === 'boxtruck' ? 'Bring the box truck' : 'Bring the getaway car'; }
+      else if (st.hold && (m.held += dt) < st.hold) { m.warn = null; }
+      else ok = true;
+    } else { m.warn = null; if (st.hold) m.held = Math.max(0, m.held - dt * .5); }
+    if (p && m.cars[st.at]) S.job = { x: p.x, y: p.y, stage: 1, time: 0, pay: 0 }; // follow a car target
+  }
+  if (!ok) return null;
+  beep(880, .1); m.i++; m.warn = null;
+  if (m.i >= m.steps.length) return 'done';
+  enter(m); return null;
+}
+
+/** The banner line for a stepped chapter. */
+export function heistLine(m: any) {
+  const st: Step = m.steps[m.i]; if (!st) return m.title;
+  const hold = st.hold && m.held > 0 ? ` · ${Math.ceil(st.hold - m.held)}s` : '', clock = m.stepTime > 0 ? ` · ${Math.ceil(m.stepTime)}s` : '';
+  return `${m.title}: ${m.warn || st.text}${hold}${clock}`;
+}
+
+/** Takes away the cars a chapter brought, except the one the player is sitting in. */
+export function clearHeist(m: any) {
+  if (!m?.cars) return;
+  for (const c of Object.values<Car>(m.cars)) if (c !== S.player.inCar) { S.cars = S.cars.filter(o => o !== c); }
+    else { c.type = 'player'; c.flee = null; }
+}

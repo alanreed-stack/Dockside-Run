@@ -4,6 +4,7 @@
 // in the shader, so one kit gives whole streets of brick, cream and painted fronts, and blue windows
 // light up one by one after dark. Near the camera the models show; farther out the cheap box
 // buildings drawn in buildings.ts stand in (see prop-models.ts for the near/far switch).
+import { peachLot } from './peachline';
 import * as T from 'three';
 import { rnd } from '../config';
 import { scene } from '../core/scene';
@@ -28,7 +29,7 @@ const ROOFS = ['#5b5f66', '#6b4c3e', '#3f4650', '#7a6a5a', '#4d5a4a'];
 /** Which kit (if any) builds this lot. About half the Downtown and Midtown towers stay procedural. */
 export function kitFor(l: Lot): Kit | null {
   if (l.pitched) return getModels('bld-suburban').length ? 'suburban' : null;
-  if (l.h > 140) return getModels('bld-tower').length && rnd() < .5 ? 'tower' : null;
+  if (l.h > 140) { const kit = getModels('bld-tower').length && rnd() < .5; return kit && l !== peachLot() ? 'tower' : null; } // the Peachline Tower stays procedural
   if (l.style === 7 || l.style === 8) return getModels('bld-industrial').length ? 'industrial' : null;
   return getModels('bld-commercial').length ? 'commercial' : null;
 }

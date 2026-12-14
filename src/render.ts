@@ -83,6 +83,7 @@ export function draw() {
   const cx = player.x - fx * dist + sx, cz = player.y - fz * dist + sz, ch = Math.max(ph, terrainH(cx, cz));
   camera.position.set(cx, ch + high + (want - dist) * .6, cz);
   camera.lookAt(player.x + fx * (inCar ? 60 : 30) + sx, ph + (inCar ? 16 : 13), player.y + fz * 60 + sz);
+  const fc = (window as any).__docksideCam; if (fc) { camera.position.set(fc[0], fc[1], fc[2]); camera.lookAt(fc[3], fc[4], fc[5]); } // ?test screenshots only
   const fov = 62 + speed * .035; if (Math.abs(camera.fov - fov) > .1) { camera.fov = fov; camera.updateProjectionMatrix(); }
   sky.position.copy(camera.position);
   sun.target.position.set(player.x + fx * 220, ph, player.y + fz * 220); sun.position.copy(sun.target.position).addScaledVector(sunDir, 1100);
