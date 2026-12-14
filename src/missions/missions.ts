@@ -14,7 +14,7 @@ import { say } from '../ui/talk';
 import { earn } from './jobs';
 import { CHAPTERS, garageSpot, Line } from './story';
 import type { VKind } from '../vehicles/classes';
-import { startHeist, updateHeist, heistLine, clearHeist } from './heist';
+import { startHeist, updateHeist, heistLine, clearHeist, driveTime } from './heist';
 
 export type Kind = 'courier' | 'fare' | 'race' | 'repo' | 'story';
 export const KIND_COLOR: Record<Kind, string> = { courier: '#ffc247', fare: '#4fd1ff', race: '#ff5fa0', repo: '#b48cff', story: '#3ddc91' };
@@ -100,7 +100,9 @@ function start(o: { kind: string; x: number; y: number; story?: number }) {
       m = { kind: 'story', title: ch.title, pay: ch.pay, goals: [], i: 0, time: 0, clockFrom: 0, hits: 0, base: 0, story: o.story, outro: ch.outro };
       S.mission = m; S.offers = []; beep(660, .12); startHeist(m, ch.steps, spotNear); return;
     }
-    m = build(ch.kind as Exclude<typeof ch.kind, 'heist'>, o, stops, ch.time, ch.car); m.kind = 'story'; m.title = ch.title; m.story = o.story; m.pay = ch.pay; m.outro = ch.outro;
+    // timed chapters get a clock from the real driving distance of the timed leg
+    const leg = stops.length > 1 ? stops[stops.length - 2] : o, time = ch.time && ch.kind !== 'race' ? driveTime(leg, stops[stops.length - 1]) : ch.time;
+    m = build(ch.kind as Exclude<typeof ch.kind, 'heist'>, o, stops, time, ch.car); m.kind = 'story'; m.title = ch.title; m.story = o.story; m.pay = ch.pay; m.outro = ch.outro;
     if (ch.kind === 'fare') m.base = 0;
   } else {
     m = build(o.kind as Exclude<Kind, 'story'>, o);

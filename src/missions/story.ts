@@ -13,7 +13,7 @@ export interface Chapter {
   title: string; kind: 'courier' | 'fare' | 'race' | 'repo' | 'heist';
   pay: number;                  // taken off the debt
   stops: [number, number][];    // map points the goals snap to, in order
-  time: number;                 // seconds once the clock starts (0 = no clock)
+  time: number;                 // non-zero: on the clock, timed from the driving distance (races time themselves)
   intro: Line[]; outro: Line[];
   act: number;
   recruit?: string;             // joins the crew when the chapter is passed
@@ -141,7 +141,7 @@ export const CHAPTERS: Chapter[] = ([
       { text: 'Drive to the records office at the convention center', at: 'zone:convention', need: 'car' },
       { text: "Walk up to Rosa's desk", at: 'zone:convention', need: 'foot', hold: 6,
         say: [[ROSA, "Ray Booker! You still owe me a lunch. Fine. One set of plans, and I never saw you."]] },
-      { text: 'Bring the plans to Big Clutch before Rosa notices the copier is jammed', at: 'garage', need: 'car', time: 160 },
+      { text: 'Bring the plans to Big Clutch before Rosa notices the copier is jammed', at: 'garage', need: 'car', time: true },
     ],
   },
   {
@@ -172,7 +172,7 @@ export const CHAPTERS: Chapter[] = ([
       { text: 'Drive the box truck to the stadium', at: 'zone:stadium', need: 'truck' },
       { text: 'Hold the spot while Dash hands out free wings', at: 'zone:stadium', need: 'truck', hold: 8,
         say: [[DASH, "Free wings! Lemon pepper, honey hot, one tray each, no cutting!"]] },
-      { text: 'Slip back to Big Clutch before the crowd turns into traffic', at: 'garage', need: 'car', time: 200 },
+      { text: 'Slip back to Big Clutch before the crowd turns into traffic', at: 'garage', need: 'car', time: true },
     ],
   },
   {
@@ -204,17 +204,18 @@ export const CHAPTERS: Chapter[] = ([
     intro: [
       [LENNY, "Here's the thing. Crane will pay a fortune to get these back. Sorry, Jo. It's business."],
       [JO, "Lenny. Lenny, those are people's shops."],
-      [MARI, "He's taking my gold car! Jo, get him before he reaches the airport!"],
+      [LENNY, "Crane's waiting at the Buckhead mall with a checkbook. Ciao!"],
+      [MARI, "He's taking my gold car! Jo, stop him before he reaches Buckhead!"],
     ],
     outro: [
       [MARI, "Every deed, back where it belongs. The block keeps its shops, and I keep my garage."],
-      [DASH, "And Lenny's explaining a gold sports car full of paperwork to the airport police."],
+      [DASH, "And Lenny's explaining a gold sports car full of paperwork to the police."],
       [JO, "So what's next?"],
       [MARI, "Next? You've got a tow truck to pay off. I'm kidding. Mostly."],
     ],
     steps: [
-      { text: 'Ram Lenny\'s car to stop him before the airport', at: 'lenny', chase: 3, need: 'car',
-        spawn: { id: 'lenny', kind: 'sports', at: 'garage', color: '#d4a630', flee: 'zone:airport' } },
+      { text: 'Ram Lenny\'s car to stop him before he reaches Buckhead', at: 'lenny', chase: 3, need: 'car',
+        spawn: { id: 'lenny', kind: 'sports', at: 'garage', color: '#d4a630', flee: 'zone:mall' } },
       { text: 'Grab the bag of deeds from Lenny\'s car', at: 'lenny', need: 'foot',
         say: [[LENNY, "Okay, okay! Take them. Can I at least keep the car? No? Fair."]] },
       { text: 'Bring the deeds home to Big Clutch', at: 'garage', need: 'car' },

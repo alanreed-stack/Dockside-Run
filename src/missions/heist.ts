@@ -26,12 +26,20 @@ export interface Step {
   lose?: boolean;                 // done once the heat is gone
   chase?: number;                 // rams needed to stop the car at `at`
   heat?: number;                  // heat when the step starts
-  time?: number;                  // seconds allowed for this step
+  time?: boolean;                 // on the clock: the time allowed comes from the driving distance
   say?: Line[];
   spawn?: { id: string; kind: VKind; at: Spot; color: string; flee?: Spot };
 }
 
 const dist = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.hypot(a.x - b.x, a.y - b.y);
+
+/** A fair clock for driving from a to b: the road route at a brisk 130 u/s, plus 20 s to get going. */
+export function driveTime(a: { x: number; y: number }, b: { x: number; y: number }) {
+  const path = route(nearestNode(a.x, a.y), nearestNode(b.x, b.y));
+  let len = 0; for (let i = 1; i < path.length; i++) len += Math.hypot(nodes[path[i]].x - nodes[path[i - 1]].x, nodes[path[i]].y - nodes[path[i - 1]].y);
+  if (!len) len = dist(a, b) * 1.4;
+  return Math.round(len / 130 + 20);
+}
 let snap: (x: number, y: number) => { x: number; y: number };
 
 /** Where a spot is right now. */
@@ -63,7 +71,7 @@ function enter(m: any) {
   }
   if (st.heat) { S.heat = Math.max(S.heat, st.heat); S.seen = { x: S.player.x, y: S.player.y }; }
   if (st.say) say(...st.say);
-  m.held = 0; m.stepTime = st.time || 0; m.rams = 0;
+  m.held = 0; m.rams = 0; const to = st.time && where(m, st.at); m.stepTime = to ? driveTime(S.player, to) : 0;
   toast(st.text); aimAt(m);
 }
 
