@@ -22,11 +22,16 @@ test('aim, shove, get back up, and the police knockout screen', async ({ page })
     s.running = true; window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyG' })); window.dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyG' })); s.running = false;
     const down = q.down > 0, heat = s.heat;
     step(60 * 5); const up = !q.down;
+    // shot: goes down, leaves blood, and is cleared away later (mature rating)
+    s.heat = 0; q.down = 0; q.shot = false; q.x = p.x + Math.cos(p.a) * 50; q.y = p.y + Math.sin(p.a) * 50; s.cool = 0;
+    k.aim = 1; step(3); k.fire = 1; step(10); k.fire = 0; k.aim = 0;
+    const shot = !!q.shot && q.down > 0 && s.splats.length > 0, idx = s.peds.indexOf(q);
+    step(60 * 21); const cleared = s.peds[idx] !== q && s.heat > 0;
     // knocked out by the police
     s.health = 0; step(); const ko = s.ko > 0;
     step(60 * 3); const back = s.ko <= 0 && s.health === 100;
     s.running = true;
-    return { aiming, locked, down, heat, up, ko, back };
+    return { aiming, locked, down, heat, up, shot, cleared, ko, back };
   });
   await page.waitForTimeout(300);
   expect(r.aiming).toBe(true);
@@ -34,6 +39,8 @@ test('aim, shove, get back up, and the police knockout screen', async ({ page })
   expect(r.down).toBe(true);
   expect(r.heat).toBeGreaterThan(0);
   expect(r.up).toBe(true);
+  expect(r.shot).toBe(true);
+  expect(r.cleared).toBe(true);
   expect(r.ko).toBe(true);
   expect(r.back).toBe(true);
   expect(errors).toEqual([]);

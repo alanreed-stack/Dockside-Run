@@ -16,6 +16,7 @@ import { initCarMeshes } from './vehicles/car-mesh';
 import { initTyres } from './vehicles/tyres';
 import { initPeople } from './characters/person-mesh';
 import { initCombatView } from './combat/combat-view';
+import { initBlood } from './combat/blood';
 import { initDamageView } from './vehicles/damage-view';
 import { initHeliView } from './police/heli-view';
 import { peachDoor, peachLot } from './world/peachline';
@@ -63,7 +64,7 @@ async function start() {
   initSettingsMenu();
   initTyres();
   addSoundButton();
-  initCombatView(me); initDamageView(); initHeliView();
+  initCombatView(me); initBlood(); initDamageView(); initHeliView();
 
   let last = 0;
   const loop = (now: number) => {

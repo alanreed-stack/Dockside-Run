@@ -2,12 +2,13 @@
 
 This is an original open-world driving game set in a stylized Atlanta, built with three.js for the browser. See PLAN.md for the roadmap. Work one phase at a time and commit after each.
 
-## Content rating: PG-13
-- No blood, gore, dismemberment or lingering bodies. People get knocked out, fall, then fade out or get up.
-- No sexual content or nudity. No strip clubs.
-- No depicted drug use or drug dealing as gameplay.
-- Mild language only (damn, hell, crap). No slurs or strong profanity.
+## Content rating: Mature (17+)
+Alan lifted the PG-13 cap on 2026-12-14. Treat it as a mature-rated crime game, but aim for what improves the game, not shock.
+- Allowed: gunfights where people go down and stay down, blood splats on the ground that fade, strong language in dialogue, darker story beats (betrayal, threats, guns drawn).
+- Still not allowed: gore or dismemberment, torture or executions, slurs or hate speech, sexual content or nudity, drug dealing as gameplay.
+- Bodies and blood are cleared away after a while so the street never fills up.
 - Hurting civilians always costs the player (heat, money or reputation). Never reward it.
+- The start screen shows a Mature 17+ notice, because the test link is public.
 
 ## Originality
 - Inspired by the open-world crime genre, but never copy Grand Theft Auto or any Rockstar game.

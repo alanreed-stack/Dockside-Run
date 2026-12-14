@@ -1,4 +1,5 @@
 // Pedestrians walking the sidewalks of the road graph, and the player walking on foot.
+import { addSplat } from '../combat/blood';
 import { R } from '../config';
 import { S, Ped, Car, keys } from '../state';
 import { nodes, edges, edgePoint, project, GEdge, SIDEWALK } from '../world/roadgraph';
@@ -72,12 +73,12 @@ export function updatePeds(dt: number, inCar: Car | null) {
   const { peds, player } = S;
   for (let i = 0; i < peds.length; i++) {
     const p = peds[i];
-    if (p.down) { p.down -= dt; if (p.down <= 0) { p.down = 0; p.scare = 4; p.mode = 'free'; } continue; } // gets back up and runs off
+    if (p.down) { p.down -= dt; if (p.down <= 0) { if (p.shot) { peds[i] = ped(500, 1200); continue; } p.down = 0; p.scare = 4; p.mode = 'free'; } continue; } // shoved: gets back up; shot: cleared away
     if (Math.hypot(p.x - player.x, p.y - player.y) > 1500) { peds[i] = ped(500, 1200); continue; }
     p.scare = Math.max(0, p.scare - dt);
     if (inCar && (inCar.layer || 0) === 0 && Math.abs(inCar.v) > 60) {
       const d = Math.hypot(p.x - inCar.x, p.y - inCar.y);
-      if (d < 20) { addHeat(1); beep(520, .08); peds[i] = ped(300, 1200); continue; }
+      if (d < 20) { addHeat(1.5); beep(520, .08); p.down = 20; p.shot = true; p.a = Math.atan2(p.y - inCar.y, p.x - inCar.x); p.x += Math.cos(p.a) * 14; p.y += Math.sin(p.a) * 14; addSplat(p.x, p.y, 1.2); continue; }
       if (d < 70) { p.scare = 1; p.mode = 'free'; p.a = Math.atan2(p.y - inCar.y, p.x - inCar.x); }
     }
     if (p.scare && p.mode !== 'free') p.mode = 'free';

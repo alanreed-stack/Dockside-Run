@@ -5,6 +5,7 @@ import { S } from './state';
 import { mkCar, trafficCar, drive, updateTraffic } from './vehicles/traffic';
 import { ped, walkPlayer, updatePeds } from './characters/peds';
 import { armUp, updateCombat } from './combat/weapons';
+import { updateBlood } from './combat/blood';
 import { updatePolice } from './police/police';
 import { refreshOffers, updateMissions, failMission } from './missions/missions';
 import { keys } from './state';
@@ -50,7 +51,7 @@ export function update(dt: number) {
     player.x = inCar.x; player.y = inCar.y; player.layer = inCar.layer || 0;
   } else walkPlayer(dt);
   updateTraffic(dt, inCar);
-  updatePeds(dt, inCar);
+  updatePeds(dt, inCar); updateBlood(dt);
   if (updatePolice(dt, inCar)) { restart(); return; }
   updateMissions(dt);
 }
