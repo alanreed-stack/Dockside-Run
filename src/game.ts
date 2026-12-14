@@ -35,7 +35,8 @@ export function reset() {
 function restart() { failMission('you got stopped'); reset(); }
 
 export function update(dt: number) {
-  S.clock += dt; if (updateCombat(dt)) { restart(); return; }
+  if (S.ko > 0) { if ((S.ko -= dt) <= 0) restart(); return; } // the knocked-out screen plays out first
+  S.clock += dt; if (updateCombat(dt)) { S.ko = 2.6; return; }
   const { player } = S, inCar = player.inCar;
   if (inCar) {
     drive(inCar, dt, (keys.up ? 1 : 0) - (keys.down ? 1 : 0), (keys.right ? 1 : 0) - (keys.left ? 1 : 0), keys.brake, 330);

@@ -22,6 +22,7 @@ export interface Player { x: number; y: number; a: number; inCar: Car | null; la
 export interface Offer { kind: string; x: number; y: number; story?: number }
 export interface Job { x: number; y: number; stage: number; time: number; pay: number }
 export interface Shot { x: number; y: number; tx: number; ty: number; h: number; t: number }
+export interface Spark { x: number; y: number; h: number; t: number }
 export interface Crate { x: number; y: number; kind: 'health' | 'ammo'; wait: number }
 
 export const S = {
@@ -52,7 +53,13 @@ export const S = {
   shots: [] as Shot[],
   crates: [] as Crate[],
   target: null as Body | null,
+  aiming: false,                 // holding aim: tighter auto-aim, over-the-shoulder camera, slower walk
+  shotAt: -9, shoveAt: -9,       // game clock of the last shot and shove (drives the clips)
+  sparks: [] as Spark[],         // impact sparks where a shot or shove landed
+  hitT: 0, hurtT: 0,             // hit-marker flash, and the red edge when Jo is hit
+  ko: 0,                         // seconds left on the knocked-out screen before the round restarts
+  bill: 0,                       // the hospital bill shown on that screen
 };
 
-/** Held controls: up, down, left, right, brake, use, fire, swap. */
+/** Held controls: up, down, left, right, brake, use, fire, swap, aim. */
 export const keys: Record<string, number> = {};

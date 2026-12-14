@@ -25,11 +25,11 @@ export function swap() { S.wi = (S.wi + 1) % guns.length; toast(guns[S.wi].name)
 const aimables = (): Body[] => (S.peds.filter(p => !p.down && S.player.layer === 0) as Body[]).concat(S.cars.filter(c => c !== S.player.inCar && c.type !== 'wreck' && (c.layer || 0) === S.player.layer));
 
 function findTarget(a: number, range: number) {
-  const { player, cops } = S;
+  const { player, cops } = S, cone = S.aiming ? .18 : .3; if (S.aiming) range *= 1.25;
   let best: Body | null = null, score = 1e9;
   for (const o of aimables()) {
-    const d = Math.hypot(o.x - player.x, o.y - player.y); if (d > range) continue;
-    const off = Math.abs(angDiff(Math.atan2(o.y - player.y, o.x - player.x), a)); if (off > .3) continue;
+    const d = Math.hypot(o.x - player.x, o.y - player.y); if (d > range || d < 6) continue;
+    const off = Math.abs(angDiff(Math.atan2(o.y - player.y, o.x - player.x), a)); if (off > cone) continue;
     const s = d * (1 + off * 5) * (cops.includes(o as Car) ? .5 : 1); if (s < score && sight(player.x, player.y, o.x, o.y)) { best = o; score = s; }
   }
   return best;
@@ -48,19 +48,24 @@ function shoot() {
   const w = guns[wi]; if (!w.rate || S.cool > 0) return;
   if (player.inCar && wi === 3) return;
   if (ammo[wi] <= 0) { S.cool = .4; beep(120, .05); toast('Out of ammo'); return; }
-  S.cool = w.rate; ammo[wi]--;
+  S.cool = w.rate; ammo[wi]--; S.shotAt = S.clock;
   const a = player.inCar ? player.inCar.a : player.a, target = S.target, aim = target ? Math.atan2(target.y - player.y, target.x - player.x) : a;
+  // on foot the shot leaves the muzzle, out to Jo's right; from a car, the window
+  const ox = player.inCar ? 0 : Math.cos(a) * 9 - Math.sin(a) * 5.2, oy = player.inCar ? 0 : Math.sin(a) * 9 + Math.cos(a) * 5.2, spread = w.spread * (S.aiming ? .5 : 1);
   bang(wi === 3 ? .45 : wi === 2 ? .18 : .28, wi === 3 ? 700 : 1500, wi === 3 ? .22 : .11);
   for (let i = 0; i < w.pellets; i++) {
-    const d = aim + R(-w.spread, w.spread), dx = Math.cos(d), dy = Math.sin(d);
+    const d = aim + R(-spread, spread), dx = Math.cos(d), dy = Math.sin(d);
     let hit: Body | null = null, len = w.range;
     for (const o of aimables()) {
       const rx = o.x - player.x, ry = o.y - player.y, f = rx * dx + ry * dy;
       if (f > 0 && f < len && Math.abs(rx * dy - ry * dx) < (o.color && o.type ? 16 : 8)) { len = f; hit = o; }
     }
     for (let f = 12; f < len; f += 10) if (solid(player.x + dx * f, player.y + dy * f, 1, player.layer)) { len = f; hit = null; break; }
-    S.shots.push({ x: player.x + dx * 14, y: player.y + dy * 14, tx: player.x + dx * len, ty: player.y + dy * len, h: heightAt(player.x, player.y, player.layer) + (player.inCar ? 15 : 12), t: .07 });
+    const h = heightAt(player.x, player.y, player.layer) + (player.inCar ? 15 : 10.5);
+    S.shots.push({ x: player.x + ox + dx * 8, y: player.y + oy + dy * 8, tx: player.x + dx * len, ty: player.y + dy * len, h, t: .07 });
+    if (len < w.range) spark(player.x + dx * len, player.y + dy * len, h);
     if (!hit) continue;
+    S.hitT = .18;
     if (S.peds.includes(hit as Ped)) { if (!(hit as Ped).down) { (hit as Ped).down = 6; hit.a = d + Math.PI; addHeat(1); } }
     else { hurtCar(hit as Car, w.dmg); if (S.cops.includes(hit as Car)) addHeat(.12); }
   }
@@ -71,10 +76,32 @@ function shoot() {
   }
 }
 
+function spark(x: number, y: number, h: number) { S.sparks.push({ x, y, h, t: .16 }); if (S.sparks.length > 12) S.sparks.shift(); }
+
+/** A two-handed shove at whoever is right in front of Jo: they go down and get back up. Civilians cost heat. */
+export function shove() {
+  const { player } = S;
+  if (player.inCar || S.ko > 0 || S.clock - S.shoveAt < .6) return;
+  S.shoveAt = S.clock; beep(180, .06);
+  let best: Ped | null = null, bd = 26;
+  for (const p of S.peds) {
+    if (p.down) continue; const d = Math.hypot(p.x - player.x, p.y - player.y);
+    if (d < bd && Math.abs(angDiff(Math.atan2(p.y - player.y, p.x - player.x), player.a)) < .9) { best = p; bd = d; }
+  }
+  if (!best) return;
+  best.down = 4; best.a = Math.atan2(best.y - player.y, best.x - player.x) + Math.PI; best.scare = 0; addHeat(.6); bang(.12, 300, .08);
+  spark((best.x + player.x) / 2, (best.y + player.y) / 2, heightAt(player.x, player.y, 0) + 11); S.hitT = .18;
+}
+
 /** Returns true if the player was knocked out; the caller restarts the round. */
 export function updateCombat(dt: number) {
   const { player } = S;
-  S.cool -= dt; S.target = guns[S.wi].rate ? findTarget(player.inCar ? player.inCar.a : player.a, guns[S.wi].range) : null;
+  S.cool -= dt; S.hitT -= dt; S.hurtT -= dt;
+  S.aiming = !!keys.aim && !player.inCar && S.wi > 0;
+  for (const s of S.sparks) s.t -= dt; S.sparks = S.sparks.filter(s => s.t > 0);
+  S.target = guns[S.wi].rate ? findTarget(player.inCar ? player.inCar.a : player.a, guns[S.wi].range) : null;
+  // aiming swings Jo round onto the locked target
+  if (S.aiming && S.target) player.a += angDiff(Math.atan2(S.target.y - player.y, S.target.x - player.x), player.a) * Math.min(1, dt * 10);
   if (keys.fire) shoot();
   for (const s of S.shots) s.t -= dt; S.shots = S.shots.filter(s => s.t > 0);
   for (const c of S.crates) {
@@ -91,10 +118,11 @@ export function updateCombat(dt: number) {
     if (c.cool <= 0 && d < 240 && c !== player.inCar && (c.layer || 0) === player.layer && sight(c.x, c.y, player.x, player.y)) {
       c.cool = R(.8, 1.5); bang(.14, 1200, .1);
       const ok = Math.random() < .55; S.shots.push({ x: c.x, y: c.y, tx: player.x + (ok ? 0 : R(-30, 30)), ty: player.y + (ok ? 0 : R(-30, 30)), h: heightAt(c.x, c.y, c.layer || 0) + 14, t: .07 });
-      if (ok) S.health -= player.inCar ? 4 : 9;
+      if (ok) { S.health -= player.inCar ? 4 : 9; S.hurtT = .35; }
     }
   }
   if (!S.heat && S.health < 60) S.health = Math.min(60, S.health + dt * 3);
-  if (S.health <= 0) { const fee = Math.min(S.cash, 300); earn(-fee); toast(`Knocked out! Hospital bill $${fee}`); return true; }
+  // police beanbag rounds: Jo is knocked out and wakes up at the hospital with a bill
+  if (S.health <= 0) { const fee = Math.min(S.cash, 300); earn(-fee); S.bill = fee; return true; }
   return false;
 }

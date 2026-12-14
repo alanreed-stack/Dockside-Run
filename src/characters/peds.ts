@@ -27,7 +27,7 @@ export function walkPlayer(dt: number) {
   player.a += ((keys.right ? 1 : 0) - (keys.left ? 1 : 0)) * 2.8 * dt;
   const m = (keys.up ? 1 : 0) - (keys.down ? .6 : 0);
   if (m) {
-    const nx = player.x + Math.cos(player.a) * m * 105 * dt, ny = player.y + Math.sin(player.a) * m * 105 * dt;
+    const v = S.aiming ? 50 : 105, nx = player.x + Math.cos(player.a) * m * v * dt, ny = player.y + Math.sin(player.a) * m * v * dt;
     let l = tryMove(player.layer, player.x, player.y, nx, player.y, 7); if (l >= 0) { player.x = nx; player.layer = l; }
     l = tryMove(player.layer, player.x, player.y, player.x, ny, 7); if (l >= 0) { player.y = ny; player.layer = l; }
   }
@@ -72,7 +72,7 @@ export function updatePeds(dt: number, inCar: Car | null) {
   const { peds, player } = S;
   for (let i = 0; i < peds.length; i++) {
     const p = peds[i];
-    if (p.down) { p.down -= dt; if (p.down <= 0) peds[i] = ped(300, 1200); continue; }
+    if (p.down) { p.down -= dt; if (p.down <= 0) { p.down = 0; p.scare = 4; p.mode = 'free'; } continue; } // gets back up and runs off
     if (Math.hypot(p.x - player.x, p.y - player.y) > 1500) { peds[i] = ped(500, 1200); continue; }
     p.scare = Math.max(0, p.scare - dt);
     if (inCar && (inCar.layer || 0) === 0 && Math.abs(inCar.v) > 60) {

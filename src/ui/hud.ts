@@ -16,6 +16,9 @@ export function hud() {
   $('cash').textContent = '$' + S.cash; $('best').textContent = 'Best $' + S.best;
   const n = Math.ceil(S.heat); $('heat').textContent = '★'.repeat(n) + '☆'.repeat(5 - n);
   $('job').textContent = objective();
+  $('hurt').style.opacity = S.hurtT > 0 ? String(Math.min(1, S.hurtT * 3)) : '0';
+  const ko = $('ko'); ko.style.display = S.ko > 0 ? 'flex' : 'none';
+  if (S.ko > 0) ko.querySelector('span').textContent = `Beanbag rounds. You wake up at Halden Street General with a $${S.bill} bill.`;
   $('debt').textContent = S.debt > 0 ? `Owe Big Clutch: $${S.debt}` : 'Debt paid';
 }
 

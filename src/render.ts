@@ -26,7 +26,7 @@ import { updateReflections } from './core/reflections';
 
 let me: T.Group;
 const meshes = new Map<Car | Ped, T.Object3D>();
-let camA = -Math.PI / 2, camT = performance.now();
+let camA = -Math.PI / 2, camT = performance.now(), aimK = 0;
 
 /** Creates the player's person mesh and returns it. */
 export function initPlayerMesh() { me = personMesh(true); scene.add(me); return me; }
@@ -62,16 +62,19 @@ export function draw() {
   for (const [o, m] of meshes) if (!m.userData.live) { scene.remove(m); meshes.delete(o); }
   const inCar = player.inCar, a = inCar ? inCar.a : player.a;
   const ph = heightAt(player.x, player.y, player.layer);
-  me.visible = !inCar; me.position.set(player.x, ph, player.y); me.rotation.y = -player.a; walk(me, player.x, player.y); pose();
+  me.visible = !inCar; me.position.set(player.x, ph, player.y); me.rotation.y = -player.a; pose(); walk(me, player.x, player.y, S.ko > 0);
 
   // chase camera, pulled in when a building is in the way
   camA += angDiff(a, camA) * (1 - Math.pow(.02, dt));
   const fx = Math.cos(camA), fz = Math.sin(camA), speed = inCar ? Math.abs(inCar.v) : 0;
-  let dist = inCar ? 108 + speed * .1 : 40; const high = inCar ? 46 : 25, want = dist;
+  // aiming on foot eases into an over-the-shoulder view: closer, lower, over her right shoulder
+  aimK += ((S.aiming ? 1 : 0) - aimK) * (1 - Math.pow(.001, dt));
+  let dist = inCar ? 108 + speed * .1 : 40 - aimK * 12; const high = inCar ? 46 : 25 - aimK * 7, want = dist;
   while (dist > 8 && player.layer === 0 && solid(player.x - fx * dist, player.y - fz * dist, 4)) dist -= 6;
-  const cx = player.x - fx * dist, cz = player.y - fz * dist, ch = Math.max(ph, terrainH(cx, cz));
+  const sx = inCar ? 0 : -fz * aimK * 15, sz = inCar ? 0 : fx * aimK * 15; // over the right shoulder
+  const cx = player.x - fx * dist + sx, cz = player.y - fz * dist + sz, ch = Math.max(ph, terrainH(cx, cz));
   camera.position.set(cx, ch + high + (want - dist) * .6, cz);
-  camera.lookAt(player.x + fx * (inCar ? 60 : 30), ph + (inCar ? 16 : 13), player.y + fz * 60);
+  camera.lookAt(player.x + fx * (inCar ? 60 : 30) + sx, ph + (inCar ? 16 : 13), player.y + fz * 60 + sz);
   const fov = 62 + speed * .035; if (Math.abs(camera.fov - fov) > .1) { camera.fov = fov; camera.updateProjectionMatrix(); }
   sky.position.copy(camera.position);
   sun.target.position.set(player.x + fx * 220, ph, player.y + fz * 220); sun.position.copy(sun.target.position).addScaledVector(sunDir, 1100);
