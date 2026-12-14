@@ -41,7 +41,7 @@ function sync<O extends Car | Ped>(o: O, make: (o: O) => T.Object3D) {
   // cull by distance from the camera, and use the baked copy past the detail range
   const d = Math.hypot(o.x - camera.position.x, o.y - camera.position.z), car = !!o.type, far = settings.gfx.draw;
   m.visible = d < (car ? Math.min(1500, far * .6) : Math.min(600, far * .25));
-  if (m.visible) lodSwap(m, car ? m.userData.detail : m.userData.body, d, car ? 260 : 140, car);
+  if (m.visible && !m.userData.rigged) lodSwap(m, car ? m.userData.detail : m.userData.body, d, car ? 260 : 140, car);
   return m;
 }
 
@@ -58,7 +58,7 @@ export function draw() {
       const f = (now / 160) & 1; l[0].material.color.set(f ? '#ff3b30' : '#2f6bff'); l[1].material.color.set(f ? '#2f6bff' : '#ff3b30');
     }
   }
-  for (const p of peds) { const m = sync(p, () => personMesh()); if (p.down) { m.rotation.z = Math.PI / 2; m.position.y += 1.6; } else { m.rotation.z = 0; walk(m, p.x, p.y); } }
+  for (const p of peds) { const m = sync(p, () => personMesh()); if (m.userData.rigged) { if (m.visible) walk(m, p.x, p.y, !!p.down); } else if (p.down) { m.rotation.z = Math.PI / 2; m.position.y += 1.6; } else { m.rotation.z = 0; walk(m, p.x, p.y); } }
   for (const [o, m] of meshes) if (!m.userData.live) { scene.remove(m); meshes.delete(o); }
   const inCar = player.inCar, a = inCar ? inCar.a : player.a;
   const ph = heightAt(player.x, player.y, player.layer);

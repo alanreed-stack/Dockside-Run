@@ -3,6 +3,7 @@ import * as T from 'three';
 import { R, pick } from '../config';
 import { canvasTex, speckle, std, mat, part, box } from '../core/materials';
 import { lowGeo } from '../core/lod';
+import { riggedReady, riggedPerson, animateRigged } from './rigged';
 
 const skins = ['#f0c9a8', '#d9a57e', '#b97f55', '#8a5836', '#5c3a26'];
 
@@ -84,6 +85,7 @@ const unitS = (p: T.Object3D, g: T.BufferGeometry, m: T.Material, sx: number, sy
 };
 
 export function personMesh(player?: boolean) {
+  if (riggedReady()) return riggedPerson(player);
   const m = new T.Group(), body = new T.Group(); m.add(body);
   const si = player ? 1 : (Math.random() * 5) | 0, skin = mat(skins[si], .65);
   const woman = !player && Math.random() < .5, sleeves = player || Math.random() < .55, skirt = woman && Math.random() < .3, shorts = !skirt && !player && Math.random() < .18;
@@ -124,7 +126,8 @@ export function personMesh(player?: boolean) {
 }
 
 /** Walk cycle driven by how far the person moved since last frame. */
-export function walk(m: T.Object3D, x: number, z: number) {
+export function walk(m: T.Object3D, x: number, z: number, down = false) {
+  if (m.userData.rigged) return animateRigged(m, x, z, down);
   const u = m.userData, d = Math.min(6, Math.hypot(x - u.lx, z - u.lz)); u.lx = x; u.lz = z; u.phase += d * .42;
   u.swing += ((d > .04 ? Math.min(1, .5 + d * .5) : 0) - u.swing) * .2; const k = u.swing;
   for (let i = 0; i < 2; i++) {

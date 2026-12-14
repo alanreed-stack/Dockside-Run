@@ -37,6 +37,7 @@ async function loadModel(e: ModelEntry): Promise<Model | null> {
     const wrap = new T.Group(); wrap.add(s); s.scale.multiplyScalar(k);
     s.position.set(-(box.min.x + box.max.x) / 2 * k, -box.min.y * k, -(box.min.z + box.max.z) / 2 * k);
     s.traverse(o => { if ((o as T.Mesh).isMesh) o.castShadow = o.receiveShadow = true; });
+    wrap.userData.clips = g.animations; // rigged people play these (characters/rigged.ts)
     return { scene: wrap, entry: e };
   } catch (err) { console.warn('model not loaded:', e.file, err); return null; }
 }
