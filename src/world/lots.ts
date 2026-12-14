@@ -5,7 +5,7 @@ import { terrainH, WORLD_W, WORLD_H } from './terrain';
 import { DIST, districtAt, districtCore, zones, zone, DistrictId } from './districts';
 import { Box, makeBox, inBox } from './collision';
 
-export interface Lot { box: Box; cx: number; cy: number; w: number; d: number; h: number; rot: number; base: number; style: number; dist: DistrictId; shops: boolean; pitched: boolean }
+export interface Lot { box: Box; cx: number; cy: number; w: number; d: number; h: number; rot: number; base: number; style: number; dist: DistrictId; shops: boolean; pitched: boolean; side: number }  // side: which side of its street (the street is at local -side*d)
 export interface Decal { cx: number; cy: number; w: number; d: number; rot: number; kind: 'clay' | 'plaza' }
 export const lots: Lot[] = [], decals: Decal[] = [], trees: number[][] = [];
 
@@ -79,7 +79,7 @@ export function planLots() {
         else {
           const core = Math.max(0, 1 - districtCore(c.x, c.y) / 1100), k = dist === 'downtown' || dist === 'midtown' ? Math.pow(rnd(), 1.6) * .45 + core * .55 : rnd();
           const base = Math.min(...corners(box).map(([x, y]) => terrainH(x, y))) - 1;
-          lots.push({ box, cx: c.x, cy: c.y, w, d, h: cfg.h[0] + (cfg.h[1] - cfg.h[0]) * k, rot, base, style: cfg.styles[(rnd() * cfg.styles.length) | 0], dist, shops: rnd() < cfg.shops, pitched: cfg.roof === 'pitched' });
+          lots.push({ box, cx: c.x, cy: c.y, w, d, h: cfg.h[0] + (cfg.h[1] - cfg.h[0]) * k, rot, base, style: cfg.styles[(rnd() * cfg.styles.length) | 0], dist, shops: rnd() < cfg.shops, pitched: cfg.roof === 'pitched', side });
         }
         s += w + cfg.gap;
       }

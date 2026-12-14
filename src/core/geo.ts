@@ -53,5 +53,5 @@ export class ChunkedGeo {
     const k = `${Math.floor(x / this.size)},${Math.floor(y / this.size)}`;
     let g = this.chunks.get(k); if (!g) { g = new Geo(); this.chunks.set(k, g); } return g;
   }
-  add(m: T.Material, shadow = true) { for (const g of this.chunks.values()) g.add(m, shadow); }
+  add(m: T.Material, shadow = true) { const out: T.Mesh[] = []; for (const g of this.chunks.values()) { const o = g.add(m, shadow); if (o) out.push(o); } return out; }
 }

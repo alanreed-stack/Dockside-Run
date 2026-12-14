@@ -21,6 +21,9 @@ Every downloaded asset goes here: file name, source URL, license.
 | models/props/metal_trash_can.glb | Poly Haven, "Metal Trash Can", https://polyhaven.com/a/metal_trash_can | CC0 |
 | models/props/utility_box_01.glb | Poly Haven, "Utility Box 01", https://polyhaven.com/a/utility_box_01 | CC0 |
 | models/cars/sedan.glb, sedan-sports.glb, hatchback-sports.glb, suv.glb, suv-luxury.glb, taxi.glb, van.glb, delivery.glb, police.glb, Textures/colormap.png | Kenney, "Car Kit", https://kenney.nl/assets/car-kit | CC0 |
+| models/buildings/commercial/building-a.glb ... building-n.glb, Textures/colormap.png | Kenney, "City Kit (Commercial)" 2.1, https://kenney.nl/assets/city-kit-commercial | CC0 |
+| models/buildings/industrial/building-a.glb ... building-t.glb, Textures/colormap.png | Kenney, "City Kit (Industrial)", https://kenney.nl/assets/city-kit-industrial | CC0 |
+| models/buildings/suburban/building-type-a.glb ... building-type-u.glb, Textures/colormap.png | Kenney, "City Kit (Suburban)", https://kenney.nl/assets/city-kit-suburban | CC0 |
 | textures/grass/leafy_grass_detail_1k.jpg | Poly Haven, "Leafy Grass", https://polyhaven.com/a/leafy_grass | CC0 |
 
 ## How the files were prepared
@@ -31,6 +34,16 @@ Every downloaded asset goes here: file name, source URL, license.
 - Kenney Car Kit models are the GLB files from the pack, unchanged (they share one palette texture, Textures/colormap.png). The game finds each car's paint patch in the palette and recolours it in a shader.
 - leafy_grass_detail_1k.jpg is the Poly Haven 1k diffuse map, mostly desaturated and normalised so the district ground colours tint it.
 
+- Kenney City Kit buildings are the GLB files from each pack, unchanged, each kit with its own Textures/colormap.png. The game recolours their white walls and green roofs per building in a shader (src/world/kit-buildings.ts).
+
+## Made for the game (no outside source)
+- Shop signs: every brand name (Peach Pit Bodega, Kudzu Koffee, Fizz-O Mart and the rest in src/world/signs.ts) is invented for the game and drawn in code. None is a real business.
+- Rain streak, sky, window and wet-road effects are drawn in code.
+
 ## Notes on sources
-Kenney downloads work from this build environment again (2026-12-13). The Kenney City Kit packs (Commercial, Industrial, Roads, Suburban, all CC0) were downloaded for evaluation but are not used yet.
+Kenney downloads work from this build environment again (2026-12-13). The Kenney City Kit packs (Commercial, Industrial, Suburban) are used for the low and mid-rise buildings; the Roads pack (also CC0) is kept in the project files but not bundled.
 poly.pizza still refuses automated downloads, and Quaternius hosts its files on Google Drive, which is not reachable here.
+
+## Code libraries bundled in the page
+- three.js 0.187.0, MIT license: licenses/three.js-LICENSE.txt (includes the meshopt decoder and loaders from its examples folder).
+- Google Draco decoder, Apache-2.0: licenses/draco-LICENSE.txt.

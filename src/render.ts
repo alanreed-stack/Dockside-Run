@@ -22,6 +22,7 @@ import { settings } from './core/settings';
 import { updateDaylight } from './core/daylight';
 import { updateWeather } from './core/weather';
 import { updatePropLod } from './world/prop-models';
+import { updateReflections } from './core/reflections';
 
 let me: T.Group;
 const meshes = new Map<Car | Ped, T.Object3D>();
@@ -75,7 +76,7 @@ export function draw() {
   sky.position.copy(camera.position);
   sun.target.position.set(player.x + fx * 220, ph, player.y + fz * 220); sun.position.copy(sun.target.position).addScaledVector(sunDir, 1100);
   updateDaylight(dt, inCar ? { x: inCar.x, y: inCar.y, z: ph, a: inCar.a } : null); updateWeather(dt);
-  updatePropLod(camera.position.x, camera.position.z); drawMarker(now);
+  updatePropLod(camera.position.x, camera.position.z); updateReflections(); drawMarker(now);
   paintLights(); drawCombat(now); sound(tyres(dt)); render(speed);
   drawMinimap(a);
 }

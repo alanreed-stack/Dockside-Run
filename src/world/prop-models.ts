@@ -42,6 +42,11 @@ export function farVersion(meshes: T.InstancedMesh[]) {
   for (const m of meshes) { const s = m.geometry.boundingSphere!.center; chunkAt(s.x, s.z).far.push(m); }
 }
 
+/** Registers any object as the near (detailed) or far version of the chunk holding (x, z). */
+export function chunkVersion(o: T.Object3D, x: number, z: number, near: boolean) {
+  const c = chunkAt(x, z); if (near) { o.visible = false; c.near.push(o); } else c.far.push(o);
+}
+
 /** Every frame: models near the camera, code shapes beyond. */
 export function updatePropLod(cx: number, cz: number) {
   const r = Math.min(600, settings.gfx.draw * .2) + CHUNK * .7;

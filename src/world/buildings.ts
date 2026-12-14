@@ -9,6 +9,9 @@ import { ChunkedGeo, Geo, P3, UP } from '../core/geo';
 import { lots, Lot } from './lots';
 import { applyFacade } from '../core/assets';
 import { facadeMaterial, PROC_STYLES } from './facade-shader';
+import { kitFor, placeKit, finishKits } from './kit-buildings';
+import { addSign, finishSigns, BRANDS } from './signs';
+import { chunkVersion } from './prop-models';
 
 function facade(wall: string, glass: string[], cols: number, rows: number, frame: number, mural = false) {
   const lit: number[][] = [];
@@ -59,13 +62,30 @@ function walls(g: Geo, l: Lot, top: number) {
   }
 }
 
+function gable(shingles: ChunkedGeo, l: Lot, top: number) {
+  const ridge = top + Math.min(l.w, l.d) * .35, g = shingles.at(l.cx, l.cy);
+  const a = corner(l, -1, -1, top), b = corner(l, 1, -1, top), c = corner(l, 1, 1, top), d = corner(l, -1, 1, top);
+  const r0 = corner(l, -1, 0, ridge), r1 = corner(l, 1, 0, ridge);
+  const o = (p: P3): P3 => [p[0] - l.cx, 0, p[2] - l.cy];
+  g.quadF(o(corner(l, 0, -1, 0)), a, b, r1, r0); g.quadF(o(corner(l, 0, 1, 0)), c, d, r0, r1); g.triF(o(r1), b, c, r1); g.triF(o(r0), d, a, r0);
+}
+
 export function buildBuildings() {
   const styles = makeStyles();
   styles.forEach((m, i) => { if (PROC_STYLES[i]) styles[i] = facadeMaterial(PROC_STYLES[i]); else applyFacade(m, 'facade' + i); }); // towers are procedural; photo facades replace the drawn ones where listed
   const facades = styles.map(() => new ChunkedGeo()), roofs = new ChunkedGeo(), shingles = new ChunkedGeo(), shops = new ChunkedGeo();
+  // lots built from the Kenney kits: the box version is only drawn far from the camera
+  const farFacades = styles.map(() => new ChunkedGeo()), farRoofs = new ChunkedGeo(), farShingles = new ChunkedGeo();
   const units: Inst[] = [], parapets: Inst[] = [], awnings: Inst[][] = [[], [], []], tanks: Inst[] = [], legs: Inst[] = [], masts: Inst[] = [], beacons: Inst[] = [], ledges: Inst[] = [];
   for (const l of lots) {
-    const top = l.base + l.h, ry = -l.rot;
+    const top = l.base + l.h, ry = -l.rot, kit = kitFor(l);
+    if (kit) {
+      const f = placeKit(l, kit), kh = l.base + f.height;
+      walls(farFacades[l.style].at(l.cx, l.cy), l, kh);
+      if (l.pitched) gable(farShingles, l, kh); else farRoofs.at(l.cx, l.cy).quadF(UP, corner(l, -1, 1, kh), corner(l, 1, 1, kh), corner(l, 1, -1, kh), corner(l, -1, -1, kh));
+      if (kit === 'commercial' && l.shops) addSign(f.x, f.base + f.floor, f.z, f.nx, f.nz, f.w * .62, f.base);
+      continue;
+    }
     // tall towers step back once or twice on the way up, with a ledge at each step
     const tiers: [Lot, number][] = [];
     if (!l.pitched && l.h > 140) {
@@ -76,13 +96,8 @@ export function buildBuildings() {
     } else tiers.push([l, top]);
     for (const [t, y] of tiers) walls(facades[l.style].at(l.cx, l.cy), t, y);
     const [roofLot] = tiers[tiers.length - 1];
-    if (l.pitched) { // gable roof along the long side
-      const ridge = top + Math.min(l.w, l.d) * .35, g = shingles.at(l.cx, l.cy);
-      const a = corner(l, -1, -1, top), b = corner(l, 1, -1, top), c = corner(l, 1, 1, top), d = corner(l, -1, 1, top);
-      const r0 = corner(l, -1, 0, ridge), r1 = corner(l, 1, 0, ridge);
-      const o = (p: P3): P3 => [p[0] - l.cx, 0, p[2] - l.cy];
-      g.quadF(o(corner(l, 0, -1, 0)), a, b, r1, r0); g.quadF(o(corner(l, 0, 1, 0)), c, d, r0, r1); g.triF(o(r1), b, c, r1); g.triF(o(r0), d, a, r0);
-    } else {
+    if (l.pitched) gable(shingles, l, top); // gable roof along the long side
+    else {
       const ox = (u: number, v: number) => [l.cx + l.box.c * u - l.box.s * v, l.cy + l.box.s * u + l.box.c * v];
       for (const [t, y] of tiers) {
         roofs.at(l.cx, l.cy).quadF(UP, corner(t, -1, 1, y), corner(t, 1, 1, y), corner(t, 1, -1, y), corner(t, -1, -1, y));
@@ -118,13 +133,16 @@ export function buildBuildings() {
     }
   }
   styles.forEach((m, i) => facades[i].add(m));
+  const far = (list: T.Mesh[]) => list.forEach(o => { const c = o.geometry.boundingSphere!.center; chunkVersion(o, c.x, c.z, false); });
+  styles.forEach((m, i) => far(farFacades[i].add(m))); far(farRoofs.add(mat('#57544f'))); far(farShingles.add(mat('#5a3f36', .9)));
+  finishKits(); finishSigns();
   roofs.add(mat('#57544f')); shingles.add(mat('#5a3f36', .9));
   const fronts = canvasTex(512, 64, x => {
     x.fillStyle = '#2b2724'; x.fillRect(0, 0, 512, 64);
     for (let i = 0; i < 4; i++) {
       const o = i * 128; const g = x.createLinearGradient(0, 18, 0, 62); g.addColorStop(0, '#ffe3ae'); g.addColorStop(1, '#7a5530');
       x.fillStyle = g; x.fillRect(o + 8, 18, 78, 44); x.fillStyle = '#151210'; x.fillRect(o + 46, 18, 3, 44); x.fillStyle = '#3a5563'; x.fillRect(o + 94, 20, 26, 44);
-      x.fillStyle = ['#e8d9b0', '#9fd4c4', '#f0b27a', '#c9d6ff'][i]; x.font = 'bold 13px system-ui'; x.textAlign = 'center'; x.fillText(['CAFE', 'MARKET', 'RECORDS', 'DINER'][i], o + 64, 13);
+      x.fillStyle = ['#e8d9b0', '#9fd4c4', '#f0b27a', '#c9d6ff'][i]; x.font = 'bold 11px system-ui'; x.textAlign = 'center'; x.fillText(BRANDS[[1, 3, 9, 13][i]][0], o + 64, 13);
     }
   });
   shops.add(addGlow(new T.MeshStandardMaterial({ map: fronts, emissiveMap: fronts, emissive: 0xffffff, emissiveIntensity: .45, roughness: .3, metalness: .2 }), .3, 1.3), false);

@@ -8,6 +8,7 @@ import { initGraphics } from './core/post';
 import { loadAssets } from './core/assets';
 import { loadSettings } from './core/settings';
 import { initDaylight } from './core/daylight';
+import { initReflections } from './core/reflections';
 import { initWeather } from './core/weather';
 import { initSettingsMenu } from './ui/settings-menu';
 import { buildCity } from './world/city';
@@ -53,6 +54,7 @@ async function start() {
   initGraphics();
   initDaylight();
   initWeather();
+  initReflections();
   initSettingsMenu();
   initTyres();
   addSoundButton();
