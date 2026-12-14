@@ -18,6 +18,8 @@ export interface Ped {
 }
 export type Body = Car | Ped;
 export interface Player { x: number; y: number; a: number; inCar: Car | null; layer: number }
+/** A job waiting on the map: drive into its beam to take it. */
+export interface Offer { kind: string; x: number; y: number; story?: number }
 export interface Job { x: number; y: number; stage: number; time: number; pay: number }
 export interface Shot { x: number; y: number; tx: number; ty: number; h: number; t: number }
 export interface Crate { x: number; y: number; kind: 'health' | 'ammo'; wait: number }
@@ -31,7 +33,11 @@ export const S = {
   cash: 0,
   best: 0,
   heat: 0,
-  job: null as Job | null,
+  job: null as Job | null,       // where the yellow arrow points (the active goal), see missions/missions.ts
+  mission: null as any,          // the running mission (missions/missions.ts Mission)
+  offers: [] as Offer[],         // jobs waiting on the map
+  story: 0,                      // story chapters finished
+  debt: 5000,                    // what Jo still owes Big Clutch Garage
   running: false,
   msgT: 0,
   copTimer: 0,

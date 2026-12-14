@@ -18,6 +18,8 @@ import { initPeople } from './characters/person-mesh';
 import { initCombatView } from './combat/combat-view';
 import { initMarker } from './missions/marker';
 import { loadBest } from './missions/jobs';
+import { loadStory } from './missions/missions';
+import { initTalk, tickTalk } from './ui/talk';
 import { initSound } from './audio/sound';
 import { hud, tickToast, addSoundButton } from './ui/hud';
 import { initMinimap } from './ui/minimap';
@@ -28,7 +30,7 @@ import { draw, initPlayerMesh } from './render';
 const cv = $('c') as HTMLCanvasElement;
 loadSettings();
 addEventListener('resize', resize); resize();
-loadBest();
+loadBest(); loadStory(); initTalk();
 initMinimap();
 initInput(cv);
 
@@ -63,7 +65,7 @@ async function start() {
   let last = 0;
   const loop = (now: number) => {
     const dt = Math.min(.033, (now - last) / 1000 || 0); last = now;
-    if (S.running) { update(dt); tickToast(dt); }
+    if (S.running) { update(dt); tickToast(dt); tickTalk(dt); }
     draw(); hud(); requestAnimationFrame(loop);
   };
   reset();

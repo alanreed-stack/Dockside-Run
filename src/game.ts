@@ -6,7 +6,7 @@ import { mkCar, trafficCar, drive, updateTraffic } from './vehicles/traffic';
 import { ped, walkPlayer, updatePeds } from './characters/peds';
 import { armUp, updateCombat } from './combat/weapons';
 import { updatePolice } from './police/police';
-import { newJob, updateJob } from './missions/jobs';
+import { refreshOffers, updateMissions, failMission } from './missions/missions';
 import { keys } from './state';
 import { settings } from './core/settings';
 
@@ -28,11 +28,11 @@ export function reset() {
   S.car = mkCar(sp.p.x, sp.p.y, sp.a, '#ffc247', 'player');
   S.player = { x: S.car.x + 30, y: S.car.y, a: 0, inCar: S.car, layer: 0 };
   S.cars = [S.car]; for (let i = 0; i < Math.round(45 * settings.gfx.crowd); i++) S.cars.push(trafficCar(150, 1800));
-  S.peds = Array.from({ length: Math.round(80 * settings.gfx.crowd) }, () => ped(60, 1200)); S.cops = []; S.heat = 0; S.bust = 0; armUp(); newJob();
+  S.peds = Array.from({ length: Math.round(80 * settings.gfx.crowd) }, () => ped(60, 1200)); S.cops = []; S.heat = 0; S.bust = 0; armUp(); S.mission = null; refreshOffers();
 }
 
-/** Knocked out or busted: drop the job and start over (cash is kept). */
-function restart() { S.job = null; reset(); }
+/** Knocked out or busted: the mission fails and the round starts over (cash and story are kept). */
+function restart() { failMission('you got stopped'); reset(); }
 
 export function update(dt: number) {
   S.clock += dt; if (updateCombat(dt)) { restart(); return; }
@@ -44,5 +44,5 @@ export function update(dt: number) {
   updateTraffic(dt, inCar);
   updatePeds(dt, inCar);
   if (updatePolice(dt, inCar)) { restart(); return; }
-  updateJob(dt);
+  updateMissions(dt);
 }

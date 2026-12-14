@@ -76,7 +76,7 @@ export function buildLandmarks() {
   for (const dy of [4, gh - 4]) for (const dx of [4, gw - 4]) { box(scene, 6, 44, 6, gx + dx, gg + 22, gy + dy, '#dfe8e4'); addSolid(makeBox(gx + dx, gy + dy, 6, 6, 0)); }
   box(scene, 30, 4, gh, gx + gw - 16, gg + 46, gy + gh / 2, '#1f6e48');
   {
-    const t = canvasTex(256, 48, x => { x.fillStyle = '#1f6e48'; x.fillRect(0, 0, 256, 48); x.fillStyle = '#fff'; x.font = 'bold 34px system-ui'; x.textAlign = 'center'; x.fillText('RESPRAY', 128, 36); });
+    const t = canvasTex(256, 48, x => { x.fillStyle = '#1f6e48'; x.fillRect(0, 0, 256, 48); x.fillStyle = '#fff'; x.font = 'bold 30px system-ui'; x.textAlign = 'center'; x.fillText('BIG CLUTCH', 128, 35); });
     const sign = box(scene, 4, 20, gh, gx + gw - 2, gg + 36, gy + gh / 2, new T.MeshBasicMaterial({ map: t })); sign.rotation.y = 0;
   }
 

@@ -9,16 +9,17 @@
 <body>
 <canvas id="c" aria-label="Game view"></canvas>
 
-<div class="box" id="stats"><div id="cash">$0</div><div id="heat"></div><div id="best"></div><div id="arms" style="margin-top:4px;font-weight:700"></div><div style="height:6px;width:110px;background:#3a2222;border-radius:3px;margin-top:4px"><div id="hp" style="height:6px;border-radius:3px;background:#5fd07a"></div></div><button id="gfx" style="margin-top:6px;padding:3px 8px;background:#29414a;color:inherit;font-size:12px"></button></div>
+<div class="box" id="stats"><div id="cash">$0</div><div id="heat"></div><div id="best"></div><div id="debt"></div><div id="arms" style="margin-top:4px;font-weight:700"></div><div style="height:6px;width:110px;background:#3a2222;border-radius:3px;margin-top:4px"><div id="hp" style="height:6px;border-radius:3px;background:#5fd07a"></div></div><button id="gfx" style="margin-top:6px;padding:3px 8px;background:#29414a;color:inherit;font-size:12px"></button></div>
 <div class="box" id="job"></div>
 <canvas id="map" width="150" height="150" aria-label="City map"></canvas>
 <div id="toast" role="status"></div>
+<div class="box" id="talk" role="log" aria-live="polite" hidden></div>
 
 <div id="start"><div>
 <h1>Dockside Run</h1>
-<p>Port Halden pays well for fast couriers who don't ask questions.</p>
+<p>Jo Rivers owes Big Clutch Garage five grand and a tow truck. Time to drive it off, one job at a time.</p>
 <p><b>Drive / walk:</b> W/S forward and back, A/D turn (or arrows)<br><b>Get in or out:</b> E<br><b>Handbrake:</b> Space<br><b>Fire:</b> F or click · <b>Switch weapon:</b> Q</p>
-<p>Follow the yellow marker. Hit people or police and you draw heat. Lose the cops, or roll through the green respray garage.</p>
+<p>Drive into a coloured beam to take a job: <b style="color:#3ddc91">story</b>, <b style="color:#ffc247">courier</b>, <b style="color:#4fd1ff">fare</b>, <b style="color:#ff5fa0">race</b> or <b style="color:#b48cff">repo</b>. Hit people or police and you draw heat. Lose the cops, or roll through the respray at Big Clutch Garage.</p>
 <button id="go">Start</button>
 </div></div>
 

@@ -2,6 +2,7 @@
 import { S } from '../state';
 import { nodes, edges } from '../world/roadgraph';
 import { zone } from '../world/districts';
+import { KIND_COLOR } from '../missions/missions';
 
 let mm: CanvasRenderingContext2D;
 const VIEW = 1800; // world units across the map
@@ -28,6 +29,6 @@ export function drawMinimap(a: number) {
   };
   const [gx, gy, gw, gh] = zone('garage').rect;
   md({ x: gx + gw / 2, y: gy + gh / 2 }, '#3ddc91', 3, true); crates.forEach(c => c.wait <= 0 && md(c, c.kind === 'health' ? '#ff8fb0' : '#9fd4ff', 2));
-  cops.forEach(c => md(c, '#ff4d42', 3)); md(job, '#ffc247', 4, true); md(player, '#fff', 3);
+  cops.forEach(c => md(c, '#ff4d42', 3)); S.offers.forEach(o => md(o, KIND_COLOR[o.kind as keyof typeof KIND_COLOR], 4, true)); if (job) md(job, S.mission ? KIND_COLOR[S.mission.kind as keyof typeof KIND_COLOR] : '#ffc247', 5, true); md(player, '#fff', 3);
   mm.strokeStyle = '#fff'; mm.lineWidth = 2; mm.beginPath(); mm.moveTo(75, 75); mm.lineTo(75 + Math.cos(a) * 10, 75 + Math.sin(a) * 10); mm.stroke();
 }

@@ -3,6 +3,7 @@ import { $ } from '../config';
 import { S } from '../state';
 import { guns } from '../combat/weapons';
 import { audio } from '../audio/sound';
+import { objective } from '../missions/missions';
 
 export function toast(t: string) { $('toast').textContent = t; S.msgT = 2.2; }
 
@@ -10,11 +11,12 @@ export function toast(t: string) { $('toast').textContent = t; S.msgT = 2.2; }
 export function tickToast(dt: number) { if (S.msgT > 0 && (S.msgT -= dt) <= 0) $('toast').textContent = ''; }
 
 export function hud() {
-  const { wi, ammo, job } = S;
+  const { wi, ammo } = S;
   $('arms').textContent = wi ? `${guns[wi].name} · ${ammo[wi]}` : 'Unarmed'; $('hp').style.width = Math.max(0, S.health) + '%';
   $('cash').textContent = '$' + S.cash; $('best').textContent = 'Best $' + S.best;
   const n = Math.ceil(S.heat); $('heat').textContent = '★'.repeat(n) + '☆'.repeat(5 - n);
-  $('job').textContent = job.stage ? `Deliver the package: ${Math.ceil(job.time)}s · $${job.pay}` : 'Pick up the package at the yellow marker';
+  $('job').textContent = objective();
+  $('debt').textContent = S.debt > 0 ? `Owe Big Clutch: $${S.debt}` : 'Debt paid';
 }
 
 /** Adds the sound toggle next to the graphics button. */
