@@ -31,7 +31,7 @@ try {
     await page.click('#go');
     if (at) await page.evaluate(([x, y, a]) => { const s = window.__dockside; for (const o of [s.car, s.player]) { o.x = x; o.y = y; o.a = a; } }, spot(at));
     // FOOT=1: the player steps out of the car first
-    if (process.env.FOOT) await page.evaluate(() => { const s = window.__dockside, c = s.car; s.player.inCar = null; s.player.x = c.x + Math.cos(c.a + 1.57) * 26; s.player.y = c.y + Math.sin(c.a + 1.57) * 26; c.type = 'parked'; });
+    if (process.env.FOOT) await page.evaluate(side => { const s = window.__dockside, c = s.car; s.player.inCar = null; s.player.x = c.x + Math.cos(c.a + 1.57) * 34; s.player.y = c.y + Math.sin(c.a + 1.57) * 34; s.player.a = c.a + Math.PI; c.type = 'parked'; if (side) s.player.a -= .8; }, process.env.FOOT === 'side');
     await page.evaluate(() => { for (let i = 0; i < 30; i++) window.__docksideStep(1 / 60); });
     await page.waitForTimeout(Number(process.env.WAIT || 9000));
     await page.screenshot({ path: `${out}/${preset}-${name}${at ? '-' + at.replace(',', '_') : ''}.jpg`, quality: 80 });

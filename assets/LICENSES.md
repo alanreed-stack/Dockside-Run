@@ -25,6 +25,7 @@ Every downloaded asset goes here: file name, source URL, license.
 | models/buildings/towers/building-skyscraper-a.glb ... building-skyscraper-e.glb, Textures/colormap.png | Kenney, "City Kit (Commercial)" 2.1, https://kenney.nl/assets/city-kit-commercial | CC0 |
 | models/buildings/industrial/building-a.glb ... building-t.glb, Textures/colormap.png | Kenney, "City Kit (Industrial)", https://kenney.nl/assets/city-kit-industrial | CC0 |
 | models/buildings/suburban/building-type-a.glb ... building-type-u.glb, Textures/colormap.png | Kenney, "City Kit (Suburban)", https://kenney.nl/assets/city-kit-suburban | CC0 |
+| models/people/character-male-a.glb ... character-male-g.glb, character-female-a.glb ... character-female-f.glb, character-worker.glb, Textures/colormap.png | Kenney, "Mini Characters" 2.0, https://kenney.nl/assets/mini-characters-1 (zip downloaded by the project owner and uploaded) | CC0 |
 | textures/grass/leafy_grass_detail_1k.jpg | Poly Haven, "Leafy Grass", https://polyhaven.com/a/leafy_grass | CC0 |
 
 ## How the files were prepared
@@ -35,6 +36,7 @@ Every downloaded asset goes here: file name, source URL, license.
 - Kenney Car Kit models are the GLB files from the pack, unchanged (they share one palette texture, Textures/colormap.png). The game finds each car's paint patch in the palette and recolours it in a shader.
 - leafy_grass_detail_1k.jpg is the Poly Haven 1k diffuse map, mostly desaturated and normalised so the district ground colours tint it.
 
+- Kenney Mini Characters are the GLB files from the pack, unchanged (rigged, with their own animation clips). character-female-d is used for Jo; the rest make up the crowd.
 - Kenney City Kit buildings are the GLB files from each pack, unchanged, each kit with its own Textures/colormap.png. The game recolours their white walls and green roofs per building in a shader (src/world/kit-buildings.ts).
 
 ## Made for the game (no outside source)

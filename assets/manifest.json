@@ -337,6 +337,80 @@
       {
         "file": "models/buildings/towers/building-skyscraper-e.glb"
       }
+    ],
+    "people": [
+      {
+        "file": "models/people/character-female-a.glb",
+        "height": 17.5,
+        "yaw": 1.5708
+      },
+      {
+        "file": "models/people/character-female-b.glb",
+        "height": 17.5,
+        "yaw": 1.5708
+      },
+      {
+        "file": "models/people/character-female-c.glb",
+        "height": 17.5,
+        "yaw": 1.5708
+      },
+      {
+        "file": "models/people/character-female-e.glb",
+        "height": 17.5,
+        "yaw": 1.5708
+      },
+      {
+        "file": "models/people/character-female-f.glb",
+        "height": 17.5,
+        "yaw": 1.5708
+      },
+      {
+        "file": "models/people/character-male-a.glb",
+        "height": 17.5,
+        "yaw": 1.5708
+      },
+      {
+        "file": "models/people/character-male-b.glb",
+        "height": 17.5,
+        "yaw": 1.5708
+      },
+      {
+        "file": "models/people/character-male-c.glb",
+        "height": 17.5,
+        "yaw": 1.5708
+      },
+      {
+        "file": "models/people/character-male-d.glb",
+        "height": 17.5,
+        "yaw": 1.5708
+      },
+      {
+        "file": "models/people/character-male-e.glb",
+        "height": 17.5,
+        "yaw": 1.5708
+      },
+      {
+        "file": "models/people/character-male-f.glb",
+        "height": 17.5,
+        "yaw": 1.5708
+      },
+      {
+        "file": "models/people/character-male-g.glb",
+        "height": 17.5,
+        "yaw": 1.5708
+      },
+      {
+        "file": "models/people/character-worker.glb",
+        "height": 17.5,
+        "yaw": 1.5708
+      }
+    ],
+    "jo": [
+      {
+        "file": "models/people/character-female-d.glb",
+        "height": 17.5,
+        "yaw": 1.5708
+      }
     ]
   }
 }

@@ -6,7 +6,6 @@ import { camera } from '../core/renderer';
 import { mat, box, unit, puffTex } from '../core/materials';
 import { heightAt } from '../world/roadgraph';
 import { terrainH } from '../world/terrain';
-import { rightHand } from '../characters/rigged';
 
 let held: (T.Group | null)[] = [], tracers: T.Mesh[] = [], flash: T.Sprite, mark: T.Mesh, crateMeshes: T.Group[] = [];
 let me: T.Object3D;
@@ -22,9 +21,8 @@ export function initCombatView(player: T.Object3D) {
   });
   const grip = new T.Group(); grip.position.set(.2, -3.3, 0); grip.rotation.z = -Math.PI / 2;
   for (const g of held) if (g) { g.visible = false; grip.add(g); }
-  if (me.userData.rigged) { // rigged player: the gun goes in the right hand bone, or at hip height if there is none
-    const hand = rightHand(me); if (hand) { grip.position.set(0, 0, 0); grip.scale.setScalar(1 / hand.getWorldScale(new T.Vector3()).x); hand.add(grip); }
-    else { grip.position.set(2, 10, 2); grip.rotation.set(0, 0, 0); me.add(grip); }
+  if (me.userData.rigged) { // rigged player: held out in front at hand height, matching the arm-raised "holding" clip
+    grip.position.set(7.5, 9.4, 3.4); grip.rotation.set(0, 0, 0); me.add(grip);
   } else me.userData.elbows[1].add(grip);
   tracers = Array.from({ length: 40 }, () => { const o = new T.Mesh(unit, new T.MeshBasicMaterial({ color: '#ffe9a8', transparent: true, opacity: .9 })); o.visible = false; scene.add(o); return o; });
   flash = new T.Sprite(new T.SpriteMaterial({ map: puffTex(), color: '#ffc050', blending: T.AdditiveBlending, depthWrite: false })); scene.add(flash);
@@ -35,7 +33,7 @@ export function initCombatView(player: T.Object3D) {
 /** Arms pose for the current weapon. */
 export function pose() {
   const u = me.userData, wi = S.wi; for (let i = 1; i < held.length; i++) held[i].visible = i === wi;
-  if (u.rigged) return;
+  if (u.rigged) { u.armed = !!wi; return; }
   if (wi) {
     u.arms[1].rotation.z = 1.5; u.elbows[1].rotation.z = .07;
     if (wi > 1) { u.arms[0].rotation.z = 1.25; u.elbows[0].rotation.z = .55; u.arms[0].rotation.x = -.45; } else u.arms[0].rotation.x = .09;
