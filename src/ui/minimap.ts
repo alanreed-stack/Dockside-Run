@@ -1,4 +1,5 @@
 // Top-right map: drawn from the road graph, centred on the player, north up.
+import { nearbyPeaches } from '../world/peaches';
 import { S } from '../state';
 import { nodes, edges } from '../world/roadgraph';
 import { zone } from '../world/districts';
@@ -37,6 +38,8 @@ export function drawMinimap(a: number) {
   if (S.heli) md(S.heli, '#ffd36b', 3);
   const [gx, gy, gw, gh] = zone('garage').rect;
   md({ x: gx + gw / 2, y: gy + gh / 2 }, '#3ddc91', 3, true); crates.forEach(c => c.wait <= 0 && md(c, c.kind === 'health' ? '#ff8fb0' : '#9fd4ff', 2));
+  // golden peaches close by show as small gold dots (only nearby ones, so it's still a hunt)
+  for (const p of nearbyPeaches(player.x, player.y)) { mm.fillStyle = '#ffb347'; mm.beginPath(); mm.arc(X(p.x), Y(p.y), 2.6, 0, 7); mm.fill(); }
   cops.forEach(c => md(c, '#ff4d42', 3)); S.offers.forEach(o => md(o, KIND_COLOR[o.kind as keyof typeof KIND_COLOR], 4, true)); if (job) md(job, S.mission ? KIND_COLOR[S.mission.kind as keyof typeof KIND_COLOR] : '#ffc247', 5, true); if (S.wp) md(S.wp, '#ff5ad1', 4, true); md(player, '#fff', 3);
   // colour-blind mode: a letter on each job marker too
   if (colorblind()) {

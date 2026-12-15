@@ -4,6 +4,7 @@ import { drawExhaust } from './vehicles/car-anim';
 import { dressTruck } from './vehicles/truck-dress';
 import { tickBillboards } from './world/billboards';
 import { takePhoto } from './ui/camera';
+import { tickPeaches } from './world/peaches';
 import { reduced } from './ui/access';
 import { drawTrains, ride } from './vehicles/train';
 import { RX, railH } from './world/rail';
@@ -106,6 +107,6 @@ export function draw() {
   sun.target.position.set(player.x + fx * 220, ph, player.y + fz * 220); sun.position.copy(sun.target.position).addScaledVector(sunDir, 1100);
   updateDaylight(dt, inCar ? { x: inCar.x, y: inCar.y, z: ph, a: inCar.a } : null); updateWeather(dt);
   updatePropLod(camera.position.x, camera.position.z); updateReflections(); drawMarker(now);
-  paintLights(); drawCombat(now); drawSmoke(dt); drawExhaust(dt); tickWind(now / 1000, wx.rain); tickBillboards(now / 1000); drawTrains(); drawHeli(now, dt); sound(tyres(dt)); render(speed); takePhoto();
+  paintLights(); drawCombat(now); drawSmoke(dt); drawExhaust(dt); tickWind(now / 1000, wx.rain); tickBillboards(now / 1000); tickPeaches(now / 1000, camera); drawTrains(); drawHeli(now, dt); sound(tyres(dt)); render(speed); takePhoto();
   drawMinimap(a);
 }

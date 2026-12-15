@@ -18,6 +18,7 @@ import { billboardSpots } from './world/billboards';
 import { STATIONS } from './world/rail';
 import { trains, ride } from './vehicles/train';
 import { lastPhoto } from './ui/camera';
+import { peaches, found } from './world/peaches';
 import { CHAPTERS } from './missions/story';
 import { initAccess } from './ui/access';
 import { initPhone, tickPhone } from './ui/phone';
@@ -47,6 +48,7 @@ import { hud, tickToast, addSoundButton } from './ui/hud';
 import { initMinimap } from './ui/minimap';
 import { initInput } from './ui/input';
 import { reset, update } from './game';
+import { loadSpot, restoreClock, initSave } from './save';
 import { draw, initPlayerMesh } from './render';
 
 const cv = $('c') as HTMLCanvasElement;
@@ -95,9 +97,13 @@ async function start() {
   reset();
   // a returning player continues where they left off
   if (S.story > 0 || S.cash > 0) $('go').textContent = S.story < CHAPTERS.length ? `Continue (chapter ${S.story + 1} of ${CHAPTERS.length})` : 'Continue (free roam)';
-  $('go').onclick = () => { $('start').style.display = 'none'; $('go').blur(); initSound(); S.running = true; };
+  $('go').onclick = () => {
+    const spot = loadSpot(); if (spot) { reset(spot); restoreClock(spot); }
+    $('start').style.display = 'none'; $('go').blur(); initSound(); S.running = true;
+  };
+  initSave();
   requestAnimationFrame(loop);
 
   // Hooks for automated tests (only with ?test in the URL): game state, held keys, and a fixed-step update.
-  if (new URLSearchParams(location.search).has('test')) Object.assign(window, { __dockside: S, __docksideKeys: keys, __docksideStep: (dt: number) => { update(dt); tickTalk(dt); }, __docksideNav: { nodes, edges, route, nearestNode, heightAt }, __docksideRefresh: refreshOffers, __docksideSolid: solid, __docksideTryMove: tryMove, __docksideRenderer: renderer, __docksideScene: scene, __docksidePeach: peachDoor, __docksidePeachLot: peachLot, __docksideBenches: benchSpots, __docksideEvents: { truckSpots, billboardSpots, gameState }, __docksideRail: { STATIONS, trains, ride }, __docksidePhoto: lastPhoto });
+  if (new URLSearchParams(location.search).has('test')) Object.assign(window, { __dockside: S, __docksideKeys: keys, __docksideStep: (dt: number) => { update(dt); tickTalk(dt); }, __docksideNav: { nodes, edges, route, nearestNode, heightAt }, __docksideRefresh: refreshOffers, __docksideSolid: solid, __docksideTryMove: tryMove, __docksideRenderer: renderer, __docksideScene: scene, __docksidePeach: peachDoor, __docksidePeachLot: peachLot, __docksideBenches: benchSpots, __docksideEvents: { truckSpots, billboardSpots, gameState }, __docksideRail: { STATIONS, trains, ride }, __docksidePhoto: lastPhoto, __docksidePeaches: { peaches, found } });
 }

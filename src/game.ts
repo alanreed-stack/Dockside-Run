@@ -12,6 +12,8 @@ import { keys } from './state';
 import { settings } from './core/settings';
 import { foodTrucks, tickEvents, resetEvents } from './world/events';
 import { updateTrains, resetTrains, ride } from './vehicles/train';
+import { checkPeaches } from './world/peaches';
+import { tickSave, type Spot } from './save';
 
 /** The street right outside the respray garage, the Southside home base. */
 function spawnPoint() {
@@ -26,10 +28,15 @@ function spawnPoint() {
   return { p: edgePoint(best, s, north * LANE / 2), a: -Math.PI / 2 };
 }
 
-export function reset() {
+/** A new round at the garage, or at a saved spot (in the saved car, or on foot with her car back at the garage). */
+export function reset(spot?: Spot) {
   const sp = spawnPoint();
-  S.car = mkCar(sp.p.x, sp.p.y, sp.a, '#ffc247', 'player');
-  S.player = { x: S.car.x + 30, y: S.car.y, a: 0, inCar: S.car, layer: 0 };
+  if (spot?.car) { S.car = mkCar(spot.x, spot.y, spot.a, spot.car.color, 'player', spot.car.kind); S.player = { x: spot.x, y: spot.y, a: spot.a, inCar: S.car, layer: 0 }; }
+  else if (spot) { S.car = mkCar(sp.p.x, sp.p.y, sp.a, '#ffc247', 'parked', 'sports'); S.player = { x: spot.x, y: spot.y, a: spot.a, inCar: null, layer: 0 }; }
+  else {
+    S.car = mkCar(sp.p.x, sp.p.y, sp.a, '#ffc247', 'player');
+    S.player = { x: S.car.x + 30, y: S.car.y, a: 0, inCar: S.car, layer: 0 };
+  }
   S.cars = [S.car, ...parkedBikes(), ...foodTrucks()]; resetEvents(); resetTrains(); for (let i = 0; i < Math.round(45 * settings.gfx.crowd); i++) S.cars.push(trafficCar(150, 1800));
   S.peds = Array.from({ length: Math.round(80 * settings.gfx.crowd) }, () => ped(60, 1200)); S.cops = []; S.heat = 0; S.bust = 0; S.heli = null; S.seen = null; S.searching = false; S.blockT = 0; S.crouch = false; armUp(); S.mission = null; S.wp = null; refreshOffers(); resetFeed();
 }
@@ -56,5 +63,5 @@ export function update(dt: number) {
   updateTraffic(dt, inCar);
   updatePeds(dt, inCar); tickEvents(dt);
   if (updatePolice(dt, inCar)) { restart(); return; }
-  updateMissions(dt);
+  updateMissions(dt); checkPeaches(); tickSave(dt);
 }

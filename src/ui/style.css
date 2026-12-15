@@ -83,3 +83,4 @@ button{font:inherit;font-weight:700;border:0;border-radius:10px;cursor:pointer}
 body.reduce *,body.reduce *::before,body.reduce *::after{animation:none!important;transition:none!important}
 body.big #toast{font-size:38px}body.big #talk{font-size:21px;width:min(760px,94vw)}body.big #talk b{font-size:16px}body.big #job{font-size:19px}body.big #stats{font-size:17px}body.big #phone .screen{font-size:16px}body.big #pause,body.big #settings{font-size:17px}
 #settings .keys{display:grid;grid-template-columns:1fr auto;gap:4px 10px;align-items:center;margin:4px 0}#settings .keys button{min-width:90px;padding:4px 8px;background:#29414a;color:inherit}#settings .keys button.wait{background:#c8901f;color:#111}
+#pause .hint{color:#9fb3ba;font-size:12px;margin:10px 0 4px}

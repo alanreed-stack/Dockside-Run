@@ -12,6 +12,7 @@ import { addSolid } from './collision';
 import { planEvents } from './events';
 import { buildRail } from './rail';
 
+import { buildPeaches } from './peaches';
 export function buildCity() {
   buildTerrain();
   planLots();
@@ -25,4 +26,5 @@ export function buildCity() {
   buildProps();
   buildTrafficLights();
   planEvents();
+  buildPeaches();
 }
