@@ -19,6 +19,7 @@ export const TRUCKS = [
   { name: 'THE GRILLED CHEESUS', color: '#f2e6c4', ac: '#e0a21c' },
   { name: 'PHO SHO', color: '#2bb6a8', ac: '#ffffff' },
   { name: 'WAFFLE WAGON', color: '#c0392b', ac: '#ffe08a' },
+  { name: "KENJI'S KITCHEN", color: '#2f6fd8', ac: '#ffd23f' }, // Act 4's impounded truck, not parked on the BeltLine
 ];
 export const KUDZU = ['#1d5c2e', '#2f7d3c', '#ffd84a', '#e8c22a'];
 
@@ -31,8 +32,9 @@ let halo: T.Mesh | null = null, extra: Car[] = [], wasOn = false, topT = 0;
 /** Finds parking beside the BeltLine trail and the plaza around the Dome. Called once, after the city is built. */
 export function planEvents() {
   const trail = edges.filter(e => e.kind === 'trail');
-  for (let k = 0; k < TRUCKS.length && trail.length; k++) {
-    const e = trail[Math.floor((k + .5) / TRUCKS.length * trail.length)];
+  const N = TRUCKS.length - 1;
+  for (let k = 0; k < N && trail.length; k++) {
+    const e = trail[Math.floor((k + .5) / N * trail.length)];
     for (const side of [1, -1]) {
       const q = edgePoint(e, e.len / 2, side * 44), a = Math.atan2(e.dy, e.dx);
       if (solid(q.x, q.y, 14)) continue;

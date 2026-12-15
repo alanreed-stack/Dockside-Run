@@ -14,21 +14,30 @@ import { say, talking } from '../ui/talk';
 import { peachDoor } from '../world/peachline';
 import type { Line } from './story';
 import type { VKind } from '../vehicles/classes';
+import { STATIONS } from '../world/rail';
+import { ride } from '../vehicles/train';
+import { truckSpots, gameState } from '../world/events';
+import { lastPhoto } from '../ui/camera';
+import { keyName, keyOf } from '../ui/keymap';
 
 /** A place: 'garage', 'door' (the Peachline service door, on foot), 'dock' (the street in front of it),
- *  'hideout' (a quiet street near the tower), 'zone:<id>', 'seed:<id>', or the id of a car the chapter brought. */
+ *  'hideout' (a quiet street near the tower), 'beltline' (by the food trucks), 'station:<n>' (a PeachRail ring),
+ *  'zone:<id>', 'seed:<id>', or the id of a car the chapter brought. */
 export type Spot = string;
 export interface Step {
   text: string;
   at?: Spot;
-  need?: 'car' | 'foot' | string;  // 'car', 'foot', or the id of a car the chapter brought
+  need?: 'car' | 'foot' | 'train' | string;  // 'car', 'foot', 'train' (on a train stopped at `at`), or the id of a car the chapter brought
+  photo?: boolean;                // done once a phone photo is taken near `at`
+  beat?: string;                  // a race: fails if this fleeing car reaches its goal first
+  game?: boolean;                 // it's game night at the Dome from this step on
   hold?: number;                  // seconds to stay there once arrived
   lose?: boolean;                 // done once the heat is gone
   chase?: number;                 // rams needed to stop the car at `at`
   heat?: number;                  // heat when the step starts
   time?: boolean;                 // on the clock: the time allowed comes from the driving distance
   say?: Line[];
-  spawn?: { id: string; kind: VKind; at: Spot; color: string; flee?: Spot; lead?: number }; // lead: head start along the flee route
+  spawn?: { id: string; kind: VKind; at: Spot; color: string; flee?: Spot; lead?: number; who?: string; label?: string; truck?: number }; // lead: head start along the flee route; who: the driver's name; label: what to call the vehicle; truck: food truck look
 }
 
 const dist = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -49,6 +58,8 @@ function where(m: any, at: Spot): { x: number; y: number } | null {
   if (at === 'door') return peachDoor(10);
   if (at === 'dock') { const d = peachDoor(10); return snap(d.x, d.y); }
   if (at === 'hideout') { const d = peachDoor(10); return snap(d.x + 320, d.y + 140); }
+  if (at === 'beltline') { const t = truckSpots[2] || truckSpots[0]; return snap(t.x, t.y); }
+  if (at.startsWith('station:')) return STATIONS[+at.slice(8)].pad;
   if (at === 'garage') { const [x, y, w, h] = zone('garage').rect; return snap(x + w / 2, y + h / 2); }
   const [k, id] = at.split(':');
   if (k === 'zone') { const [x, y, w, h] = zone(id as any).rect; return snap(x + w / 2, y + h / 2); }
@@ -73,8 +84,11 @@ function enter(m: any) {
         for (let i = 1; i < path.length && run < st.spawn.lead; i++) { const a = nodes[path[i - 1]], b = nodes[path[i]]; if (b.deck) break; run += Math.hypot(b.x - a.x, b.y - a.y); c.x = b.x; c.y = b.y; c.a = Math.atan2(b.y - a.y, b.x - a.x); }
       }
     }
-    m.cars[st.spawn.id] = c; S.cars.push(c);
+    if (st.spawn.truck !== undefined) c.truck = st.spawn.truck;
+    m.cars[st.spawn.id] = c; m.who = { ...m.who, [st.spawn.id]: st.spawn.who || 'Lenny' }; m.labels = { ...m.labels, [st.spawn.id]: st.spawn.label }; S.cars.push(c);
   }
+  if (st.game) gameState.force = true;
+  m.stepAt = S.clock;
   if (st.heat) { S.heat = Math.max(S.heat, st.heat); S.seen = { x: S.player.x, y: S.player.y }; }
   if (st.say) say(...st.say);
   m.held = 0; m.rams = 0; const to = st.time && where(m, st.at); m.stepTime = to ? driveTime(S.player, to) : 0;
@@ -91,10 +105,14 @@ function flee(c: Car, dt: number) {
   const t = c.flee; if (!t) return;
   c.pathT = (c.pathT || 0) - dt;
   if (!c.path || !c.path.length || c.pathT <= 0) { c.path = route(nearestNode(c.x, c.y, c.layer || 0), nearestNode(t.x, t.y)); c.pathT = 1; }
-  while (c.path.length > 1 && Math.hypot(nodes[c.path[0]].x - c.x, nodes[c.path[0]].y - c.y) < 50) c.path.shift();
+  // drop nodes already reached, and a first node the car has already driven past (it would circle back for it)
+  const past = () => { const a = nodes[c.path[0]], b = nodes[c.path[1]]; return (a.x - c.x) * (b.x - a.x) + (a.y - c.y) * (b.y - a.y) < 0; };
+  while (c.path.length > 1 && (Math.hypot(nodes[c.path[0]].x - c.x, nodes[c.path[0]].y - c.y) < 50 || past())) c.path.shift();
   const n = nodes[c.path[0]] || t, turn = angDiff(Math.atan2(n.y - c.y, n.x - c.x), c.a);
   if (c.stuck > 0) { c.stuck -= dt; drive(c, dt, -1, turn > 0 ? 1 : -1, false, 150); return; }
-  const ox = c.x, oy = c.y; drive(c, dt, Math.abs(turn) > 1 && c.v > 80 ? 0 : 1, Math.max(-1, Math.min(1, turn * 3)), false, 205);
+  // brake into sharp corners so the car makes the turn instead of looping around the node
+  const sharp = Math.abs(turn), gas = sharp > 1 && c.v > 70 ? -.6 : sharp > .5 && c.v > 120 ? 0 : 1;
+  const ox = c.x, oy = c.y; drive(c, dt, gas, Math.max(-1, Math.min(1, turn * 3)), false, 205);
   c.slow = Math.hypot(c.x - ox, c.y - oy) < 15 * dt ? (c.slow || 0) + dt : 0; if (c.slow > .8) { c.stuck = .8; c.slow = 0; }
 }
 
@@ -109,19 +127,32 @@ export function updateHeist(m: any, dt: number): 'done' | string | null {
   if (st.lose) ok = S.heat <= 0;
   else if (st.chase) {
     const c: Car = m.cars[st.at];
-    if (c.flee && dist(c, c.flee) < 120) return 'Lenny got away';
-    if (dist(player, c) > 1900) return 'you lost Lenny';
-    if (car && c.hit > m.lastHit + .5) { m.rams++; c.v *= .25; beep(300, .1); toast(m.rams >= st.chase ? 'Lenny is stopped!' : `Rammed ${m.rams} of ${st.chase}`); }
+    const who = m.who?.[st.at] || 'Lenny';
+    if (c.flee && dist(c, c.flee) < 120) return `${who} got away`;
+    if (dist(player, c) > 1900) return `you lost ${who}`;
+    if (car && c.hit > m.lastHit + .5) { m.rams++; c.v *= .25; beep(300, .1); toast(m.rams >= st.chase ? `${who} is stopped!` : `Rammed ${m.rams} of ${st.chase}`); }
     m.lastHit = c.hit;
     if (m.rams >= st.chase) { c.type = 'parked'; c.v = c.vx = c.vy = 0; c.flee = null; ok = true; }
     S.job = { x: c.x, y: c.y, stage: 1, time: 0, pay: 0 };
+  } else if (st.need === 'train') {
+    // riding PeachRail: done when Jo's train has stopped at the station
+    const t = ride.on, sy = STATIONS[+st.at.slice(8)].y;
+    m.warn = t ? null : 'Get on the train: stand on the orange ring and press ' + keyName(keyOf('use')) + ' when it pulls in';
+    ok = !!t && t.dwell > 0 && Math.abs(t.y - sy) < 2;
+    if (!t) { const st0 = STATIONS.reduce((a, b) => dist(b.pad, player) < dist(a.pad, player) ? b : a); S.job = { x: st0.pad.x, y: st0.pad.y, stage: 1, time: 0, pay: 0 }; }
+    else S.job = { x: STATIONS[+st.at.slice(8)].pad.x, y: STATIONS[+st.at.slice(8)].pad.y, stage: 1, time: 0, pay: 0 };
+  } else if (st.photo) {
+    const p = where(m, st.at);
+    ok = lastPhoto.at >= m.stepAt && dist(lastPhoto, p) < 160;
+    m.warn = dist(player, p) < 160 ? `Take the photo: ${keyName(keyOf('phone'))}, then 6` : null;
   } else {
+    if (st.beat) { const c: Car = m.cars[st.beat]; if (c?.flee && dist(c, c.flee) < 120) return `${m.who?.[st.beat] || 'they'} got there first`; }
     const p = where(m, st.at);
     if (p && player.layer === 0 && dist(player, p) < (st.need === 'foot' ? 30 : 44)) {
       const need = st.need, want = need && need !== 'car' && need !== 'foot' ? m.cars[need] : null;
       if (need === 'car' && !car) { m.warn = 'Get a car first'; }
       else if (need === 'foot' && car) { m.warn = 'Get out and go on foot'; }
-      else if (want && car !== want) { m.warn = want.kind === 'boxtruck' ? 'Bring the box truck' : 'Bring the getaway car'; }
+      else if (want && car !== want) { m.warn = `Bring the ${m.labels?.[need] || (want.kind === 'boxtruck' ? 'box truck' : 'getaway car')}`; }
       else if (st.hold && (m.held += dt) < st.hold) { m.warn = null; }
       else ok = true;
     } else { m.warn = null; if (st.hold) m.held = Math.max(0, m.held - dt * .5); }
@@ -143,6 +174,7 @@ export function heistLine(m: any) {
 /** Takes away the cars a chapter brought, except the one the player is sitting in. */
 export function clearHeist(m: any) {
   if (!m?.cars) return;
+  gameState.force = null;
   for (const c of Object.values<Car>(m.cars)) if (c !== S.player.inCar) { S.cars = S.cars.filter(o => o !== c); }
     else { c.type = 'player'; c.flee = null; }
 }

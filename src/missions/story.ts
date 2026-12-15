@@ -1,5 +1,6 @@
 // Act 1: Jo Rivers works off a debt to Big Clutch Garage. Act 2: a smooth talker named Lenny Vale wants a
-// crew for one big job downtown, so Jo recruits a driver, a hacker and a lookout. Every name, place and line
+// crew for one big job downtown, so Jo recruits a driver, a hacker and a lookout. Act 3: the Peachline heist.
+// Act 4: Victor Crane fights back, and the crew proves he's bribing the city council. Every name, place and line
 // here is original.
 // Each chapter starts at the garage, plays its lines, then runs as one of the regular mission kinds
 // with fixed places in the city.
@@ -23,7 +24,7 @@ export interface Chapter {
 
 const seed = (id: string) => { const s = D.seeds.find(s => s.id === id)!; return [s.x, s.y] as [number, number]; };
 const mid = (id: string) => { const [x, y, w, h] = zone(id).rect; return [x + w / 2, y + h / 2] as [number, number]; };
-const MARI = 'Mari', JO = 'Jo', DASH = 'Dash', PATCH = 'Patch', RAY = 'Ray', LENNY = 'Lenny', ROSA = 'Rosa';
+const MARI = 'Mari', JO = 'Jo', DASH = 'Dash', PATCH = 'Patch', RAY = 'Ray', LENNY = 'Lenny', ROSA = 'Rosa', KENJI = 'Kenji', PRIYA = 'Priya', CRANE = 'Crane';
 
 export const CHAPTERS: Chapter[] = ([
   {
@@ -221,7 +222,111 @@ export const CHAPTERS: Chapter[] = ([
       { text: 'Bring the deeds home to Big Clutch', at: 'garage', need: 'car' },
     ],
   },
-] as Omit<Chapter, 'act'>[]).map(c => ({ ...c, act: 3 } as Chapter)));
+] as Omit<Chapter, 'act'>[]).map(c => ({ ...c, act: 3 } as Chapter))).concat(([
+  {
+    title: 'Bad Press', kind: 'heist', pay: 1600, stops: [], time: 0,
+    intro: [
+      [MARI, "Somebody's posting on Squawk that Big Clutch is a chop shop. Three customers cancelled this morning."],
+      [PATCH, "I traced the accounts. They all come back to one PR firm, and Victor Crane pays its bills."],
+      [KENJI, "That's not all. Somebody's dumping construction junk on the BeltLine at night and blaming the food trucks."],
+      [JO, "Then let's get a picture of who's really doing it."],
+    ],
+    outro: [
+      [KENJI, "That's a Crane Development truck, plain as day. Posting it now."],
+      [PATCH, "Ten thousand shares in an hour. His PR firm just deleted everything."],
+    ],
+    steps: [
+      { text: 'Drive to the BeltLine by the food trucks', at: 'beltline', need: 'car',
+        spawn: { id: 'dump', kind: 'boxtruck', at: 'beltline', color: '#5b5f66', who: 'the dump truck', label: 'dump truck' } },
+      { text: 'Get out and walk over to the junk pile', at: 'beltline', need: 'foot' },
+      { text: 'Take a photo of the Crane truck with your phone camera', at: 'beltline', photo: true,
+        say: [[KENJI, "Get the logo on the door in the shot. Lawyers love a logo."]] },
+      { text: 'Bring the photo to Kenji at the food hall in the Fourth Ward', at: 'seed:o4w', need: 'car', time: true },
+    ],
+  },
+  {
+    title: 'Off the Rails', kind: 'heist', pay: 1700, stops: [], time: 0,
+    intro: [
+      [PATCH, "Got a message from someone called Priya. She's Victor Crane's assistant and she wants out."],
+      [PATCH, "She's being followed, so she'll only meet on a moving train. PeachRail, Midtown station."],
+      [RAY, "Classic. I've always wanted to do a train meeting."],
+    ],
+    outro: [
+      [PRIYA, "Crane's paying Councilman Dale Pruitt to vote for his Southside plan. It's all in the ledger on this drive."],
+      [PRIYA, "The handoff is at the Kudzu game. Pruitt never misses a home game."],
+    ],
+    steps: [
+      { text: 'Walk to the PeachRail ring at Midtown station', at: 'station:1', need: 'foot' },
+      { text: 'Ride the train to Five Points', at: 'station:2', need: 'train',
+        say: [[PRIYA, "Don't look at me. Look at the ads. ...Nice jacket, by the way."]] },
+      { text: 'Get off and meet Priya on the street', at: 'station:2', need: 'foot', hold: 5,
+        say: [[PRIYA, "Here. The drive. If anyone asks, I was buying a peach soda."]] },
+      { text: 'Get a car and bring the drive to Big Clutch', at: 'garage', need: 'car' },
+    ],
+  },
+  {
+    title: 'Tow Truck Tango', kind: 'heist', pay: 1800, stops: [], time: 0,
+    intro: [
+      [KENJI, "Crane's tow company just hauled off my food truck. No ticket, no reason. It's in the impound lot at the rail yard."],
+      [DASH, "Nobody tows a food truck on my watch. Jo, go get it."],
+      [MARI, "And bring it straight back to the BeltLine. People are hungry."],
+    ],
+    outro: [
+      [KENJI, "My truck! Not a scratch... okay, a few scratches. Tacos are free for the crew forever."],
+      [DASH, "Forever is a long time, Kenji."],
+      [KENJI, "I'm aware."],
+    ],
+    steps: [
+      { text: 'Drive to the impound lot at the rail yard', at: 'zone:railyard', need: 'car' },
+      { text: "Get in Kenji's food truck", at: 'kenji', need: 'kenji',
+        spawn: { id: 'kenji', kind: 'van', at: 'zone:railyard', color: '#2f6fd8', truck: 5, label: 'food truck' } },
+      { text: 'The guard called the police. Lose them', lose: true, heat: 2,
+        say: [[RAY, "That guard is calling it in. Drive like you mean it."]] },
+      { text: 'Bring the food truck back to the BeltLine', at: 'beltline', need: 'kenji' },
+    ],
+  },
+  {
+    title: 'Kudzu Night', kind: 'heist', pay: 2000, stops: [], time: 0,
+    intro: [
+      [PRIYA, "Pruitt and Crane meet outside the Dome before kickoff. Crane hands him a fat envelope every time."],
+      [PATCH, "We need a photo of that envelope. Jo, blend in with the fans."],
+      [DASH, "Wear green. Nobody suspects a Kudzu fan."],
+    ],
+    outro: [
+      [PATCH, "Got it. Crane, Pruitt, the envelope, and a guy in a kudzu costume photobombing. Perfect."],
+      [RAY, "The council votes on Crane's plan tomorrow night. That's when we hand this over."],
+    ],
+    steps: [
+      { text: 'Drive to the Dome for the Kudzu game', at: 'zone:stadium', need: 'car', game: true },
+      { text: 'Walk into the crowd outside the Dome and wait for Crane', at: 'zone:stadium', need: 'foot', hold: 8,
+        say: [[PATCH, "There he is. Gray suit, red tie. And Pruitt is walking over."]] },
+      { text: 'Take a photo of the handoff', at: 'zone:stadium', photo: true },
+      { text: "Crane's security saw you. Lose the police", lose: true, heat: 2,
+        say: [[CRANE, "That woman has a phone pointed at us. Call your friends at the precinct."]] },
+    ],
+  },
+  {
+    title: 'Council Night', kind: 'heist', pay: 3000, stops: [], time: 0,
+    intro: [
+      [RAY, "Council meets at the convention center tonight. If Crane gets there first, he'll have Pruitt call the vote before anyone sees the photos."],
+      [MARI, "Then you get there first. Take the fastest thing we've got."],
+      [JO, "Already warming it up."],
+    ],
+    outro: [
+      [PRIYA, "The council saw everything. They voted the plan down, and Pruitt resigned on the spot."],
+      [RAY, "And Crane is in a long conversation with some very serious people in suits."],
+      [MARI, "Southside keeps its shops. Big Clutch keeps its doors open. And Jo..."],
+      [JO, "Let me guess. I still owe you for the tow truck."],
+      [MARI, "No. You're family. Now go wash that car."],
+    ],
+    steps: [
+      { text: "Beat Crane's black SUV to the council meeting at the convention center", at: 'zone:convention', need: 'car', beat: 'crane',
+        spawn: { id: 'crane', kind: 'suv', at: 'seed:midtown', color: '#14161a', flee: 'zone:convention', who: 'Crane' } },
+      { text: 'Walk into the council chamber with the evidence', at: 'zone:convention', need: 'foot', hold: 6,
+        say: [[RAY, "Councilmembers, we have something you'll want to see."]] },
+    ],
+  },
+] as Omit<Chapter, 'act'>[]).map(c => ({ ...c, act: 4 } as Chapter)));
 
 /** Who has joined Jo's crew so far. */
 export const crew = (story: number) => CHAPTERS.slice(0, story).map(c => c.recruit).filter(Boolean) as string[];
