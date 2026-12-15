@@ -10,6 +10,7 @@ import { buildProps } from './props';
 import { buildTrafficLights } from './traffic-lights';
 import { addSolid } from './collision';
 import { planEvents } from './events';
+import { buildRail } from './rail';
 
 export function buildCity() {
   buildTerrain();
@@ -17,6 +18,7 @@ export function buildCity() {
   for (const l of lots) addSolid(l.box);
   buildRoads();
   buildHighway();
+  buildRail();
   buildBuildings();
   buildLandmarks();
   buildPeachline();

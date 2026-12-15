@@ -13,6 +13,7 @@ import { toast } from './hud';
 import { favour, FAVOURS } from './phone-calls';
 import { truckSpots, gameState } from '../world/events';
 import { snapPhoto, photos } from './camera';
+import { RX, RY0, RY1, STATIONS as RAIL } from '../world/rail';
 
 const TABS = ['Map', 'Jobs', 'Contacts', 'Squawk', 'Radio', 'Camera'] as const;
 const NAMES: Record<string, string> = { courier: 'Courier job', fare: 'Fare', race: 'Street race', repo: 'Repo job', story: 'Story', contract: 'Contract' };
@@ -116,6 +117,8 @@ function drawMap() {
   }
   const dot = (o: { x: number; y: number }, c: string, r: number) => { g.fillStyle = c; g.beginPath(); g.arc(X(o.x), Y(o.y), r, 0, 7); g.fill(); };
   const [gx, gy, gw, gh] = zone('garage').rect; dot({ x: gx + gw / 2, y: gy + gh / 2 }, '#3ddc91', 4);
+  g.strokeStyle = '#ff9a62'; g.lineWidth = 1.5; g.setLineDash([4, 3]); g.beginPath(); g.moveTo(X(RX), Y(RY0)); g.lineTo(X(RX), Y(RY1)); g.stroke(); g.setLineDash([]);
+  RAIL.forEach(st => dot(st.pad, '#ff9a62', 3));
   truckSpots.forEach(t => dot(t, '#ffb03a', 2.5));
   if (gameState.on) { const [sx, sy] = zone('stadium').dome!; g.strokeStyle = '#ffd84a'; g.lineWidth = 2; g.beginPath(); g.arc(X(sx), Y(sy), 9, 0, 7); g.stroke(); }
   if (S.mission && S.job) dot(S.job, KIND_COLOR[S.mission.kind as keyof typeof KIND_COLOR], 5);

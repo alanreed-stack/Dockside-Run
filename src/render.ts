@@ -4,6 +4,8 @@ import { drawExhaust } from './vehicles/car-anim';
 import { dressTruck } from './vehicles/truck-dress';
 import { tickBillboards } from './world/billboards';
 import { takePhoto } from './ui/camera';
+import { drawTrains, ride } from './vehicles/train';
+import { RX, railH } from './world/rail';
 import { tickWind } from './world/props';
 import { wx } from './core/look';
 import { angDiff } from './config';
@@ -75,7 +77,7 @@ export function draw() {
   const bike = inCar && inCar.kind === 'bike' ? meshes.get(inCar) : null; me.rotation.order = 'YXZ';
   // getting in: Jo stays at the door for a moment, reaching for the handle, before she's inside
   const mv = S.fx, useT = S.clock - mv.useAt, boarding = inCar && mv.entering && mv.useCar === inCar && useT < .4 && !bike;
-  me.visible = !inCar || !!bike || boarding; me.userData.riding = !!bike;
+  me.visible = (!inCar || !!bike || boarding) && !ride.on; me.userData.riding = !!bike;
   if (boarding) { me.position.set(mv.ex, heightAt(mv.ex, mv.ey, player.layer), mv.ey); me.rotation.set(0, -Math.atan2(inCar.y - mv.ey, inCar.x - mv.ex), 0); }
   else if (bike) { me.position.set(player.x - Math.cos(inCar.a) * 4, ph + bike.userData.seat - 2, player.y - Math.sin(inCar.a) * 4); me.rotation.set(bike.userData.body.rotation.x, -inCar.a, 0); }
   else { const j = S.clock - mv.jumpAt; me.position.set(player.x, ph + (j < .6 ? Math.sin(j / .6 * Math.PI) * 7 : 0), player.y); me.rotation.set(0, -player.a, 0); }
@@ -96,12 +98,13 @@ export function draw() {
   const cx = player.x - fx * dist + sx, cz = player.y - fz * dist + sz, ch = Math.max(ph, terrainH(cx, cz));
   camera.position.set(cx, ch + high + (want - dist) * .6, cz);
   camera.lookAt(player.x + fx * (inCar ? 60 : 30) + sx, ph + (inCar ? 16 : 13), player.y + fz * 60 + sz);
+  if (ride.on) { const t = ride.on, h = railH(t.y); camera.position.set(RX + 75, h + 32, t.y - t.dir * 120); camera.lookAt(RX, h + 6, t.y + t.dir * 50); }
   const fc = (window as any).__docksideCam; if (fc) { camera.position.set(fc[0], fc[1], fc[2]); camera.lookAt(fc[3], fc[4], fc[5]); } // ?test screenshots only
   const fov = 62 + speed * .035; if (Math.abs(camera.fov - fov) > .1) { camera.fov = fov; camera.updateProjectionMatrix(); }
   sky.position.copy(camera.position);
   sun.target.position.set(player.x + fx * 220, ph, player.y + fz * 220); sun.position.copy(sun.target.position).addScaledVector(sunDir, 1100);
   updateDaylight(dt, inCar ? { x: inCar.x, y: inCar.y, z: ph, a: inCar.a } : null); updateWeather(dt);
   updatePropLod(camera.position.x, camera.position.z); updateReflections(); drawMarker(now);
-  paintLights(); drawCombat(now); drawSmoke(dt); drawExhaust(dt); tickWind(now / 1000, wx.rain); tickBillboards(now / 1000); drawHeli(now, dt); sound(tyres(dt)); render(speed); takePhoto();
+  paintLights(); drawCombat(now); drawSmoke(dt); drawExhaust(dt); tickWind(now / 1000, wx.rain); tickBillboards(now / 1000); drawTrains(); drawHeli(now, dt); sound(tyres(dt)); render(speed); takePhoto();
   drawMinimap(a);
 }

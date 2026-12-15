@@ -4,6 +4,7 @@ import { nodes, edges } from '../world/roadgraph';
 import { zone } from '../world/districts';
 import { KIND_COLOR } from '../missions/missions';
 import { searchRadius } from '../police/police';
+import { RX, RY0, RY1, STATIONS } from '../world/rail';
 
 let mm: CanvasRenderingContext2D;
 const VIEW = 1800; // world units across the map
@@ -23,6 +24,8 @@ export function drawMinimap(a: number) {
     mm.lineWidth = Math.max(1.5, e.half * 2 * s);
     mm.beginPath(); mm.moveTo(X(A.x), Y(A.y)); mm.lineTo(X(B.x), Y(B.y)); mm.stroke();
   }
+  mm.strokeStyle = '#ff9a62'; mm.lineWidth = 2; mm.setLineDash([5, 4]); mm.beginPath(); mm.moveTo(X(RX), Y(RY0)); mm.lineTo(X(RX), Y(RY1)); mm.stroke(); mm.setLineDash([]);
+  for (const st of STATIONS) { mm.fillStyle = '#ff9a62'; mm.beginPath(); mm.arc(X(st.pad.x), Y(st.pad.y), 3.5, 0, 7); mm.fill(); }
   const md = (o: { x: number; y: number }, c: string, r: number, clamp = false) => {
     let x = X(o.x), y = Y(o.y);
     if (clamp) { x = Math.max(r, Math.min(150 - r, x)); y = Math.max(r, Math.min(150 - r, y)); }

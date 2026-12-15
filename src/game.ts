@@ -11,6 +11,7 @@ import { refreshOffers, updateMissions, failMission } from './missions/missions'
 import { keys } from './state';
 import { settings } from './core/settings';
 import { foodTrucks, tickEvents, resetEvents } from './world/events';
+import { updateTrains, resetTrains, ride } from './vehicles/train';
 
 /** The street right outside the respray garage, the Southside home base. */
 function spawnPoint() {
@@ -29,7 +30,7 @@ export function reset() {
   const sp = spawnPoint();
   S.car = mkCar(sp.p.x, sp.p.y, sp.a, '#ffc247', 'player');
   S.player = { x: S.car.x + 30, y: S.car.y, a: 0, inCar: S.car, layer: 0 };
-  S.cars = [S.car, ...parkedBikes(), ...foodTrucks()]; resetEvents(); for (let i = 0; i < Math.round(45 * settings.gfx.crowd); i++) S.cars.push(trafficCar(150, 1800));
+  S.cars = [S.car, ...parkedBikes(), ...foodTrucks()]; resetEvents(); resetTrains(); for (let i = 0; i < Math.round(45 * settings.gfx.crowd); i++) S.cars.push(trafficCar(150, 1800));
   S.peds = Array.from({ length: Math.round(80 * settings.gfx.crowd) }, () => ped(60, 1200)); S.cops = []; S.heat = 0; S.bust = 0; S.heli = null; S.seen = null; S.searching = false; S.blockT = 0; S.crouch = false; armUp(); S.mission = null; S.wp = null; refreshOffers(); resetFeed();
 }
 
@@ -50,7 +51,8 @@ export function update(dt: number) {
   if (inCar) {
     drive(inCar, dt, (keys.up ? 1 : 0) - (keys.down ? 1 : 0), (keys.right ? 1 : 0) - (keys.left ? 1 : 0), keys.brake, inCar.hp !== undefined && inCar.hp < 30 ? 250 : 330); // a smoking car is slower
     player.x = inCar.x; player.y = inCar.y; player.layer = inCar.layer || 0;
-  } else walkPlayer(dt);
+  } else if (!ride.on) walkPlayer(dt);
+  updateTrains(dt);
   updateTraffic(dt, inCar);
   updatePeds(dt, inCar); tickEvents(dt);
   if (updatePolice(dt, inCar)) { restart(); return; }
