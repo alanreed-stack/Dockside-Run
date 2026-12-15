@@ -45,7 +45,8 @@ export function initCombatView(player: T.Object3D) {
 
 /** Arms pose for the current weapon. */
 export function pose() {
-  const u = me.userData, wi = S.wi; for (let i = 1; i < held.length; i++) held[i].visible = i === wi;
+  const u = me.userData, wi = S.wi, stowed = u.riding && S.clock - S.shotAt > .6; // on the bike the gun comes out only to shoot
+  for (let i = 1; i < held.length; i++) held[i].visible = i === wi && !stowed;
   if (u.rigged) {
     const f = S.fx, t = S.clock;
     u.armed = !!wi; u.twoHand = wi > 1;

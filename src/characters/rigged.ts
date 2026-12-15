@@ -6,6 +6,9 @@ import * as T from 'three';
 import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { getModels, Model } from '../core/assets';
 import { pick } from '../config';
+import { dress, randomOutfit, sexOf, Outfit } from './outfit';
+
+const JO: Outfit = { shirt: '#c8901f', pants: '#262c38', shoes: '#1b1b1e', sleeve: 1, shorts: false, hair: '#1a1512', light: false, style: 'buns' };
 
 export type Move = 'idle' | 'walk' | 'run' | 'sprint' | 'down' | 'getup' | 'aim' | 'armed' | 'shoot' | 'shove' | 'crouch' | 'sneak' | 'ride'
   | 'aim2' | 'shoot2' | 'kick' | 'jump' | 'use' | 'pickup' | 'gawk' | 'chat' | 'sit' | 'dance' | 'hit' | 'push' | 'roll';
@@ -37,13 +40,15 @@ export function riggedPerson(player = false): T.Group {
   const body = clone(model.scene) as T.Object3D, m = new T.Group();
   m.add(body); // the loader already turned it by the manifest's yaw
   // per-person tint on the clothing (materials whose name says so), shared texture
-  const tint = new T.Color(player ? '#c8901f' : pick(SHIRTS));
+  const tint = new T.Color(player ? '#c8901f' : pick(SHIRTS)), base = !!body.getObjectByName('pelvis') && /body-/.test(model.entry.file);
   body.traverse(o => {
     const mesh = o as T.Mesh; if (!mesh.isMesh) return;
     mesh.castShadow = true; mesh.receiveShadow = false; mesh.frustumCulled = false;
     const mat = mesh.material as T.MeshStandardMaterial;
-    if (mat && /shirt|top|cloth|torso|body/i.test(mat.name)) { mesh.material = mat.clone(); (mesh.material as T.MeshStandardMaterial).color.copy(tint); }
+    if (!base && mat && /shirt|top|cloth|torso|body/i.test(mat.name)) { mesh.material = mat.clone(); (mesh.material as T.MeshStandardMaterial).color.copy(tint); }
   });
+  // the Quaternius base bodies get painted-on clothes and hair (outfit.ts); Jo keeps her amber jacket
+  if (base) dress(body, sexOf(model), player ? JO : randomOutfit(sexOf(model), '#' + tint.getHexString()));
   const mixer = new T.AnimationMixer(body), actions: Partial<Record<Move, T.AnimationAction>> = {};
   const clips: T.AnimationClip[] = [...(model.scene.userData.clips || []), ...libraryFor(body)];
   for (const k of Object.keys(CLIP) as Move[]) {

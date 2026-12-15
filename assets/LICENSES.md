@@ -45,10 +45,13 @@ Every downloaded asset goes here: file name, source URL, license.
 
 ## Notes on sources
 Kenney downloads work from this build environment again (2026-12-13). The Kenney City Kit packs (Commercial, Industrial, Suburban) are used for the low and mid-rise buildings; the Roads pack (also CC0) is kept in the project files but not bundled.
-poly.pizza still refuses automated downloads, and Quaternius hosts its files on Google Drive, which is not reachable here.
+poly.pizza still refuses automated downloads. Quaternius packs come from itch.io, which is not reachable from the build machine, so Alan downloaded them.
 
 ## Quaternius Universal Animation Library (CC0 1.0)
 - models/people/ual-anims.glb: the Standard (free) Universal Animation Library by Quaternius, https://quaternius.com/packs/universalanimationlibrary.html, CC0 1.0 (public domain). Taken from UAL1_Standard.glb (no root motion), with the swim, sword, spell and torch clips removed, resampled and meshopt-compressed. Its clips play on any character with the same humanoid skeleton (bone names pelvis, hand_r, and so on).
+
+## Quaternius Universal Base Characters (CC0 1.0)
+- models/people/ubc/body-female.glb, body-male.glb, hair-*.glb, skin-*-light.jpg: the Standard (free) Universal Base Characters kit by Quaternius, https://quaternius.com/packs/universalbasecharacters.html, CC0 1.0. The two Superhero full bodies and six hairstyles (rigged to the head bone), converted from glTF to GLB with textures shrunk to 1024 px JPEG (512 for hair) and the roughness maps dropped. The free kit has no clothes, so src/characters/outfit.ts paints shirts, trousers and shoes on in the shader. These replace the Kenney Mini Characters for Jo and the crowd (the Kenney files stay in the repo as a fallback).
 
 ## Code libraries bundled in the page
 - three.js 0.187.0, MIT license: licenses/three.js-LICENSE.txt (includes the meshopt decoder and loaders from its examples folder).
