@@ -9,6 +9,7 @@ import { getModels, Model } from '../core/assets';
 import { paintKey, paintMaterial } from './car-paint';
 import { cls } from './classes';
 import { bikeMesh } from './bike-mesh';
+import { carLife } from './car-anim';
 
 // side profile extruded across the width, with rounded edges
 function hull(pts: number[][], width: number, bevel: number) {
@@ -119,6 +120,7 @@ export function motion(c: Car, m: T.Object3D, dt: number) {
   if ((c.hit || 0) > u.lh + .3) u.bobV -= 30; if (accel < -900) u.bobV -= 8; u.lh = c.hit || 0;
   const sdt = Math.min(dt, .033); u.bobV += (-u.bob * 160 - u.bobV * 9) * sdt; u.bob += u.bobV * sdt;
   u.body.position.y = u.by0 + Math.max(-1.6, Math.min(1.2, u.bob)) + (Math.abs(speed) > 60 ? Math.sin(performance.now() / 47 + c.x) * .06 : 0);
+  carLife(c, m, dt, u.ps, accel);
 }
 
 /** A driver's door, swung open and shut over 0.6 s after Jo gets in or out. side: +1 or -1, which side of the car. */

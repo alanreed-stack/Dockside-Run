@@ -10,9 +10,11 @@ export interface Car {
   flee?: { x: number; y: number } | null; // a story car running for this spot
   block?: boolean;                 // a roadblock cruiser, parked across the road
   search?: { x: number; y: number } | null; // where a searching cop is heading
+  sig?: number;    // turn signal: -1 or +1 for the side it blinks on, 0 off
+  wait?: number; honk?: number; lc?: number; // AI traffic: seconds stuck behind someone, horn cooldown, lane-change easing
 }
 /** AI driving state: edge index, travel direction (1 = a to b), distance from the start node, lane. */
-export interface Nav { e: number; dir: number; s: number; lane: number }
+export interface Nav { e: number; dir: number; s: number; lane: number; next?: Nav }
 export interface Ped {
   x: number; y: number; a: number; v: number; c: string; scare: number; down?: number; shot?: boolean; act?: string; actT?: number; // act: 'crouch' (ducking), 'gawk', 'chat' or 'wait' for actT seconds // shot: hit by a bullet or a car, taken away when down runs out
   e: number; dir: number; s: number; side: number; // sidewalk position on the road graph

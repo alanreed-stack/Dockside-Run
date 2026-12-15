@@ -14,6 +14,15 @@ export function beep(f: number, d = .1) {
   } catch (e) { /* no audio */ }
 }
 
+/** A car horn: two detuned square tones through a low-pass, a short double toot. */
+export function honk() {
+  if (!snd || audio.mute || S.paused) return;
+  const t = ac.currentTime, g = ac.createGain(), f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 1400;
+  g.gain.value = 0; f.connect(g).connect(snd.out);
+  for (const [a, b] of [[0, .16], [.24, .55]]) { g.gain.setValueAtTime(.05, t + a); g.gain.setValueAtTime(0, t + b); }
+  for (const hz of [392, 494]) { const o = ac.createOscillator(); o.type = 'square'; o.frequency.value = hz; o.connect(f); o.start(t); o.stop(t + .6); }
+}
+
 /** Filtered noise burst, used for gunshots and wrecks. */
 export function bang(vol: number, freq: number, len: number) {
   if (!snd || audio.mute) return;

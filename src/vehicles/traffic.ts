@@ -4,7 +4,7 @@ import { S, Car, Nav } from '../state';
 import { nodes, edges, edgePoint, heightAt, project, rampT, GEdge, LANE } from '../world/roadgraph';
 import { solid, tryMove } from '../world/collision';
 import { mustStop } from '../world/traffic-lights';
-import { beep } from '../audio/sound';
+import { beep, honk } from '../audio/sound';
 import { addHeat } from '../police/police';
 import { hurtCar } from '../combat/weapons';
 import { VKind, trafficKind, cls } from './classes';
@@ -85,13 +85,38 @@ function pickNext(n: Nav) {
   return { e: ni, dir, s: 0, lane: Math.min(n.lane, lanesPerDir(ne) - 1) };
 }
 
+/** Which side a car turns to going from edge e (dir) onto nav n: +1 toward its local +z side, -1 the other, 0 straight on. */
+function turnSide(e: GEdge, dir: number, n: Nav) {
+  const ne = edges[n.e], ax = e.dx * dir, ay = e.dy * dir, bx = ne.dx * n.dir, by = ne.dy * n.dir;
+  const cr = (ax * by - ay * bx) / (Math.hypot(ax, ay) * Math.hypot(bx, by) || 1);
+  return n.e === e.id ? 1 : Math.abs(cr) < .3 ? 0 : Math.sign(cr);
+}
+
 function steerTraffic(c: Car, dt: number, blocked: boolean) {
   const n = c.nav, e = edges[n.e], end = endNode(e, n.dir);
   const stop = blocked || c.hit > 0 || mustStop(end, e.dx * n.dir, e.dy * n.dir, e.len - n.s);
+  // pick the next road a little early, so the blinker comes on before the turn
+  if (!n.next && e.len - n.s < 110) { n.next = pickNext(n); c.sig = turnSide(e, n.dir, n.next); }
   if (!stop) n.s += c.v * dt;
-  if (n.s >= e.len) { const over = n.s - e.len; Object.assign(n, pickNext(n)); n.s = over; if (edges[n.e].elevated !== e.elevated) c.v = edges[n.e].elevated ? Math.max(c.v, 150) : Math.min(c.v, 120); }
-  const q = lanePoint(n), dx = q.x - c.x, dy = q.y - c.y, k = Math.min(1, dt * 6);
-  if (Math.hypot(dx, dy) > 1.5) c.a = Math.atan2(dy, dx);
+  if (n.s >= e.len) {
+    const over = n.s - e.len, nx = n.next || pickNext(n);
+    Object.assign(n, { e: nx.e, dir: nx.dir, s: over, lane: nx.lane, next: undefined });
+    if (edges[n.e].elevated !== e.elevated) c.v = edges[n.e].elevated ? Math.max(c.v, 150) : Math.min(c.v, 120);
+  }
+  if (c.sig && !n.next && !c.lc && n.s > 35) c.sig = 0; // turn done
+  // stuck behind a car for a while on a road with room: signal, then move over a lane
+  const per = lanesPerDir(edges[n.e]);
+  if (blocked && per > 1 && !c.lc && edges[n.e].len - n.s > 70) {
+    c.wait = (c.wait || 0) + dt;
+    if (c.wait > 1.2) {
+      const l2 = n.lane > 0 ? n.lane - 1 : n.lane + 1, q2 = lanePoint({ ...n, lane: l2, s: n.s }), fx = Math.cos(c.a), fy = Math.sin(c.a);
+      const clear = !S.cars.some(o => { if (o === c) return false; const dx = o.x - q2.x, dy = o.y - q2.y, f = dx * fx + dy * fy; return f > -35 && f < 60 && Math.abs(dx * -fy + dy * fx) < 10; });
+      if (clear) { const q1 = lanePoint(n); c.sig = Math.sign(-(q2.x - q1.x) * fy + (q2.y - q1.y) * fx) || 1; n.lane = l2; c.lc = 1.4; c.wait = 0; }
+    }
+  } else if (!blocked) c.wait = 0;
+  if (c.lc) { c.lc = Math.max(0, c.lc - dt); if (!c.lc && !n.next) c.sig = 0; }
+  const q = lanePoint(n), dx = q.x - c.x, dy = q.y - c.y, k = Math.min(1, dt * (c.lc ? 1.8 : 6));
+  if (Math.hypot(dx, dy) > 1.5) c.a = c.lc ? Math.atan2(e.dy * n.dir, e.dx * n.dir) + Math.max(-.25, Math.min(.25, Math.atan2(dy, dx) - Math.atan2(e.dy * n.dir, e.dx * n.dir))) : Math.atan2(dy, dx);
   c.x += dx * k; c.y += dy * k; c.layer = navLayer(n);
 }
 
@@ -106,6 +131,11 @@ export function updateTraffic(dt: number, inCar: Car | null) {
     const blocked = cars.some(o => {
       if (o === c || (o.layer || 0) !== cl) return false; const dx = o.x - c.x, dy = o.y - c.y, f = dx * fx + dy * fy; return f > 0 && f < 52 && Math.abs(dx * -fy + dy * fx) < 16;
     }) || (!player.inCar && layer === cl && (() => { const dx = player.x - c.x, dy = player.y - c.y, f = dx * fx + dy * fy; return f > 0 && f < 52 && Math.abs(dx * -fy + dy * fx) < 16; })());
+    // a driver kept waiting by the player leans on the horn
+    const byYou = (() => { const o = player.inCar || player; if ((player.inCar ? player.inCar.layer || 0 : layer) !== cl) return false; const dx = o.x - c.x, dy = o.y - c.y, f = dx * fx + dy * fy; return f > 0 && f < 52 && Math.abs(dx * -fy + dy * fx) < 16; })();
+    c.honk = Math.max(0, (c.honk || 0) - dt);
+    if (byYou && c.v < 5 && (c.wait || 0) > 1.6 && !c.honk && Math.hypot(c.x - player.x, c.y - player.y) < 400) { honk(); c.honk = 4 + Math.random() * 3; }
+    if (byYou && blocked) c.wait = (c.wait || 0) + dt;
     steerTraffic(c, dt, blocked);
   }
   if (inCar) for (const c of cars) {

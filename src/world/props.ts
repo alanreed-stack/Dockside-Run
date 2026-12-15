@@ -85,13 +85,20 @@ function canopyGeo() {
   g.computeVertexNormals(); return g;
 }
 
+/** Wind on the tree crowns: x strength, y rain (storms blow harder), z time. Set each frame by tickWind. */
+const windU = { value: new T.Vector3(1, 0, 0) };
+export function tickWind(t: number, rain: number) { windU.value.set(1, rain, t); }
+
 /** Leaf green that varies from tree to tree (from a hash of where the tree stands). */
 function canopyMat() {
   const m = new T.MeshStandardMaterial({ color: lin('#4e7d32'), flatShading: true, roughness: .85 });
   m.onBeforeCompile = s => {
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vLeaf;')
+    s.uniforms.uWind = windU;
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vLeaf;\nuniform vec3 uWind;')
       .replace('#include <begin_vertex>', `#include <begin_vertex>
 vec2 lp=instanceMatrix[3].xz;float lh=fract(sin(dot(lp,vec2(12.9898,78.233)))*43758.5453);
+float lw=uWind.x*(1.+uWind.y*2.5),lt=uWind.z+lh*6.3;
+transformed.xz+=vec2(sin(lt*1.3)+.4*sin(lt*3.1),cos(lt*1.1)+.3*sin(lt*2.7))*lw*.045*clamp(position.y+.6,0.,1.6);
 vLeaf=mix(vec3(.8,.9,.7),vec3(1.12,1.04,.8),lh)*(.92+.16*fract(lh*7.3))*(.85+.3*clamp(position.y*.5+.5,0.,1.));`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vLeaf;')
       .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb*=vLeaf;');

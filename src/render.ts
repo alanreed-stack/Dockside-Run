@@ -1,5 +1,8 @@
 // Per-frame drawing: syncs meshes to game objects, moves the camera, then renders.
 import * as T from 'three';
+import { drawExhaust } from './vehicles/car-anim';
+import { tickWind } from './world/props';
+import { wx } from './core/look';
 import { angDiff } from './config';
 import { S, Car, Ped } from './state';
 import { damageCar, drawSmoke } from './vehicles/damage-view';
@@ -95,6 +98,6 @@ export function draw() {
   sun.target.position.set(player.x + fx * 220, ph, player.y + fz * 220); sun.position.copy(sun.target.position).addScaledVector(sunDir, 1100);
   updateDaylight(dt, inCar ? { x: inCar.x, y: inCar.y, z: ph, a: inCar.a } : null); updateWeather(dt);
   updatePropLod(camera.position.x, camera.position.z); updateReflections(); drawMarker(now);
-  paintLights(); drawCombat(now); drawSmoke(dt); drawHeli(now, dt); sound(tyres(dt)); render(speed);
+  paintLights(); drawCombat(now); drawSmoke(dt); drawExhaust(dt); tickWind(now / 1000, wx.rain); drawHeli(now, dt); sound(tyres(dt)); render(speed);
   drawMinimap(a);
 }
