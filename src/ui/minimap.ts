@@ -4,6 +4,7 @@ import { nodes, edges } from '../world/roadgraph';
 import { zone } from '../world/districts';
 import { KIND_COLOR } from '../missions/missions';
 import { searchRadius } from '../police/police';
+import { colorblind, KIND_LETTER } from './access';
 import { RX, RY0, RY1, STATIONS } from '../world/rail';
 
 let mm: CanvasRenderingContext2D;
@@ -37,5 +38,11 @@ export function drawMinimap(a: number) {
   const [gx, gy, gw, gh] = zone('garage').rect;
   md({ x: gx + gw / 2, y: gy + gh / 2 }, '#3ddc91', 3, true); crates.forEach(c => c.wait <= 0 && md(c, c.kind === 'health' ? '#ff8fb0' : '#9fd4ff', 2));
   cops.forEach(c => md(c, '#ff4d42', 3)); S.offers.forEach(o => md(o, KIND_COLOR[o.kind as keyof typeof KIND_COLOR], 4, true)); if (job) md(job, S.mission ? KIND_COLOR[S.mission.kind as keyof typeof KIND_COLOR] : '#ffc247', 5, true); if (S.wp) md(S.wp, '#ff5ad1', 4, true); md(player, '#fff', 3);
+  // colour-blind mode: a letter on each job marker too
+  if (colorblind()) {
+    mm.font = 'bold 8px system-ui'; mm.textAlign = 'center'; mm.textBaseline = 'middle'; mm.fillStyle = '#000';
+    const letter = (o: { x: number; y: number }, k: string) => { const x = Math.max(4, Math.min(146, X(o.x))), y = Math.max(4, Math.min(146, Y(o.y))); mm.fillText(KIND_LETTER[k] || '', x, y + .5); };
+    if (job && S.mission) letter(job, S.mission.kind); else S.offers.forEach(o => letter(o, o.kind));
+  }
   mm.strokeStyle = '#fff'; mm.lineWidth = 2; mm.beginPath(); mm.moveTo(75, 75); mm.lineTo(75 + Math.cos(a) * 10, 75 + Math.sin(a) * 10); mm.stroke();
 }

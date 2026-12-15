@@ -28,6 +28,8 @@ export const settings = {
   gfx: { preset: 'high', ...PRESETS.high } as Gfx,
   time: 'auto' as TimeMode,
   weather: 'auto' as WeatherMode,
+  keys: {} as Record<string, string>, // changed key bindings (ui/keymap.ts)
+  access: { colorblind: false, reduceMotion: false, bigText: false },
 };
 
 const listeners: (() => void)[] = [];
@@ -39,7 +41,7 @@ export function loadSettings() {
   if (saved) {
     // a named preset always takes its current values, so tuning a preset reaches saved players too
     const p = saved.gfx?.preset, gfx = p in PRESETS ? { preset: p, ...PRESETS[p as keyof typeof PRESETS] } : { ...settings.gfx, ...saved.gfx };
-    Object.assign(settings, saved, { gfx });
+    Object.assign(settings, saved, { gfx, keys: saved.keys || {}, access: { ...settings.access, ...saved.access } });
   }
   else {
     let old: string | null = null; try { old = localStorage.getItem('dockside-gfx'); } catch (e) { /* storage blocked */ }
@@ -47,9 +49,10 @@ export function loadSettings() {
   }
 }
 
-export function saveSettings() {
+/** Saves; notify=false skips rebuilding the graphics (for options that don't touch them). */
+export function saveSettings(notify = true) {
   try { localStorage.setItem(KEY, JSON.stringify(settings)); } catch (e) { /* storage blocked */ }
-  for (const f of listeners) f();
+  if (notify) for (const f of listeners) f();
 }
 
 export function applyPreset(p: Exclude<Preset, 'custom'>, save = true) {

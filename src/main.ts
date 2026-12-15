@@ -17,6 +17,7 @@ import { truckSpots, gameState } from './world/events';
 import { billboardSpots } from './world/billboards';
 import { STATIONS } from './world/rail';
 import { trains, ride } from './vehicles/train';
+import { initAccess } from './ui/access';
 import { initPhone, tickPhone } from './ui/phone';
 import { tickFeed } from './ui/feed';
 import { tickRadio } from './audio/radio';
@@ -76,7 +77,7 @@ async function start() {
   initDaylight();
   initWeather();
   initReflections();
-  initSettingsMenu(); initShopMenu(); initPause(); initPhone();
+  initAccess(); initSettingsMenu(); initShopMenu(); initPause(); initPhone();
   initTyres();
   addSoundButton();
   initCombatView(me); initDamageView(); initHeliView();

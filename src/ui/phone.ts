@@ -13,6 +13,7 @@ import { toast } from './hud';
 import { favour, FAVOURS } from './phone-calls';
 import { truckSpots, gameState } from '../world/events';
 import { snapPhoto, photos } from './camera';
+import { isKey } from './keymap';
 import { RX, RY0, RY1, STATIONS as RAIL } from '../world/rail';
 
 const TABS = ['Map', 'Jobs', 'Contacts', 'Squawk', 'Radio', 'Camera'] as const;
@@ -52,7 +53,7 @@ export function initPhone() {
   $('ping').onclick = () => { togglePhone(true); show(TABS.indexOf('Squawk')); };
   addEventListener('keydown', e => {
     if (!S.running || S.paused || e.repeat) return;
-    if (e.code === 'KeyT') togglePhone();
+    if (isKey('phone', e.code)) togglePhone();
     else if (open && e.code.startsWith('Digit')) { const n = +e.code.slice(5); if (n >= 1 && n <= TABS.length) show(n - 1); }
   });
 }

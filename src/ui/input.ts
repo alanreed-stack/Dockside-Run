@@ -6,7 +6,8 @@ import { S, keys } from '../state';
 import { useVehicle } from '../vehicles/traffic';
 import { swap, shove, crouch } from '../combat/weapons';
 
-const map: Record<string, string> = { KeyW: 'up', ArrowUp: 'up', KeyS: 'down', ArrowDown: 'down', KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right', Space: 'brake', KeyE: 'use', KeyF: 'fire', KeyQ: 'swap', KeyR: 'aim', ShiftLeft: 'aim', KeyG: 'shove', KeyC: 'crouch', KeyN: 'radio' };
+import { keyMap, buildKeyMap } from './keymap';
+const ONESHOT_ELSEWHERE = ['phone', 'shop']; // handled by the phone and the shop menu
 
 /** True while the game takes input: started and not paused. */
 export const live = () => S.running && !S.paused;
@@ -22,11 +23,12 @@ export function act(k: string) {
 }
 
 export function initInput(cv: HTMLCanvasElement) {
+  buildKeyMap();
   addEventListener('keydown', e => {
-    const k = map[e.code]; if (!k || !live()) return; e.preventDefault();
+    const k = keyMap[e.code]; if (!k || ONESHOT_ELSEWHERE.includes(k) || !live()) return; e.preventDefault();
     if (!e.repeat) act(k); keys[k] = 1;
   });
-  addEventListener('keyup', e => { const k = map[e.code]; if (k) keys[k] = 0; });
+  addEventListener('keyup', e => { const k = keyMap[e.code]; if (k) keys[k] = 0; });
   addEventListener('blur', () => { for (const k in keys) keys[k] = 0; });
   document.querySelectorAll<HTMLButtonElement>('#pad button').forEach(b => {
     const k = b.dataset.k!;

@@ -4,6 +4,7 @@ import { drawExhaust } from './vehicles/car-anim';
 import { dressTruck } from './vehicles/truck-dress';
 import { tickBillboards } from './world/billboards';
 import { takePhoto } from './ui/camera';
+import { reduced } from './ui/access';
 import { drawTrains, ride } from './vehicles/train';
 import { RX, railH } from './world/rail';
 import { tickWind } from './world/props';
@@ -100,7 +101,7 @@ export function draw() {
   camera.lookAt(player.x + fx * (inCar ? 60 : 30) + sx, ph + (inCar ? 16 : 13), player.y + fz * 60 + sz);
   if (ride.on) { const t = ride.on, h = railH(t.y); camera.position.set(RX + 75, h + 32, t.y - t.dir * 120); camera.lookAt(RX, h + 6, t.y + t.dir * 50); }
   const fc = (window as any).__docksideCam; if (fc) { camera.position.set(fc[0], fc[1], fc[2]); camera.lookAt(fc[3], fc[4], fc[5]); } // ?test screenshots only
-  const fov = 62 + speed * .035; if (Math.abs(camera.fov - fov) > .1) { camera.fov = fov; camera.updateProjectionMatrix(); }
+  const fov = reduced() ? 62 : 62 + speed * .035; if (Math.abs(camera.fov - fov) > .1) { camera.fov = fov; camera.updateProjectionMatrix(); }
   sky.position.copy(camera.position);
   sun.target.position.set(player.x + fx * 220, ph, player.y + fz * 220); sun.position.copy(sun.target.position).addScaledVector(sunDir, 1100);
   updateDaylight(dt, inCar ? { x: inCar.x, y: inCar.y, z: ph, a: inCar.a } : null); updateWeather(dt);

@@ -3,6 +3,7 @@
 import { $ } from '../config';
 import { S, keys } from '../state';
 import { audio } from '../audio/sound';
+import { ACTIONS, keyOf, keyName } from './keymap';
 
 let panel: HTMLDivElement, wipeArmed = false;
 
@@ -27,10 +28,11 @@ function render() {
   panel.innerHTML = '<h2>Paused</h2>';
   const add = (label: string, cls: string, on: () => void) => { const b = document.createElement('button'); b.textContent = label; b.className = cls; b.onclick = on; panel.appendChild(b); return b; };
   add('Resume', 'big', () => setPaused(false));
-  add('Graphics', '', () => { setPaused(false); ($('gfx') as HTMLButtonElement).click(); });
+  add('Settings and keys', '', () => { setPaused(false); ($('gfx') as HTMLButtonElement).click(); });
   add(`Sound: ${audio.mute ? 'Off' : 'On'}`, '', () => { ($('snd') as HTMLButtonElement)?.click(); render(); });
   const t = document.createElement('table'); t.innerHTML = '<tr><th></th><th>Keyboard</th><th>Controller</th></tr>';
-  for (const [what, kb, pad] of CONTROLS) { const r = t.insertRow(); for (const v of [what, kb, pad]) r.insertCell().textContent = v; }
+  for (const [what, kb0, pad] of CONTROLS) {
+    const act = ACTIONS.find(a => a[1] === what || (what === 'Drive / walk' && a[0] === 'up')), kb = act && what !== 'Drive / walk' && what !== 'Fire' && what !== 'Aim' ? keyName(keyOf(act[0])) + (what === 'Phone' ? ' (then 1-6 for its tabs)' : what === 'Radio station' ? ', in a car' : '') : kb0; const r = t.insertRow(); for (const v of [what, kb, pad]) r.insertCell().textContent = v; }
   panel.appendChild(t);
   add(wipeArmed ? 'Click again to wipe your save and start over' : 'New game', wipeArmed ? 'danger' : '', () => {
     if (!wipeArmed) { wipeArmed = true; render(); return; }

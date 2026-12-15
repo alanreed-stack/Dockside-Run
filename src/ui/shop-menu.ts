@@ -1,6 +1,7 @@
 // The Big Clutch shop panel. A Shop button shows in the stats box while Jo is at the garage; B opens it too.
 // The game keeps running behind it (like the graphics menu), so it closes if Jo drives off.
 import { $ } from '../config';
+import { isKey, keyName, keyOf } from './keymap';
 import { S } from '../state';
 import { UPGRADES, up, nextPrice, buy, buyAmmo, AMMO_PRICE, atGarage, contractsDone } from '../missions/shop';
 import { guns } from '../combat/weapons';
@@ -39,7 +40,7 @@ export function initShopMenu() {
   btn.style.cssText = 'margin-top:6px;margin-left:4px;padding:3px 8px;background:#3ddc91;color:#062b19;font-size:12px;font-weight:700';
   $('gfx').parentElement!.appendChild(btn); btn.onclick = () => toggle();
   addEventListener('keydown', e => {
-    if (e.code === 'KeyB' && !e.repeat && S.running && !S.paused) toggle();
+    if (isKey('shop', e.code) && !e.repeat && S.running && !S.paused) toggle();
     if (e.key === 'Escape' && panel.style.display === 'block') toggle(false);
   });
 }
@@ -48,7 +49,7 @@ let wasHere = false;
 /** Called every frame: shows the button at the garage, hints once on arrival, closes the panel on leaving. */
 export function tickShop() {
   const here = atGarage(); btn.hidden = !here;
-  if (here && !wasHere && !S.mission) toast('Big Clutch Garage: press B to shop');
+  if (here && !wasHere && !S.mission) toast(`Big Clutch Garage: press ${keyName(keyOf('shop'))} to shop`);
   if (!here && panel.style.display === 'block') toggle(false);
   wasHere = here;
 }
