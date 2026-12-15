@@ -13,6 +13,8 @@ import { initWeather } from './core/weather';
 import { initSettingsMenu } from './ui/settings-menu';
 import { initShopMenu, tickShop } from './ui/shop-menu';
 import { initPause } from './ui/pause';
+import { truckSpots, gameState } from './world/events';
+import { billboardSpots } from './world/billboards';
 import { initPhone, tickPhone } from './ui/phone';
 import { tickFeed } from './ui/feed';
 import { tickRadio } from './audio/radio';
@@ -93,5 +95,5 @@ async function start() {
   requestAnimationFrame(loop);
 
   // Hooks for automated tests (only with ?test in the URL): game state, held keys, and a fixed-step update.
-  if (new URLSearchParams(location.search).has('test')) Object.assign(window, { __dockside: S, __docksideKeys: keys, __docksideStep: (dt: number) => { update(dt); tickTalk(dt); }, __docksideNav: { nodes, edges, route, nearestNode, heightAt }, __docksideRefresh: refreshOffers, __docksideSolid: solid, __docksideTryMove: tryMove, __docksideRenderer: renderer, __docksideScene: scene, __docksidePeach: peachDoor, __docksidePeachLot: peachLot, __docksideBenches: benchSpots });
+  if (new URLSearchParams(location.search).has('test')) Object.assign(window, { __dockside: S, __docksideKeys: keys, __docksideStep: (dt: number) => { update(dt); tickTalk(dt); }, __docksideNav: { nodes, edges, route, nearestNode, heightAt }, __docksideRefresh: refreshOffers, __docksideSolid: solid, __docksideTryMove: tryMove, __docksideRenderer: renderer, __docksideScene: scene, __docksidePeach: peachDoor, __docksidePeachLot: peachLot, __docksideBenches: benchSpots, __docksideEvents: { truckSpots, billboardSpots, gameState } });
 }

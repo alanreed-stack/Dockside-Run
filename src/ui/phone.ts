@@ -11,8 +11,10 @@ import { posts, readAll } from './feed';
 import { STATIONS, station, tune, nowPlaying } from '../audio/radio';
 import { toast } from './hud';
 import { favour, FAVOURS } from './phone-calls';
+import { truckSpots, gameState } from '../world/events';
+import { snapPhoto, photos } from './camera';
 
-const TABS = ['Map', 'Jobs', 'Contacts', 'Squawk', 'Radio'] as const;
+const TABS = ['Map', 'Jobs', 'Contacts', 'Squawk', 'Radio', 'Camera'] as const;
 const NAMES: Record<string, string> = { courier: 'Courier job', fare: 'Fare', race: 'Street race', repo: 'Repo job', story: 'Story', contract: 'Contract' };
 let tab = 0, open = false, mapC: HTMLCanvasElement, lastDraw = 0;
 let bounds = { x0: 0, y0: 0, s: 1 };
@@ -91,6 +93,11 @@ function render(full: boolean) {
     }
   } else if (t === 'Squawk') {
     for (const p of posts) { const r = el('div', '', 'post'); r.append(el('b', p.who), el('span', p.text), el('i', `♥ ${p.likes}`)); body.append(r); }
+  } else if (t === 'Camera') {
+    const b = el('button', '📸 Take a photo', 'row'); b.onclick = () => { togglePhone(false); setTimeout(snapPhoto, 60); }; body.append(b);
+    body.append(el('p', 'The phone puts itself away for the shot. Photos save to your downloads, and you can post them to Squawk.', 'hint'));
+    const grid = el('div', '', 'photos'); for (const src of photos) { const i = document.createElement('img'); i.src = src; grid.append(i); } body.append(grid);
+    if (!photos.length) body.append(el('p', 'No photos yet.'));
   } else {
     body.append(el('p', S.player.inCar ? nowPlaying() : 'Get in a car to listen.', 'np'));
     const off = el('button', 'Off', 'row' + (station() < 0 ? ' on' : '')); off.onclick = () => { tune(-1); render(true); }; body.append(off);
@@ -109,6 +116,8 @@ function drawMap() {
   }
   const dot = (o: { x: number; y: number }, c: string, r: number) => { g.fillStyle = c; g.beginPath(); g.arc(X(o.x), Y(o.y), r, 0, 7); g.fill(); };
   const [gx, gy, gw, gh] = zone('garage').rect; dot({ x: gx + gw / 2, y: gy + gh / 2 }, '#3ddc91', 4);
+  truckSpots.forEach(t => dot(t, '#ffb03a', 2.5));
+  if (gameState.on) { const [sx, sy] = zone('stadium').dome!; g.strokeStyle = '#ffd84a'; g.lineWidth = 2; g.beginPath(); g.arc(X(sx), Y(sy), 9, 0, 7); g.stroke(); }
   if (S.mission && S.job) dot(S.job, KIND_COLOR[S.mission.kind as keyof typeof KIND_COLOR], 5);
   else S.offers.forEach(o => dot(o, KIND_COLOR[o.kind as keyof typeof KIND_COLOR], 4));
   S.cops.forEach(c => dot(c, '#ff4d42', 2.5));

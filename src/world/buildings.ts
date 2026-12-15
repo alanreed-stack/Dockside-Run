@@ -12,6 +12,7 @@ import { facadeMaterial, PROC_STYLES } from './facade-shader';
 import { kitFor, placeKit, finishKits } from './kit-buildings';
 import { addSign, finishSigns, BRANDS } from './signs';
 import { chunkVersion } from './prop-models';
+import { roofBoard, finishBillboards } from './billboards';
 
 function facade(wall: string, glass: string[], cols: number, rows: number, frame: number, mural = false) {
   const lit: number[][] = [];
@@ -77,13 +78,15 @@ export function buildBuildings() {
   // lots built from the Kenney kits: the box version is only drawn far from the camera
   const farFacades = styles.map(() => new ChunkedGeo()), farRoofs = new ChunkedGeo(), farShingles = new ChunkedGeo();
   const units: Inst[] = [], parapets: Inst[] = [], awnings: Inst[][] = [[], [], []], tanks: Inst[] = [], legs: Inst[] = [], masts: Inst[] = [], beacons: Inst[] = [], ledges: Inst[] = [];
+  let li = 0;
   for (const l of lots) {
-    const top = l.base + l.h, ry = -l.rot, kit = kitFor(l);
+    const top = l.base + l.h, ry = -l.rot, kit = kitFor(l); li++;
     if (kit) {
       const f = placeKit(l, kit), kh = l.base + f.height;
       walls(farFacades[l.style].at(l.cx, l.cy), l, kh);
       if (l.pitched) gable(farShingles, l, kh); else farRoofs.at(l.cx, l.cy).quadF(UP, corner(l, -1, 1, kh), corner(l, 1, 1, kh), corner(l, 1, -1, kh), corner(l, -1, -1, kh));
       if ((kit === 'commercial' || kit === 'tower') && l.shops) addSign(f.x, f.base + f.floor, f.z, f.nx, f.nz, f.w * .62, f.base);
+      roofBoard(l, li, kh, f.nx, f.nz, l.d / 2);
       continue;
     }
     // tall towers step back once or twice on the way up, with a ledge at each step
@@ -96,6 +99,7 @@ export function buildBuildings() {
     } else tiers.push([l, top]);
     for (const [t, y] of tiers) walls(facades[l.style].at(l.cx, l.cy), t, y);
     const [roofLot] = tiers[tiers.length - 1];
+    roofBoard(l, li, top, l.side * l.box.s, -l.side * l.box.c, l.d / 2);
     if (l.pitched) gable(shingles, l, top); // gable roof along the long side
     else {
       const ox = (u: number, v: number) => [l.cx + l.box.c * u - l.box.s * v, l.cy + l.box.s * u + l.box.c * v];
@@ -135,7 +139,7 @@ export function buildBuildings() {
   styles.forEach((m, i) => facades[i].add(m));
   const far = (list: T.Mesh[]) => list.forEach(o => { const c = o.geometry.boundingSphere!.center; chunkVersion(o, c.x, c.z, false); });
   styles.forEach((m, i) => far(farFacades[i].add(m))); far(farRoofs.add(mat('#57544f'))); far(farShingles.add(mat('#5a3f36', .9)));
-  finishKits(); finishSigns();
+  finishKits(); finishSigns(); finishBillboards();
   roofs.add(mat('#57544f')); shingles.add(mat('#5a3f36', .9));
   const fronts = canvasTex(512, 64, x => {
     x.fillStyle = '#2b2724'; x.fillRect(0, 0, 512, 64);

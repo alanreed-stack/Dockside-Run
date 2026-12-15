@@ -12,7 +12,7 @@ export const readAll = () => { unread = 0; ping(); };
 const HANDLES = ['@peachfuzz404', '@grits_n_bits', '@MARTA_mike', '@kudzuqueen', '@l5p_skater', '@sweettea_tia', '@beltline_bae', '@connector_carl',
   '@westend_wes', '@o4w_otis', '@buckhead_brynn', '@midtown_maya', '@hotlanta_hank', '@pothole_patrol', '@yall_ok', '@dirtyspritegranny'];
 const pickOf = <T>(a: T[]) => a[(Math.random() * a.length) | 0];
-const where = () => DIST[districtAt(S.player.x, S.player.y)].name;
+export const where = () => DIST[districtAt(S.player.x, S.player.y)].name;
 
 // what people say when Jo does something; {d} is the district she's in
 const EVENTS: Record<string, string[]> = {
@@ -26,6 +26,8 @@ const EVENTS: Record<string, string[]> = {
   race: ['street race through {d} just now. whoever won, my ears are still ringing', 'saw a car fly past at like 120 in {d}. respect but also no'],
   job: ['shout out to the courier who got my order across town in record time', 'my rideshare driver drove like they were in a movie. 5 stars?', 'Big Clutch Garage got my car back to me in one piece. unlike last time'],
   shove: ['some lady in a yellow jacket just shoved a guy into a hedge in {d}', 'saw a scuffle on the sidewalk in {d}. y\'all chill'],
+  game: ['Kudzu home game tonight. Downtown is already parked solid 🌿', 'green and gold everywhere around the Dome. LET\'S GO KUDZU', 'gave up driving to the game, walking from Midtown. pray for me', 'tailgate smoke so thick by the Dome you can see it from the Connector'],
+  trucks: ['the taco truck on the BeltLine has a line 40 deep and honestly worth it', 'Smoke Signals BBQ is parked by the trail today. you\'re welcome', 'the grilled cheese truck guy called me "boss" and I\'ve never felt so seen', 'food truck row on the BeltLine is back. my wallet says no, my heart says yes'],
   storm: ['the sky over the city just turned green. stay in y\'all ⛈️', 'roads are a river already. classic summer storm', 'thunder so loud my dog is under the fridge'],
 };
 const CHAPTER = ['heard Big Clutch is mixed up in something. good for Mari honestly', 'word around the Ward is Lenny Vale is not happy', 'something\'s going on down at the docks. lot of trucks at 3am',

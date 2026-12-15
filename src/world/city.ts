@@ -9,6 +9,7 @@ import { buildPeachline } from './peachline';
 import { buildProps } from './props';
 import { buildTrafficLights } from './traffic-lights';
 import { addSolid } from './collision';
+import { planEvents } from './events';
 
 export function buildCity() {
   buildTerrain();
@@ -21,4 +22,5 @@ export function buildCity() {
   buildPeachline();
   buildProps();
   buildTrafficLights();
+  planEvents();
 }

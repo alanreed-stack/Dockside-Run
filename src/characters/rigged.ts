@@ -34,13 +34,13 @@ function libraryFor(body: T.Object3D) {
 export const riggedReady = () => getModels('people').length > 0;
 
 /** A new animated person; the player gets the "jo" model when there is one. Faces +x like the code-built people. */
-export function riggedPerson(player = false): T.Group {
+export function riggedPerson(player = false, shirt?: string): T.Group {
   const list = player && getModels('jo').length ? getModels('jo') : getModels('people');
   const model: Model = player ? list[0] : pick(list);
   const body = clone(model.scene) as T.Object3D, m = new T.Group();
   m.add(body); // the loader already turned it by the manifest's yaw
   // per-person tint on the clothing (materials whose name says so), shared texture
-  const tint = new T.Color(player ? '#c8901f' : pick(SHIRTS)), base = !!body.getObjectByName('pelvis') && /body-/.test(model.entry.file);
+  const tint = new T.Color(player ? '#c8901f' : shirt || pick(SHIRTS)), base = !!body.getObjectByName('pelvis') && /body-/.test(model.entry.file);
   body.traverse(o => {
     const mesh = o as T.Mesh; if (!mesh.isMesh) return;
     mesh.castShadow = true; mesh.receiveShadow = false; mesh.frustumCulled = false;

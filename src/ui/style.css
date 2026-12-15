@@ -76,3 +76,6 @@ button{font:inherit;font-weight:700;border:0;border-radius:10px;cursor:pointer}
 #pause table{width:100%;border-collapse:collapse;margin:10px 0;font-size:12px;text-align:left}
 #pause th{color:var(--accent);font-weight:600;padding:3px 6px}
 #pause td{padding:3px 6px;border-top:1px solid #ffffff14}
+
+#phone .photos{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px}#phone .photos img{width:100%;border-radius:6px}
+.flash{position:fixed;inset:0;background:#fff;z-index:20;pointer-events:none;animation:flash .45s ease-out forwards}@keyframes flash{from{opacity:.9}to{opacity:0}}

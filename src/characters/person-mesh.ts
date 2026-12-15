@@ -84,8 +84,8 @@ const unitS = (p: T.Object3D, g: T.BufferGeometry, m: T.Material, sx: number, sy
   const o = part(p, g, m, sx, sy, sz, x, y, z); o.castShadow = shadow; return o;
 };
 
-export function personMesh(player?: boolean) {
-  if (riggedReady()) return riggedPerson(player);
+export function personMesh(player?: boolean, shirt?: string) {
+  if (riggedReady()) return riggedPerson(player, shirt);
   const m = new T.Group(), body = new T.Group(); m.add(body);
   const si = player ? 1 : (Math.random() * 5) | 0, skin = mat(skins[si], .65);
   const woman = !player && Math.random() < .5, sleeves = player || Math.random() < .55, skirt = woman && Math.random() < .3, shorts = !skirt && !player && Math.random() < .18;

@@ -1,6 +1,9 @@
 // Per-frame drawing: syncs meshes to game objects, moves the camera, then renders.
 import * as T from 'three';
 import { drawExhaust } from './vehicles/car-anim';
+import { dressTruck } from './vehicles/truck-dress';
+import { tickBillboards } from './world/billboards';
+import { takePhoto } from './ui/camera';
 import { tickWind } from './world/props';
 import { wx } from './core/look';
 import { angDiff } from './config';
@@ -56,6 +59,7 @@ export function draw() {
   for (const m of meshes.values()) m.userData.live = false;
   for (const c of cars) {
     const m = sync(c, carMesh); m.rotation.z = pitch(c); motion(c, m, dt);
+    if (c.truck !== undefined) dressTruck(m, c.truck);
     damageCar(c, m, dt);
     if (cops.includes(c)) {
       let l = m.userData.lights;
@@ -63,7 +67,7 @@ export function draw() {
       const f = (now / 160) & 1; l[0].material.color.set(f ? '#ff3b30' : '#2f6bff'); l[1].material.color.set(f ? '#2f6bff' : '#ff3b30');
     }
   }
-  for (const p of peds) { const m = sync(p, () => personMesh()); if (m.userData.rigged) { m.userData.act = p.down && !p.shot && p.down < 1.1 ? 'getup' : p.act || null; if (m.visible) walk(m, p.x, p.y, !!p.down); } else if (p.down) { m.rotation.z = Math.PI / 2; m.position.y += 1.6; } else { m.rotation.z = 0; walk(m, p.x, p.y); } }
+  for (const p of peds) { const m = sync(p, () => personMesh(false, p.shirt)); if (m.userData.rigged) { m.userData.act = p.down && !p.shot && p.down < 1.1 ? 'getup' : p.act || null; if (m.visible) walk(m, p.x, p.y, !!p.down); } else if (p.down) { m.rotation.z = Math.PI / 2; m.position.y += 1.6; } else { m.rotation.z = 0; walk(m, p.x, p.y); } }
   for (const [o, m] of meshes) if (!m.userData.live) { scene.remove(m); meshes.delete(o); }
   const inCar = player.inCar, a = inCar ? inCar.a : player.a;
   const ph = heightAt(player.x, player.y, player.layer);
@@ -98,6 +102,6 @@ export function draw() {
   sun.target.position.set(player.x + fx * 220, ph, player.y + fz * 220); sun.position.copy(sun.target.position).addScaledVector(sunDir, 1100);
   updateDaylight(dt, inCar ? { x: inCar.x, y: inCar.y, z: ph, a: inCar.a } : null); updateWeather(dt);
   updatePropLod(camera.position.x, camera.position.z); updateReflections(); drawMarker(now);
-  paintLights(); drawCombat(now); drawSmoke(dt); drawExhaust(dt); tickWind(now / 1000, wx.rain); drawHeli(now, dt); sound(tyres(dt)); render(speed);
+  paintLights(); drawCombat(now); drawSmoke(dt); drawExhaust(dt); tickWind(now / 1000, wx.rain); tickBillboards(now / 1000); drawHeli(now, dt); sound(tyres(dt)); render(speed); takePhoto();
   drawMinimap(a);
 }

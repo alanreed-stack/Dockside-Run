@@ -8,6 +8,7 @@ import { nodes, edges, edgePoint, project, GEdge, SIDEWALK } from '../world/road
 import { solid, tryMove } from '../world/collision';
 import { beep } from '../audio/sound';
 import { addHeat } from '../police/police';
+import { hangOut } from '../world/events';
 
 const walkable = edges.filter(e => e.walk);
 const lat = (e: GEdge, side: number) => e.kind === 'trail' ? side * 5 : side * (e.half + SIDEWALK / 2);
@@ -107,6 +108,7 @@ export function updatePeds(dt: number, inCar: Car | null) {
       if (d < 20) { feedEvent('runover'); addHeat(1.5); beep(520, .08); p.down = 20; p.shot = true; p.a = Math.atan2(p.y - inCar.y, p.x - inCar.x); p.x += Math.cos(p.a) * 14; p.y += Math.sin(p.a) * 14; addSplat(p.x, p.y, 1.2); continue; }
       if (d < 70) { p.scare = 1; p.mode = 'free'; p.a = Math.atan2(p.y - inCar.y, p.x - inCar.x); p.actT = 0; p.act = undefined; }
     }
+    if (p.hang) { if (p.scare) { p.hang = undefined; p.hangId = undefined; p.act = undefined; p.actT = 0; } else { hangOut(p, dt); continue; } }
     // a little life on the sidewalk: ducking at gunfire, stopping to stare at someone who is down, or to chat
     if (p.actT > 0) { p.actT -= dt; if (p.actT <= 0) p.act = undefined; else continue; }
     if (!p.scare && Math.random() < dt * .4) {

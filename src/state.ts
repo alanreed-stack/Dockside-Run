@@ -7,6 +7,7 @@ export interface Car {
   nav?: Nav;       // AI traffic: where on the road graph it is
   path?: number[]; pathT?: number; // police route
   kind?: import('./vehicles/classes').VKind; // vehicle class: speed, handling, weight, which models fit
+  truck?: number; // a food truck (world/events.ts TRUCKS index)
   flee?: { x: number; y: number } | null; // a story car running for this spot
   block?: boolean;                 // a roadblock cruiser, parked across the road
   search?: { x: number; y: number } | null; // where a searching cop is heading
@@ -21,6 +22,7 @@ export interface Ped {
   mode: 'walk' | 'go' | 'free'; tx?: number; ty?: number; next?: Nav;
   // peds have no type or color; declared so Car | Ped checks read the same as the original
   type?: undefined; color?: undefined;
+  shirt?: string; hang?: number[]; hangId?: string; // a crowd member: shirt colour, and the spot [x, y, facing] they stay at (world/events.ts)
 }
 export type Body = Car | Ped;
 export interface Player { x: number; y: number; a: number; inCar: Car | null; layer: number }
