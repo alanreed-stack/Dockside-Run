@@ -2,7 +2,7 @@
 
 Working title: **Southside Run** (placeholder, rename anytime)
 Starting point: `dockside-run.html` (the current single-file three.js game)
-Rating target: **Mature 17+** (PG-13 cap lifted by Alan on 2026-12-14; CLAUDE.md has the current content rules, which win over the old PG-13 notes below)
+Rating target: **PG-13**
 Setting: a stylized, fictionalized **Atlanta**
 
 ---

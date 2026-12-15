@@ -29,7 +29,7 @@ try {
     p.inCar = null; c.type = 'parked'; p.x = c.x + Math.cos(c.a) * 40; p.y = c.y + Math.sin(c.a) * 40; p.a = c.a;
     const fx = p.x + Math.cos(p.a) * 70, fy = p.y + Math.sin(p.a) * 70;
     const [v, ...rest] = s.peds.slice(0, 6);
-    Object.assign(v, { x: fx, y: fy, down: 20, shot: true, scare: 0, mode: 'free' }); s.splats.push({ x: fx, y: fy, a: 1, r: 13, t: 25 });
+    Object.assign(v, { x: fx, y: fy, down: 20, scare: 0, mode: 'free' });
     rest.slice(0, 4).forEach((o, i) => { const a = i * 1.4 + .6; Object.assign(o, { x: fx + Math.cos(a) * 32, y: fy + Math.sin(a) * 32, a: a + Math.PI, act: 'gawk', actT: 99, scare: 0, mode: 'free', down: 0 }); });
     Object.assign(rest[4], { x: fx + 45, y: fy - 40, act: 'crouch', actT: 99, scare: 0, mode: 'free', down: 0 });
     window.__docksideCam = [p.x - Math.cos(p.a) * 10, 34, p.y - Math.sin(p.a) * 10, fx, 4, fy];
@@ -60,11 +60,11 @@ try {
     const s = window.__dockside, p = s.player, h = window.__docksideNav.heightAt; s.fx.jumpAt = -9;
     const b = window.__docksideBenches.reduce((a, x) => Math.hypot(x[0] - p.x, x[1] - p.y) < Math.hypot(a[0] - p.x, a[1] - p.y) ? x : a);
     const [sit, t1, t2, dj, up] = s.peds.slice(0, 5), fx = Math.cos(b[2]), fy = Math.sin(b[2]), rx = -fy, ry = fx;
-    const at = (o, f, r) => Object.assign(o, { x: b[0] + fx * f + rx * r, y: b[1] + fy * f + ry * r, scare: 0, down: 0, shot: false, mode: 'walk' });
+    const at = (o, f, r) => Object.assign(o, { x: b[0] + fx * f + rx * r, y: b[1] + fy * f + ry * r, scare: 0, down: 0, mode: 'walk' });
     Object.assign(at(sit, 0, 0), { x: b[0], y: b[1], a: b[2], act: 'sit', actT: 99 });
     Object.assign(at(t1, 30, -22), { act: 'chat', actT: 99 }); Object.assign(at(t2, 30, -8), { act: 'chat', actT: 99 }); t1.a = Math.atan2(t2.y - t1.y, t2.x - t1.x); t2.a = t1.a + Math.PI;
     Object.assign(at(dj, 34, 18), { act: 'dance', actT: 99, a: b[2] + Math.PI });
-    Object.assign(at(up, 52, 0), { down: 99, shot: false, act: undefined, actT: 0 });
+    Object.assign(at(up, 52, 0), { down: 99, act: undefined, actT: 0 });
     p.inCar = null; p.x = b[0] + fx * 60 + rx * 30; p.y = b[1] + fy * 60 + ry * 30; p.a = Math.atan2(ry, rx) + Math.PI; p.layer = 0; s.fx.rollAt = s.clock - .25;
     const g = h(b[0], b[1], 0); window.__docksideCam = [b[0] + fx * 75 + rx * 45, g + 32, b[1] + fy * 75 + ry * 45, b[0] + fx * 25, g + 6, b[1] + fy * 25];
     window.__animUp = up;

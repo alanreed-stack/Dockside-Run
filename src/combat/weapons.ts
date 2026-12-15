@@ -1,7 +1,5 @@
-// Arcade weapons. Mature rating: someone who is shot goes down, bleeds on the pavement, and stays down until
-// the street clears them away; a shove only knocks people over and they get back up.
+// Arcade weapons, PG-13: no blood. Anyone hit is knocked down, then gets back up and runs off.
 import { feedEvent } from '../ui/feed';
-import { addSplat } from './blood';
 import { R, angDiff } from '../config';
 import { S, keys, Car, Ped, Body } from '../state';
 import { solid, sight } from '../world/collision';
@@ -74,7 +72,7 @@ function shoot() {
     if (len < w.range) spark(player.x + dx * len, player.y + dy * len, h);
     if (!hit) continue;
     S.hitT = .18;
-    if (S.peds.includes(hit as Ped)) { const p = hit as Ped; if (!p.down) { p.down = 20; p.shot = true; hit.a = d + Math.PI; addHeat(1.5); addSplat(p.x, p.y); } }
+    if (S.peds.includes(hit as Ped)) { const p = hit as Ped; if (!p.down) { p.down = 6; hit.a = d + Math.PI; addHeat(1); } }
     else { hurtCar(hit as Car, w.dmg); if (S.cops.includes(hit as Car)) addHeat(.12); }
   }
   for (const p of S.peds) {
@@ -147,7 +145,7 @@ export function updateCombat(dt: number) {
     }
   }
   if (!S.heat && S.health < 60) S.health = Math.min(60, S.health + dt * 3);
-  // police return fire: Jo goes down and wakes up at the hospital with a bill
+  // police beanbag rounds: Jo is knocked out and wakes up at the hospital with a bill
   if (S.health <= 0) { const fee = Math.min(S.cash, 300); earn(-fee); S.bill = fee; return true; }
   return false;
 }

@@ -29,11 +29,11 @@ export const CHAPTERS: Chapter[] = ([
   {
     title: 'Wheels Up', kind: 'courier', pay: 800, stops: [seed('l5p')], time: 150,
     intro: [
-      [MARI, "Jo. You put my damn tow truck in a ditch on the Connector. That's five grand you owe me, and I'm not running a charity."],
+      [MARI, "Jo. You put my tow truck in a ditch on the Connector. That's five grand you owe me."],
       [JO, 'Four, if you count the ditch as a parking spot.'],
-      [MARI, "Five. Take these brake pads to the bike shop in Little Five Points. Customer's waiting, so don't stop for wings, and don't screw this up."],
+      [MARI, "Five. Take these brake pads to the bike shop in Little Five Points. Customer's waiting, so don't stop for wings."],
     ],
-    outro: [[MARI, 'Shop called. You made it in one piece. Barely. Hell, that counts.']],
+    outro: [[MARI, 'Shop called. You made it in one piece. Barely. That counts.']],
   },
   {
     title: 'Meter Running', kind: 'fare', pay: 900, stops: [mid('park'), mid('mall')], time: 110,
@@ -43,7 +43,7 @@ export const CHAPTERS: Chapter[] = ([
     ],
     outro: [
       ['Tyler', "Okay chat, we made it. Five stars for the driver. Can I give six? Chat says I can't give six."],
-      [JO, 'Get the hell out of my car.'],
+      [JO, 'Please get out of my car.'],
     ],
   },
   {
@@ -52,13 +52,13 @@ export const CHAPTERS: Chapter[] = ([
       ['Kenji', "You're Mari's new driver? She says you're fast. I cook at the food hall, and I say prove it."],
       ['Kenji', 'Hit every checkpoint from the Fourth Ward up to the park before the clock runs out.'],
     ],
-    outro: [['Kenji', "Okay. Shit. You're fast. Tell Mari the tacos are on me this week."]],
+    outro: [['Kenji', "Okay. Okay. You're fast. Tell Mari the tacos are on me this week."]],
   },
   {
     title: 'Repo Rodeo', kind: 'repo', pay: 1100, stops: [seed('buckhead'), mid('garage')], time: 0,
     intro: [
       [MARI, "Man up in Buckhead hasn't paid his repair bill in six months. The paperwork says that car is ours now."],
-      [MARI, "His neighbors don't read paperwork, and one of them owns a shotgun. Expect somebody to call the cops. Bring it to the garage."],
+      [MARI, "His neighbors don't read paperwork. Expect somebody to call the cops. Bring it to the garage."],
     ],
     outro: [[MARI, "That's the cleanest that car has looked all year. I'll take it from here."]],
   },
@@ -83,7 +83,7 @@ export const CHAPTERS: Chapter[] = ([
       [MARI, "Then build one. Start with Dash. She drives a food truck now, but she used to win every street race on Ralph David."],
       [DASH, "Mari says you think you're quick. West End to the stadium. Beat my time and I'll hear you out."],
     ],
-    outro: [[DASH, "Huh. You didn't even clip a mirror. Fine, I'm in. Touch my truck and I'll break your fingers."]],
+    outro: [[DASH, "Huh. You didn't even clip a mirror. Fine. I'm in, as long as nobody touches my truck."]],
   },
   {
     title: 'Patch Notes', kind: 'courier', pay: 1200, stops: [mid('convention'), mid('railyard')], time: 140, recruit: 'Patch',
@@ -109,10 +109,10 @@ export const CHAPTERS: Chapter[] = ([
     title: 'Heavy Lifting', kind: 'repo', pay: 1300, stops: [mid('railyard'), mid('garage')], time: 0, car: 'boxtruck',
     intro: [
       [LENNY, "Lenny Vale. Pleasure. Your crew needs a truck nobody looks at twice. There's a box truck at the railyard."],
-      [LENNY, "It's legally mine, more or less. The yard guys think less, and they carry tire irons. Bring it to Big Clutch."],
+      [LENNY, "It's legally mine, more or less. The yard guys think less. Bring it to Big Clutch."],
       [MARI, "If that truck brings the cops to my garage, Lenny, I'm charging you rent."],
     ],
-    outro: [[MARI, "It's ugly, it's slow, and it smells like onions. Perfect. Nobody's going to chase that piece of crap."]],
+    outro: [[MARI, "It's ugly, it's slow, and it smells like onions. Perfect. Nobody will ever chase it."]],
   },
   {
     title: 'Dry Run', kind: 'race', pay: 1500, stops: [mid('convention'), seed('o4w')], time: 0,
@@ -133,7 +133,7 @@ export const CHAPTERS: Chapter[] = ([
     intro: [
       [LENNY, "Here's the job. Victor Crane, the developer who built the Peachline Tower, talked half of Southside into signing their shops over to him."],
       [LENNY, "The deeds are in a vault on the ground floor. Big Clutch's deed is in there too, Mari."],
-      [MARI, "...That son of a bitch told me it was a lease renewal."],
+      [MARI, "...He told me it was a lease renewal."],
       [RAY, "First we need the floor plans. My old pal Rosa works the desk at the records office in the convention center."],
     ],
     outro: [[RAY, "Vault's behind the loading dock. One guard, one camera loop, one very old door."]],
@@ -194,7 +194,7 @@ export const CHAPTERS: Chapter[] = ([
       { text: 'Keep watch while Patch opens the vault', at: 'door', need: 'foot', hold: 12,
         say: [[PATCH, "Old door, new lock, very rude password. Give me a minute."]] },
       { text: 'Alarm! Run to the getaway car', at: 'getaway', need: 'getaway', heat: 3,
-        say: [[RAY, "That wasn't the guard. A raccoon set off the alarm. A goddamn raccoon, Jo!"], [PATCH, "Got the deeds! Go go go!"]] },
+        say: [[RAY, "That wasn't the guard. A raccoon set off the alarm. A raccoon, Jo!"], [PATCH, "Got the deeds! Go go go!"]] },
       { text: 'Lose the police', lose: true },
       { text: 'Bring the deeds to Big Clutch', at: 'garage', need: 'getaway' },
     ],
@@ -202,14 +202,14 @@ export const CHAPTERS: Chapter[] = ([
   {
     title: 'Fallout', kind: 'heist', pay: 3000, stops: [], time: 0,
     intro: [
-      [LENNY, "Everybody stay where you are. This thing is loaded. Crane pays a fortune to get these back. Sorry, Jo. It's business."],
-      [JO, "Lenny, put the gun down. Those are people's shops. People's whole lives."],
-      [LENNY, "Crane's waiting at the Buckhead mall with a checkbook. Follow me and you get shot. Ciao!"],
-      [MARI, "That bastard took my gold car! He's already halfway down the block. Jo, run him off the road before he reaches Buckhead!"],
+      [LENNY, "Here's the thing. Crane will pay a fortune to get these back. Sorry, Jo. It's business."],
+      [JO, "Lenny. Lenny, those are people's shops."],
+      [LENNY, "Crane's waiting at the Buckhead mall with a checkbook. Ciao!"],
+      [MARI, "He's taking my gold car! He's already halfway down the block. Jo, stop him before he reaches Buckhead!"],
     ],
     outro: [
       [MARI, "Every deed, back where it belongs. The block keeps its shops, and I keep my garage."],
-      [DASH, "And Lenny's in the back of a squad car with a busted nose, explaining a stolen gold sports car to the cops."],
+      [DASH, "And Lenny's explaining a gold sports car full of paperwork to the police."],
       [JO, "So what's next?"],
       [MARI, "Next? You've got a tow truck to pay off. I'm kidding. Mostly."],
     ],
@@ -217,7 +217,7 @@ export const CHAPTERS: Chapter[] = ([
       { text: 'Ram Lenny\'s car to stop him before he reaches Buckhead', at: 'lenny', chase: 3, need: 'car',
         spawn: { id: 'lenny', kind: 'sports', at: 'garage', color: '#d4a630', flee: 'zone:mall', lead: 700 } },
       { text: 'Grab the bag of deeds from Lenny\'s car', at: 'lenny', need: 'foot',
-        say: [[LENNY, "Okay, okay! Don't shoot! Take the damn bag. I think my nose is broken."]] },
+        say: [[LENNY, "Okay, okay! Take them. Can I at least keep the car? No? Fair."]] },
       { text: 'Bring the deeds home to Big Clutch', at: 'garage', need: 'car' },
     ],
   },

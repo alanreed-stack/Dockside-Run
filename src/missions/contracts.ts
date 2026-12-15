@@ -41,7 +41,7 @@ export function makeContract(level: number): Contract {
       outro: [[MARI, "He paid. Funny how fast a wallet shows up after a fender meets a lamppost."]],
       steps: [
         { text: `Ram his car three times before he reaches ${bn}`, at: 'mark', chase: 3, need: 'car', spawn: { id: 'mark', kind: pick(['sedan', 'suv', 'van'] as VKind[]), at: 'garage', color: pick(COLORS), flee: b, lead: 600 } },
-        { text: 'Take the cash off him', at: 'mark', need: 'foot', say: [['Debtor', 'All right, all right! It\'s in the glovebox. Take it and get the hell away from me.']] },
+        { text: 'Take the cash off him', at: 'mark', need: 'foot', say: [['Debtor', 'All right, all right! It\'s in the glovebox. Take it and leave me alone.']] },
         { text: 'Bring the money back to Big Clutch', at: 'garage', need: 'car' },
       ],
     };
