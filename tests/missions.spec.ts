@@ -27,7 +27,7 @@ test('story chapter 1 and every kind of side job can be finished', async ({ page
     for (const k of ['fare', 'race', 'repo']) {
       const o = s.offers.find((o: any) => o.kind === k); go(o);
       if (s.mission?.car) { s.player.inCar = s.car = s.mission.car; s.car.type = 'player'; w.__docksideStep(1 / 60); }
-      for (let n = 0; s.mission && n < 40; n++) go(s.mission.goals[s.mission.i]);
+      for (let n = 0; s.mission && n < 400; n++) go(s.mission.goals[s.mission.i]); // a race counts down 3 s first
       if (!s.mission) done.push(k);
     }
     s.running = true;

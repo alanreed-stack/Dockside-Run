@@ -56,7 +56,8 @@ export function update(dt: number) {
   S.clock += dt; if (updateCombat(dt)) { S.ko = 2.6; feedEvent('ko'); return; }
   const { player } = S, inCar = player.inCar;
   if (inCar) {
-    drive(inCar, dt, (keys.up ? 1 : 0) - (keys.down ? 1 : 0), (keys.right ? 1 : 0) - (keys.left ? 1 : 0), keys.brake, inCar.hp !== undefined && inCar.hp < 30 ? 250 : 330); // a smoking car is slower
+    const hold = S.mission?.count > 0; // a race countdown holds the car on the line
+    drive(inCar, dt, hold ? 0 : (keys.up ? 1 : 0) - (keys.down ? 1 : 0), (keys.right ? 1 : 0) - (keys.left ? 1 : 0), hold || keys.brake, inCar.hp !== undefined && inCar.hp < 30 ? 250 : 330); // a smoking car is slower
     player.x = inCar.x; player.y = inCar.y; player.layer = inCar.layer || 0;
   } else if (!ride.on) walkPlayer(dt);
   updateTrains(dt);

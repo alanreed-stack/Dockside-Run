@@ -5,7 +5,8 @@ export interface Car {
   hp?: number; gone?: number; cool?: number; stuck?: number; slow?: number;
   layer?: number;  // 0 ground, 1 highway deck
   nav?: Nav;       // AI traffic: where on the road graph it is
-  path?: number[]; pathT?: number; // police route
+  path?: number[]; pathT?: number; pathTo?: { x: number; y: number }; // police route, or an AI driver's route to pathTo
+  rival?: { name: string; next: number; done: number; skill: number; k: number; stuckT: number }; // a street-race rival: next checkpoint, finish time
   kind?: import('./vehicles/classes').VKind; // vehicle class: speed, handling, weight, which models fit
   truck?: number; // a food truck (world/events.ts TRUCKS index)
   flee?: { x: number; y: number } | null; // a story car running for this spot

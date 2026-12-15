@@ -4,6 +4,7 @@
 //   fare    - drive a passenger; the tip shrinks with every bump
 //   race    - hit a line of checkpoints before the clock runs out
 //   repo    - collect a car whose owner stopped paying; the neighbours call the cops
+import { startRivals, updateRivals, finishRace, clearRivals, place, ordinal } from './rivals';
 import { feedEvent } from '../ui/feed';
 import { S, Car } from '../state';
 import { nodes, edges, edgePoint, nearestNode, route, roadPoint } from '../world/roadgraph';
@@ -23,11 +24,13 @@ export type Kind = 'courier' | 'fare' | 'race' | 'repo' | 'story' | 'contract';
 export const KIND_COLOR: Record<Kind, string> = { courier: '#ffc247', fare: '#4fd1ff', race: '#ff5fa0', repo: '#b48cff', story: '#3ddc91', contract: '#ff8a2a' };
 const KIND_NAME: Record<Kind, string> = { courier: 'Courier job', fare: 'Fare', race: 'Street race', repo: 'Repo job', story: 'Story', contract: 'Contract' };
 
-export interface Goal { x: number; y: number; text: string; needCar?: boolean; ring?: boolean }
+export interface Goal { x: number; y: number; text: string; needCar?: boolean; ring?: boolean; pi?: number } // pi: index on the race route
+export let lastPath: number[] = [];
 export interface Mission {
   kind: Kind; title: string; pay: number; goals: Goal[]; i: number;
   time: number; clockFrom: number;  // the clock runs from goal clockFrom on; time 0 = no clock
   story?: number; car?: Car; hits: number; base: number; outro?: Line[];
+  rivals?: Car[] | null; count?: number; raceT?: number; path?: number[]; // street races: rival cars, countdown, race time
 }
 
 const SAVE = 'dockside-story';
@@ -54,9 +57,10 @@ function checkpoints(a: { x: number; y: number }, b: { x: number; y: number }) {
   let run = 0;
   for (let i = 1; i < path.length; i++) {
     const p = nodes[path[i - 1]], q = nodes[path[i]]; run += Math.hypot(q.x - p.x, q.y - p.y);
-    if (run > 420 || i === path.length - 1) { run = 0; out.push({ x: q.x, y: q.y, text: '', ring: true, needCar: true }); }
+    if (run > 420 || i === path.length - 1) { run = 0; out.push({ x: q.x, y: q.y, text: '', ring: true, needCar: true, pi: i }); }
   }
   out.forEach((g, i) => g.text = i === out.length - 1 ? 'Finish line' : `Checkpoint ${i + 1} of ${out.length}`);
+  lastPath = path; // street-race rivals drive this same route
   return out;
 }
 
@@ -124,6 +128,7 @@ function start(o: { kind: string; x: number; y: number; story?: number }) {
   if ((m.goals[0].text === 'Pick up your fare' && dist(m.goals[0], o) < 60)) { m.i = 1; toast('Fare is in. Go!'); }
   else if (m.kind !== 'story') toast(m.title);
   S.mission = m; S.offers = []; beep(660, .12); aim();
+  if (m.kind === 'race') startRivals(m);
 }
 
 /** 'Act 2 · Chapter 6 of 15: Pole Position' */
@@ -146,16 +151,20 @@ function finish() {
   } else {
     let pay = m.pay;
     if (m.kind === 'fare') { const tip = Math.max(0, Math.round(m.base * (.5 - .15 * m.hits) * Math.min(1, m.time / 20) / 5) * 5); pay += tip; }
-    if (m.kind === 'race') pay += Math.round(m.time) * 5;
-    earn(pay); toast(`Job done! +$${pay}`); feedEvent(m.kind === 'race' ? 'race' : 'job');
+    if (m.kind === 'race' && m.rivals) {
+      const r = finishRace(m); pay = r.pay;
+      if (pay) earn(pay);
+      toast(r.at === 1 ? `You won the race! +$${pay}` : r.at < 4 ? `${ordinal(r.at)} place. +$${pay}` : 'Last place. No prize money this time.');
+      if (r.at === 1) feedEvent('race');
+    } else { earn(pay); toast(`Job done! +$${pay}`); feedEvent('job'); }
   }
-  clearHeist(m); S.mission = null; refreshOffers();
+  clearHeist(m); clearRivals(m); S.mission = null; refreshOffers();
 }
 
 /** Ends the running mission (busted, knocked out, clock ran out). */
 export function failMission(why: string) {
   if (!S.mission) return;
-  toast(S.mission.story !== undefined ? `Mission failed: ${why}. Try again at the green beam by Big Clutch.` : `Mission failed: ${why}`); beep(180, .35); clearHeist(S.mission); S.mission = null; refreshOffers();
+  toast(S.mission.story !== undefined ? `Mission failed: ${why}. Try again at the green beam by Big Clutch.` : `Mission failed: ${why}`); beep(180, .35); clearHeist(S.mission); clearRivals(S.mission); S.mission = null; refreshOffers();
 }
 
 let lastHit = 0;
@@ -175,6 +184,7 @@ export function updateMissions(dt: number) {
     return;
   }
   if ((m as any).steps) { const r = updateHeist(m, dt); if (r === 'done') finish(); else if (r) failMission(r); return; }
+  if (m.rivals && updateRivals(m, dt)) return; // the countdown holds everyone
   if (m.time > 0 && m.i >= m.clockFrom && !talking()) { m.time -= dt; if (m.time <= 0) return failMission('out of time'); }
   // bumps cost the fare's tip
   const car = player.inCar, hit = car ? car.hit : 0; if (hit > lastHit + .2 && m.kind === 'fare' && m.i >= 1) { m.hits++; toast('Your fare did not enjoy that'); } lastHit = hit;
@@ -196,5 +206,6 @@ export function objective() {
   if (!m) return S.story < CHAPTERS.length ? `Next story: ${CHAPTERS[S.story].title} (green beam at Big Clutch) · or take a side job` : 'Story complete. Orange beam by Big Clutch: contracts. B at the garage: shop';
   if ((m as any).steps) return heistLine(m);
   const g = m.goals[m.i], clock = m.time > 0 && m.i >= m.clockFrom ? ` · ${Math.ceil(m.time)}s` : '';
+  if (m.rivals) return `${m.title}: ${m.count > 0 ? 'Get ready...' : g ? g.text : ''} · ${ordinal(place(m))} of ${m.rivals.length + 1}`;
   return `${m.title}: ${g ? g.text : ''}${clock}${m.kind !== 'story' && m.kind !== 'contract' ? ' · $' + m.pay : ''}`;
 }
