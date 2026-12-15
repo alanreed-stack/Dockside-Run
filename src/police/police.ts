@@ -2,6 +2,7 @@
 // Cops chase what they can see. Once they lose sight of you they search around where you were last seen
 // (the red ring on the minimap); get out of that ring and stay unseen and the heat drops fast.
 // At 4 stars a helicopter joins in, and at 5 stars roadblocks go up across the road ahead.
+import { smokeBlocks } from '../combat/smoke';
 import { feedEvent } from '../ui/feed';
 import { angDiff, R } from '../config';
 import { S, Car } from '../state';
@@ -27,7 +28,7 @@ export const searchRadius = () => 300 + S.heat * 40;
 function sees(c: { x: number; y: number; layer?: number }) {
   const { player } = S, d = Math.hypot(player.x - c.x, player.y - c.y);
   if ((c.layer || 0) !== player.layer) return d < 220;
-  return d < 420 && (d < 60 || sight(c.x, c.y, player.x, player.y));
+  return d < 420 && (d < 60 || sight(c.x, c.y, player.x, player.y) && !smokeBlocks(c.x, c.y, player.x, player.y));
 }
 
 /** The helicopter at 4 stars and up. Returns true if it can see the player. */
@@ -75,7 +76,7 @@ export function updatePolice(dt: number, inCar: Car | null) {
     do p = roadPoint(); while ((Math.hypot(p.x - player.x, p.y - player.y) < 600 || Math.hypot(p.x - player.x, p.y - player.y) > 1400) && ++n < 80);
     const c = mkCar(p.x, p.y, Math.random() * 6.3, '#f4f6f8', 'cop'); S.cops.push(c); S.cars.push(c); S.copTimer = 2;
   }
-  let seen = updateHeli(dt), close = false;
+  let seen = updateHeli(dt) && !smokeBlocks(player.x, player.y, player.x, player.y), close = false; // the helicopter can't see into smoke
   for (const c of S.cops) if (c !== player.inCar && c.type !== 'wreck' && sees(c)) seen = true;
   if (seen) S.seen = { x: player.x, y: player.y };
   updateRoadblocks(dt);
@@ -84,6 +85,7 @@ export function updatePolice(dt: number, inCar: Car | null) {
     const d = Math.hypot(player.x - c.x, player.y - c.y);
     if (d < 48 && (c.layer || 0) === player.layer) close = true;
     if (c.block) continue; // roadblock cruisers stay put
+    if (c.stun > 0) { c.stun -= dt; c.v *= Math.pow(.05, dt); c.vx *= Math.pow(.05, dt); c.vy *= Math.pow(.05, dt); continue; } // tased: stalled for a moment
     // chase the player while they are seen; otherwise sweep spots around where they were last seen
     let gx = player.x, gy = player.y;
     if (!seen && S.seen) {

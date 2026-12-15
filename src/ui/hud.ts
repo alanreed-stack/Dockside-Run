@@ -1,4 +1,5 @@
 // Heads-up display: cash, heat stars, weapon, health, job banner and toasts.
+import { armsLabel } from '../combat/arsenal';
 import { $ } from '../config';
 import { S } from '../state';
 import { guns } from '../combat/weapons';
@@ -13,7 +14,7 @@ export function tickToast(dt: number) { if (S.msgT > 0 && (S.msgT -= dt) <= 0) $
 
 export function hud() {
   const { wi, ammo } = S;
-  $('arms').textContent = (wi ? `${guns[wi].name} · ${ammo[wi]}` : 'Unarmed') + (S.cover ? ' · In cover' : S.crouch ? ' · Crouched' : ''); $('hp').style.width = Math.max(0, S.health) + '%';
+  $('arms').textContent = armsLabel() + (S.cover ? ' · In cover' : S.crouch ? ' · Crouched' : ''); $('hp').style.width = Math.max(0, S.health) + '%';
   $('cash').textContent = '$' + S.cash; $('best').textContent = 'Best $' + S.best;
   const n = Math.ceil(S.heat); $('heat').textContent = '★'.repeat(n) + '☆'.repeat(5 - n);
   $('heat').style.opacity = S.searching && (performance.now() / 400 & 1) ? '.35' : '1'; // stars blink while they search

@@ -1,5 +1,6 @@
 // Big Clutch shop: what Jo's cash is for. Mari's crew tunes whatever Jo is driving (engine, grip, armour
 // plating), sells a vest that soaks up bullets, refills ammo and fixes the car. Cash and upgrades are saved.
+import { guns, owned } from '../combat/arsenal';
 import { S } from '../state';
 import { zone } from '../world/districts';
 
@@ -20,11 +21,11 @@ export let contractsDone = 0;
 export function loadGarage() {
   try {
     const g = JSON.parse(localStorage.getItem(KEY) || 'null');
-    if (g) { for (const u of UPGRADES) up[u.id] = Math.min(u.prices.length, g.up?.[u.id] | 0); S.cash = Math.max(0, +g.cash || 0); S.best = Math.max(S.best, S.cash); contractsDone = g.contracts | 0; }
+    if (g) { for (const u of UPGRADES) up[u.id] = Math.min(u.prices.length, g.up?.[u.id] | 0); S.cash = Math.max(0, +g.cash || 0); S.best = Math.max(S.best, S.cash); contractsDone = g.contracts | 0; for (const i of g.guns || []) if (guns[i]) owned.add(i); }
   } catch (e) { /* storage blocked */ }
 }
 export function saveGarage() {
-  try { localStorage.setItem(KEY, JSON.stringify({ up, cash: S.cash, contracts: contractsDone })); } catch (e) { /* storage blocked */ }
+  try { localStorage.setItem(KEY, JSON.stringify({ up, cash: S.cash, contracts: contractsDone, guns: [...owned] })); } catch (e) { /* storage blocked */ }
 }
 export function countContract() { contractsDone++; saveGarage(); }
 
@@ -37,6 +38,16 @@ export function buy(id: UpId): string {
   if (!price) return `${u.name} is maxed out`;
   if (S.cash < price) return `Need $${price - S.cash} more for ${u.name}`;
   S.cash -= price; up[id]++; saveGarage(); return `${u.name} level ${up[id]} fitted`;
+}
+/** Buys a weapon (or, for smoke grenades once owned, another 3). */
+export function buyGun(i: number): string {
+  const g = guns[i]; if (!g.price) return '';
+  const refill = owned.has(i) && g.kind === 'throw';
+  if (owned.has(i) && !refill) return `You already have the ${g.name}`;
+  if (S.cash < g.price) return `Need $${g.price - S.cash} more for the ${g.name}`;
+  S.cash -= g.price;
+  if (refill) S.ammo[i] += g.start || 0; else { owned.add(i); S.ammo[i] = Math.max(S.ammo[i] || 0, g.start || 0); S.mag[i] = g.mag || 0; S.wi = i; }
+  saveGarage(); return refill ? `+${g.start} smoke grenades` : `${g.name} bought. It's in your hands`;
 }
 export function buyAmmo(start: number[]): string {
   if (S.cash < AMMO_PRICE) return `Need $${AMMO_PRICE - S.cash} more for ammo`;

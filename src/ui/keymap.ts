@@ -6,10 +6,10 @@ export const ACTIONS: [string, string, string, string?][] = [ // action, label, 
   ['up', 'Forward / gas', 'KeyW', 'ArrowUp'], ['down', 'Back / brake', 'KeyS', 'ArrowDown'],
   ['left', 'Turn left', 'KeyA', 'ArrowLeft'], ['right', 'Turn right', 'KeyD', 'ArrowRight'],
   ['brake', 'Handbrake / jump', 'Space'], ['use', 'Get in or out', 'KeyE'], ['fire', 'Fire', 'KeyF'],
-  ['aim', 'Aim', 'KeyR', 'ShiftLeft'], ['shove', 'Shove', 'KeyG'], ['swap', 'Switch weapon', 'KeyQ'],
+  ['aim', 'Aim', 'KeyR', 'ShiftLeft'], ['shove', 'Shove', 'KeyG'], ['swap', 'Switch weapon', 'KeyQ'], ['reload', 'Reload', 'KeyX'],
   ['crouch', 'Crouch / cover', 'KeyC'], ['phone', 'Phone', 'KeyT'], ['radio', 'Radio station', 'KeyN'], ['shop', 'Shop (at Big Clutch)', 'KeyB'],
 ];
-const FIXED = ['Escape', 'KeyP', 'Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6']; // pause and phone tabs
+const FIXED = ['Escape', 'KeyP', 'Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6', 'Digit7', 'Digit8']; // pause, phone tabs and weapons
 
 /** The key for an action now. */
 export const keyOf = (a: string) => settings.keys[a] || ACTIONS.find(x => x[0] === a)![2];

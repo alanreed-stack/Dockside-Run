@@ -11,7 +11,7 @@ import { dress, randomOutfit, sexOf, Outfit } from './outfit';
 const JO: Outfit = { shirt: '#c8901f', pants: '#262c38', shoes: '#1b1b1e', sleeve: 1, shorts: false, hair: '#1a1512', light: false, style: 'buns' };
 
 export type Move = 'idle' | 'walk' | 'run' | 'sprint' | 'down' | 'getup' | 'aim' | 'armed' | 'shoot' | 'shove' | 'crouch' | 'sneak' | 'ride'
-  | 'aim2' | 'shoot2' | 'kick' | 'jump' | 'use' | 'pickup' | 'gawk' | 'chat' | 'sit' | 'dance' | 'hit' | 'push' | 'roll';
+  | 'aim2' | 'shoot2' | 'kick' | 'jump' | 'use' | 'pickup' | 'gawk' | 'chat' | 'sit' | 'dance' | 'hit' | 'push' | 'roll' | 'reload';
 // Clip names from the Quaternius Universal Animation Library first, then the Kenney Mini Characters names.
 const CLIP: Record<Move, RegExp> = { idle: /^Idle_Loop$|^idle$/i, walk: /^Walk_Loop$|^walk$/i, run: /^Jog_Fwd_Loop$|^sprint$/i, sprint: /^Sprint_Loop$/i,
   down: /^Death01$|^die$/i, getup: /^Death01$/i, aim: /^Pistol_Aim_Neutral$|^holding-right$/i, armed: /^Pistol_Idle_Loop$/i,
@@ -21,8 +21,8 @@ const CLIP: Record<Move, RegExp> = { idle: /^Idle_Loop$|^idle$/i, walk: /^Walk_L
   // and the crowd's moods: shaking their head at someone who is down, talking, sitting on a bench, dancing
   aim2: /^holding-both$/i, shoot2: /^holding-both-shoot$/i, kick: /^Punch_Jab$|^attack-kick-right$/i, jump: /^Jump_Loop$|^jump$/i,
   use: /^Interact$|^interact-right$/i, pickup: /^PickUp_Table$|^pick-up$/i, gawk: /^emote-no$/i, chat: /^Idle_Talking_Loop$|^emote-yes$/i,
-  sit: /^Sitting_Idle_Loop$|^sit$/i, dance: /^Dance_Loop$/i, hit: /^Hit_Chest$/i, push: /^Push_Loop$/i, roll: /^Roll$/i };
-const ONCE: Move[] = ['down', 'getup', 'shove', 'kick', 'use', 'pickup', 'hit', 'roll'];
+  sit: /^Sitting_Idle_Loop$|^sit$/i, dance: /^Dance_Loop$/i, hit: /^Hit_Chest$/i, push: /^Push_Loop$/i, roll: /^Roll$/i, reload: /^Pistol_Reload$/i };
+const ONCE: Move[] = ['down', 'getup', 'shove', 'kick', 'use', 'pickup', 'hit', 'roll', 'reload'];
 const SHIRTS = ['#e8e6e1', '#2b2d33', '#3f5f8a', '#8a2f35', '#4d6b52', '#c67a5a', '#e2b23f', '#5cc2b3', '#7b4fc9'];
 
 /** The shared animation library's clips, for a body with the same skeleton (bone names) as the library. */
@@ -73,13 +73,13 @@ export function animateRigged(m: T.Object3D, x: number, z: number, down = false)
   const u = m.userData, dt = clock(u), d = Math.hypot(x - u.lx, z - u.lz); u.lx = x; u.lz = z;
   const speed = dt > 0 ? Math.min(400, d / dt) : 0;
   const act = u.act as Move | null, two = !!u.twoHand;
-  const want: Move = act === 'getup' ? 'getup' : down ? 'down' : u.riding ? 'ride' : act && ONCE.includes(act) ? act : act === 'sit' ? 'sit'
+  const want: Move = act === 'getup' ? 'getup' : down ? 'down' : u.riding ? 'ride' : act === 'reload' && speed > 45 ? (speed > 95 ? 'sprint' : 'run') : act && ONCE.includes(act) ? act : act === 'sit' ? 'sit'
     : act === 'crouch' ? (speed > 4 ? 'sneak' : 'crouch') : act === 'push' ? 'push' : speed > 95 ? 'sprint' : speed > 45 ? 'run'
     : act === 'shoot' ? (two ? 'shoot2' : 'shoot') : speed > 4 ? 'walk'
     : act === 'gawk' || act === 'chat' || act === 'dance' ? act : u.armed ? (two ? 'aim2' : 'armed') : 'idle';
   const acts = u.actions as Partial<Record<Move, T.AnimationAction>>;
   const alt: Partial<Record<Move, Move>> = { aim2: 'aim', shoot2: 'shoot', kick: 'shove', gawk: 'idle', chat: 'idle', use: 'idle', pickup: 'crouch', jump: 'idle',
-    sprint: 'run', armed: 'aim', sneak: 'crouch', sit: 'idle', dance: 'chat', hit: 'idle', push: 'idle', roll: 'crouch', getup: 'idle' };
+    sprint: 'run', armed: 'aim', sneak: 'crouch', sit: 'idle', dance: 'chat', hit: 'idle', push: 'idle', roll: 'crouch', getup: 'idle', reload: 'armed' };
   const next = acts[want] ? want : alt[want] && acts[alt[want]] ? alt[want] : acts.walk ? 'walk' : u.move;
   if (next !== u.move) {
     const a = acts[next as Move], b = acts[u.move as Move];

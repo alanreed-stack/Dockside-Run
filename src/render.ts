@@ -1,4 +1,5 @@
 // Per-frame drawing: syncs meshes to game objects, moves the camera, then renders.
+import { RIFLE } from './combat/arsenal';
 import * as T from 'three';
 import { drawExhaust } from './vehicles/car-anim';
 import { dressTruck } from './vehicles/truck-dress';
@@ -102,7 +103,11 @@ export function draw() {
   camera.lookAt(player.x + fx * (inCar ? 60 : 30) + sx, ph + (inCar ? 16 : 13), player.y + fz * 60 + sz);
   if (ride.on) { const t = ride.on, h = railH(t.y); camera.position.set(RX + 75, h + 32, t.y - t.dir * 120); camera.lookAt(RX, h + 6, t.y + t.dir * 50); }
   const fc = (window as any).__docksideCam; if (fc) { camera.position.set(fc[0], fc[1], fc[2]); camera.lookAt(fc[3], fc[4], fc[5]); } // ?test screenshots only
-  const fov = reduced() ? 62 : 62 + speed * .035; if (Math.abs(camera.fov - fov) > .1) { camera.fov = fov; camera.updateProjectionMatrix(); }
+  // recoil: a little kick up (and a shake for the big ones), skipped with reduced motion
+  if (S.kick > 0 && !reduced() && !fc) { camera.rotateX(S.kick * .018); if (S.kick > .8) camera.rotateZ((Math.random() - .5) * S.kick * .012); }
+  // the marksman rifle zooms in while aiming
+  const scope = S.aiming && S.wi === RIFLE, fov = scope ? 30 : reduced() ? 62 : 62 + speed * .035;
+  if (Math.abs(camera.fov - fov) > .1) { camera.fov = reduced() ? fov : camera.fov + (fov - camera.fov) * Math.min(1, dt * 10); camera.updateProjectionMatrix(); }
   sky.position.copy(camera.position);
   sun.target.position.set(player.x + fx * 220, ph, player.y + fz * 220); sun.position.copy(sun.target.position).addScaledVector(sunDir, 1100);
   updateDaylight(dt, inCar ? { x: inCar.x, y: inCar.y, z: ph, a: inCar.a } : null); updateWeather(dt);

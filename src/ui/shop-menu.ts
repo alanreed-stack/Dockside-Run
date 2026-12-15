@@ -3,8 +3,8 @@
 import { $ } from '../config';
 import { isKey, keyName, keyOf } from './keymap';
 import { S } from '../state';
-import { UPGRADES, up, nextPrice, buy, buyAmmo, AMMO_PRICE, atGarage, contractsDone } from '../missions/shop';
-import { guns } from '../combat/weapons';
+import { UPGRADES, up, nextPrice, buy, buyAmmo, AMMO_PRICE, atGarage, contractsDone, buyGun } from '../missions/shop';
+import { guns, owned } from '../combat/arsenal';
 import { toast } from './hud';
 import { beep } from '../audio/sound';
 
@@ -23,6 +23,8 @@ function render() {
     const price = nextPrice(u.id), lvl = `${up[u.id]}/${u.prices.length}`;
     row(`${u.name} (${lvl})`, u.what, price ? `$${price}` : 'Maxed', () => { const t = buy(u.id); toast(t); beep(/fitted/.test(t) ? 880 : 200, .12); }, !price);
   }
+  guns.forEach((g, i) => { if (!g.price) return; const have = owned.has(i), more = have && g.kind === 'throw';
+    row(g.name, g.what || '', have && !more ? 'Owned' : `$${g.price}`, () => { const t = buyGun(i); toast(t); beep(/bought|\+/.test(t) ? 880 : 200, .12); }, have && !more); });
   row('Ammo', 'Tops every gun back up to a full load', `$${AMMO_PRICE}`, () => { const t = buyAmmo(guns.map(g => g.start || 0)); toast(t); beep(/topped/.test(t) ? 880 : 200, .12); });
   const close = document.createElement('button'); close.className = 'close'; close.textContent = 'Back to the street'; close.onclick = () => toggle(false); panel.appendChild(close);
 }

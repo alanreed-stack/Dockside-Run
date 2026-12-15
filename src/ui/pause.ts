@@ -15,7 +15,8 @@ const CONTROLS = [
   ['Fire', 'F or left click', 'RT on foot, RB in a car'],
   ['Aim', 'Right click, R or Shift', 'LT on foot'],
   ['Shove', 'G', 'X / Square'],
-  ['Switch weapon', 'Q', 'Y / Triangle'],
+  ['Switch weapon', 'Q, mouse wheel or 1-8', 'Y / Triangle (D-pad down: back)'],
+  ['Reload', 'X', 'D-pad left'],
   ['Crouch / cover', 'C', 'Left stick click'],
   ['Shop (at Big Clutch)', 'B', 'View / Share'],
   ['Pause', 'Esc or P', 'Menu / Options'],
@@ -33,7 +34,7 @@ function render() {
   add(`Sound: ${audio.mute ? 'Off' : 'On'}`, '', () => { ($('snd') as HTMLButtonElement)?.click(); render(); });
   const t = document.createElement('table'); t.innerHTML = '<tr><th></th><th>Keyboard</th><th>Controller</th></tr>';
   for (const [what, kb0, pad] of CONTROLS) {
-    const act = ACTIONS.find(a => a[1] === what || (what === 'Drive / walk' && a[0] === 'up')), kb = act && what !== 'Drive / walk' && what !== 'Fire' && what !== 'Aim' ? keyName(keyOf(act[0])) + (what === 'Phone' ? ' (then 1-6 for its tabs)' : what === 'Radio station' ? ', in a car' : '') : kb0; const r = t.insertRow(); for (const v of [what, kb, pad]) r.insertCell().textContent = v; }
+    const act = ACTIONS.find(a => a[1] === what || (what === 'Drive / walk' && a[0] === 'up')), kb = act && what !== 'Drive / walk' && what !== 'Fire' && what !== 'Aim' ? keyName(keyOf(act[0])) + (what === 'Switch weapon' ? ', mouse wheel or 1-8' : what === 'Phone' ? ' (then 1-6 for its tabs)' : what === 'Radio station' ? ', in a car' : '') : kb0; const r = t.insertRow(); for (const v of [what, kb, pad]) r.insertCell().textContent = v; }
   panel.appendChild(t);
   const pc = document.createElement('p'); pc.className = 'hint'; pc.textContent = `Golden peaches found: ${found.size} of ${PEACH_COUNT}. Your spot saves on its own when things are calm.`; panel.appendChild(pc);
   add(wipeArmed ? 'Click again to wipe your save and start over' : 'New game', wipeArmed ? 'danger' : '', () => {

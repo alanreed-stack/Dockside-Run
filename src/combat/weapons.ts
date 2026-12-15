@@ -1,4 +1,5 @@
 // Arcade weapons, PG-13: no blood. Anyone hit is knocked down, then gets back up and runs off.
+// The weapon list, magazines and reloading are in arsenal.ts; smoke grenades in smoke.ts.
 import { feedEvent } from '../ui/feed';
 import { R, angDiff } from '../config';
 import { S, keys, Car, Ped, Body } from '../state';
@@ -10,19 +11,15 @@ import { addHeat } from '../police/police';
 import { earn } from '../missions/jobs';
 import { trafficCar } from '../vehicles/traffic';
 import { carDmgK, bodyDmgK } from '../missions/shop';
+import { guns, fillAll, reload, tickReload, BAT, TASER } from './arsenal';
+import { throwSmoke, tickSmoke, resetSmoke } from './smoke';
 
-// index 0 is empty hands
-export interface Gun { name: string; rate?: number; dmg?: number; range?: number; pellets?: number; spread?: number; start?: number; box?: number }
-export const guns: Gun[] = [{ name: 'Unarmed' },
-  { name: 'Pistol', rate: .32, dmg: 34, range: 420, pellets: 1, spread: .015, start: 48, box: 24 },
-  { name: 'SMG', rate: .09, dmg: 14, range: 380, pellets: 1, spread: .07, start: 90, box: 60 },
-  { name: 'Shotgun', rate: .8, dmg: 20, range: 220, pellets: 7, spread: .13, start: 16, box: 8 }];
+export { guns, swap } from './arsenal';
 
 export function armUp() {
-  S.ammo = guns.map(w => w.start || 0); S.health = 100; S.shots = [];
+  fillAll(); resetSmoke(); S.health = 100; S.shots = [];
   S.crates = Array.from({ length: 14 }, (_, i) => Object.assign(roadPoint(), { kind: (i % 4 === 3 ? 'health' : 'ammo') as 'health' | 'ammo', wait: 0 }));
 }
-export function swap() { S.wi = (S.wi + 1) % guns.length; toast(guns[S.wi].name); beep(440, .05); }
 
 const aimables = (): Body[] => (S.peds.filter(p => !p.down && S.player.layer === 0) as Body[]).concat(S.cars.filter(c => c !== S.player.inCar && c.type !== 'wreck' && (c.layer || 0) === S.player.layer));
 
@@ -51,14 +48,24 @@ export function hurtCar(c: Car, n: number, byPlayer = true) {
 
 function shoot() {
   const { player, wi, ammo } = S;
-  const w = guns[wi]; if (!w.rate || S.cool > 0) return;
-  if (player.inCar && wi === 3) return;
-  if (ammo[wi] <= 0) { S.cool = .4; beep(120, .05); toast('Out of ammo'); return; }
-  S.cool = w.rate; ammo[wi]--; S.shotAt = S.clock;
+  const w = guns[wi]; if (!w.rate || S.cool > 0 || S.reloadT > 0 || S.clock - S.drawAt < .2) return;
+  // from a car: pistol, SMG, taser and the rifle only
+  if (player.inCar && (w.kind === 'melee' || w.kind === 'throw' || wi === 3)) return;
+  if (w.kind === 'melee') { swing(); return; }
+  const have = w.mag ? S.mag[wi] : ammo[wi];
+  if (have <= 0) {
+    if (w.mag && ammo[wi] > 0) { reload(); return; }
+    S.cool = .4; beep(120, .05); toast(w.kind === 'throw' ? 'No smoke grenades left' : 'Out of ammo'); return;
+  }
+  S.cool = w.rate; if (w.mag) S.mag[wi]--; else ammo[wi]--; S.shotAt = S.clock; S.kick = w.kick || 0;
   const a = player.inCar ? player.inCar.a : player.a, target = S.target, aim = target ? Math.atan2(target.y - player.y, target.x - player.x) : a;
+  if (w.kind === 'throw') { const r = target ? Math.hypot(target.x - player.x, target.y - player.y) : 160; throwSmoke(player.x + Math.cos(aim) * r, player.y + Math.sin(aim) * r); S.fx.throwAt = S.clock; bang(.06, 600, .1); return; }
   // on foot the shot leaves the muzzle, out to Jo's right; from a car, the window
-  const ox = player.inCar ? 0 : Math.cos(a) * 9 - Math.sin(a) * 5.2, oy = player.inCar ? 0 : Math.sin(a) * 9 + Math.cos(a) * 5.2, spread = w.spread * (S.aiming ? .5 : 1);
-  bang(wi === 3 ? .45 : wi === 2 ? .18 : .28, wi === 3 ? 700 : 1500, wi === 3 ? .22 : .11);
+  const ox = player.inCar ? 0 : Math.cos(a) * 9 - Math.sin(a) * 5.2, oy = player.inCar ? 0 : Math.sin(a) * 9 + Math.cos(a) * 5.2, spread = w.spread * (S.aiming ? (wi === 6 ? .1 : .5) : 1);
+  const [vol, freq, len0] = w.sound; bang(vol, freq, len0);
+  if (w.kind === 'zap') { beep(2600, .08); setTimeout(() => beep(2200, .1), 70); }
+  else if (w.mag) S.casings.push({ x: player.x + ox, y: player.y + oy, h: heightAt(player.x, player.y, player.layer) + 11, vx: -Math.sin(a) * 40 + Math.random() * 10, vy: Math.cos(a) * 40 + Math.random() * 10, vh: 35, t: .9, a: Math.random() * 6 });
+  if (S.casings.length > 24) S.casings.shift();
   for (let i = 0; i < w.pellets; i++) {
     const d = aim + R(-spread, spread), dx = Math.cos(d), dy = Math.sin(d);
     let hit: Body | null = null, len = w.range;
@@ -68,11 +75,12 @@ function shoot() {
     }
     for (let f = 12; f < len; f += 10) if (solid(player.x + dx * f, player.y + dy * f, 1, player.layer)) { len = f; hit = null; break; }
     const h = heightAt(player.x, player.y, player.layer) + (player.inCar ? 15 : 10.5);
-    S.shots.push({ x: player.x + ox + dx * 8, y: player.y + oy + dy * 8, tx: player.x + dx * len, ty: player.y + dy * len, h, t: .07 });
+    S.shots.push({ x: player.x + ox + dx * 8, y: player.y + oy + dy * 8, tx: player.x + dx * len, ty: player.y + dy * len, h, t: w.kind === 'zap' ? .12 : .07, c: w.tracer, zap: w.kind === 'zap' });
     if (len < w.range) spark(player.x + dx * len, player.y + dy * len, h);
     if (!hit) continue;
     S.hitT = .18;
-    if (S.peds.includes(hit as Ped)) { const p = hit as Ped; if (!p.down) { p.down = 6; hit.a = d + Math.PI; addHeat(1); } }
+    if (S.peds.includes(hit as Ped)) { const p = hit as Ped; if (!p.down) { p.down = w.kind === 'zap' ? 5 : 6; hit.a = d + Math.PI; addHeat(w.heat ?? 1); if (w.kind === 'zap') S.zaps.push({ x: p.x, y: p.y, t: .6 }); } }
+    else if (w.kind === 'zap') { const c = hit as Car; if (S.cops.includes(c)) { c.stun = 2.5; addHeat(.12); } S.zaps.push({ x: c.x, y: c.y, t: .6 }); } // a taser stalls a cruiser for a moment
     else { hurtCar(hit as Car, w.dmg); if (S.cops.includes(hit as Car)) addHeat(.12); }
   }
   for (const p of S.peds) {
@@ -114,15 +122,37 @@ export function shove() {
   spark((best.x + player.x) / 2, (best.y + player.y) / 2, heightAt(player.x, player.y, 0) + 11); S.hitT = .18;
 }
 
+/** The bat: a swing in front of Jo. Everyone in the arc goes down and gets back up; cars take a dent. */
+function swing() {
+  const { player } = S, w = guns[BAT]; S.cool = w.rate; S.shotAt = S.clock; S.fx.swingAt = S.clock; bang(.05, 500, .12);
+  let hits = 0;
+  for (const o of aimables()) {
+    const d = Math.hypot(o.x - player.x, o.y - player.y), r = (o as Car).type ? w.range + 12 : w.range;
+    if (d > r || Math.abs(angDiff(Math.atan2(o.y - player.y, o.x - player.x), player.a)) > 1.1) continue;
+    hits++;
+    if (S.peds.includes(o as Ped)) { const p = o as Ped; p.down = 4; p.a = Math.atan2(p.y - player.y, p.x - player.x) + Math.PI; p.scare = 0; addHeat(w.heat); feedEvent('shove'); }
+    else { hurtCar(o as Car, w.dmg); if (S.cops.includes(o as Car)) addHeat(.3); }
+    spark((o.x + player.x) / 2, (o.y + player.y) / 2, heightAt(player.x, player.y, 0) + 11);
+  }
+  if (hits) { S.hitT = .18; bang(.2, 260, .1); S.kick = .6; }
+}
+
 /** Returns true if the player was knocked out; the caller restarts the round. */
 export function updateCombat(dt: number) {
   const { player } = S;
-  S.cool -= dt; S.hitT -= dt; S.hurtT -= dt;
-  S.aiming = !!keys.aim && !player.inCar && S.wi > 0;
+  S.cool -= dt; S.hitT -= dt; S.hurtT -= dt; S.kick = Math.max(0, S.kick - dt * 6);
+  tickReload(dt); tickSmoke(dt);
+  if (keys.reload) { keys.reload = 0; reload(); }
+  // an empty magazine reloads itself once the last shot has gone
+  { const w = guns[S.wi]; if (w.mag && S.mag[S.wi] === 0 && S.ammo[S.wi] > 0 && S.reloadT <= 0 && S.cool <= 0) reload(); }
+  for (const z of S.zaps) z.t -= dt; S.zaps = S.zaps.filter(z => z.t > 0);
+  for (const c of S.casings) { c.t -= dt; c.x += c.vx * dt; c.y += c.vy * dt; c.vh -= 160 * dt; c.h += c.vh * dt; const g = heightAt(c.x, c.y, S.player.layer) + .3; if (c.h < g) { c.h = g; c.vh *= -.35; c.vx *= .5; c.vy *= .5; } }
+  S.casings = S.casings.filter(c => c.t > 0);
+  S.aiming = !!keys.aim && !player.inCar && S.wi > 0 && guns[S.wi].kind !== 'melee';
   if (player.inCar) S.crouch = false;
   S.cover = S.crouch && inCover();
   for (const s of S.sparks) s.t -= dt; S.sparks = S.sparks.filter(s => s.t > 0);
-  S.target = guns[S.wi].rate ? findTarget(player.inCar ? player.inCar.a : player.a, guns[S.wi].range) : null;
+  S.target = guns[S.wi].rate && guns[S.wi].kind !== 'melee' ? findTarget(player.inCar ? player.inCar.a : player.a, guns[S.wi].range) : null;
   // aiming swings Jo round onto the locked target
   if (S.aiming && S.target) player.a += angDiff(Math.atan2(S.target.y - player.y, S.target.x - player.x), player.a) * Math.min(1, dt * 10);
   if (keys.fire) shoot();
@@ -131,7 +161,7 @@ export function updateCombat(dt: number) {
     if (c.wait > 0) { c.wait -= dt; continue; }
     if (Math.hypot(c.x - player.x, c.y - player.y) < 26) {
       if (c.kind === 'health') { if (S.health >= 100) continue; S.health = Math.min(100, S.health + 50); toast('Health +50'); }
-      else { for (let i = 1; i < guns.length; i++) S.ammo[i] += guns[i].box; toast('Ammo restocked'); }
+      else { for (let i = 1; i < guns.length; i++) S.ammo[i] += guns[i].box || 0; toast('Ammo restocked'); }
       c.wait = 30; beep(760, .12); if (!player.inCar) S.fx.pickAt = S.clock;
     }
   }

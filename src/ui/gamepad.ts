@@ -2,7 +2,8 @@
 // only holds the keys it pressed itself, so it never fights the keyboard.
 //   left stick: steer / walk · RT: gas (in a car) or fire (on foot) · LT: brake-reverse (car) or aim (foot)
 //   A: in/out · B: handbrake / jump · X: shove · Y: switch weapon · RB: fire from a car · L3: crouch
-//   Start/Menu: pause · View/Share: shop
+//   D-pad left: reload · D-pad down: previous weapon · Start/Menu: pause · View/Share: shop
+import { reload, swap } from '../combat/arsenal';
 import { S, keys } from '../state';
 import { act, live } from './input';
 import { togglePause } from './pause';
@@ -27,6 +28,8 @@ export function pollGamepad() {
   if (down(12)) togglePhone();
   if (phoneOpen()) { if (down(14)) phoneTab(-1); if (down(15)) phoneTab(1); }
   else if (down(15) && S.player.inCar) { nextStation(); toast(nowPlaying()); }
+  else if (down(14)) reload();
+  if (down(13) && !phoneOpen()) swap(-1);
   const car = !!S.player.inCar, x = p.axes[0] || 0, y = p.axes[1] || 0, dz = .35;
   const want: Record<string, boolean> = {
     left: x < -dz, right: x > dz,
