@@ -24,6 +24,9 @@ import { initMarker } from './missions/marker';
 import { loadBest } from './missions/jobs';
 import { loadStory } from './missions/missions';
 import { initTalk, tickTalk } from './ui/talk';
+import { nodes, route, nearestNode } from './world/roadgraph';
+import { refreshOffers } from './missions/missions';
+import { solid } from './world/collision';
 import { initSound } from './audio/sound';
 import { hud, tickToast, addSoundButton } from './ui/hud';
 import { initMinimap } from './ui/minimap';
@@ -77,5 +80,5 @@ async function start() {
   requestAnimationFrame(loop);
 
   // Hooks for automated tests (only with ?test in the URL): game state, held keys, and a fixed-step update.
-  if (new URLSearchParams(location.search).has('test')) Object.assign(window, { __dockside: S, __docksideKeys: keys, __docksideStep: update, __docksideRenderer: renderer, __docksideScene: scene, __docksidePeach: peachDoor, __docksidePeachLot: peachLot });
+  if (new URLSearchParams(location.search).has('test')) Object.assign(window, { __dockside: S, __docksideKeys: keys, __docksideStep: (dt: number) => { update(dt); tickTalk(dt); }, __docksideNav: { nodes, route, nearestNode }, __docksideRefresh: refreshOffers, __docksideSolid: solid, __docksideRenderer: renderer, __docksideScene: scene, __docksidePeach: peachDoor, __docksidePeachLot: peachLot });
 }

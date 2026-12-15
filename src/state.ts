@@ -23,7 +23,7 @@ export interface Ped {
 export type Body = Car | Ped;
 export interface Player { x: number; y: number; a: number; inCar: Car | null; layer: number }
 /** A job waiting on the map: drive into its beam to take it. */
-export interface Offer { kind: string; x: number; y: number; story?: number; armed?: boolean } // armed once the player has been away from it
+export interface Offer { kind: string; x: number; y: number; story?: number; armed?: boolean; hinted?: boolean } // armed once the player has been away from it
 export interface Job { x: number; y: number; stage: number; time: number; pay: number }
 export interface Shot { x: number; y: number; tx: number; ty: number; h: number; t: number }
 export interface Spark { x: number; y: number; h: number; t: number }

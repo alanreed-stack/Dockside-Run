@@ -41,6 +41,8 @@ try {
     // TOWER=1: parked down the street from the Peachline Tower, looking up at it
     if (process.env.TOWER) await page.evaluate(() => { const s = window.__dockside, l = window.__docksidePeachLot(), d = window.__docksidePeach(10), nx = (d.x - l.cx) / Math.hypot(d.x - l.cx, d.y - l.cy), ny = (d.y - l.cy) / Math.hypot(d.x - l.cx, d.y - l.cy); for (const o of [s.car, s.player]) { o.x = d.x; o.y = d.y; } const top = l.base + l.h; window.__docksideCam = [l.cx + nx * top * 1.5 - ny * top * .5, top * .55, l.cy + ny * top * 1.5 + nx * top * .5, l.cx, top * .72, l.cy]; });
     // AIM=1: hold aim with someone standing a little way ahead to lock on to
+    // TOP=x,y: a camera straight above that map point (for checking where things get stuck)
+    if (process.env.TOP) await page.evaluate(([x, y, h]) => { const s = window.__dockside; s.car.x = x; s.car.y = y + 1; window.__docksideCam = [x, h, y + 1, x, 0, y]; }, [...process.env.TOP.split(',').map(Number), Number(process.env.TOPH || 700)]);
     if (process.env.AIM) await page.evaluate(() => { const s = window.__dockside, p = s.player, q = s.peds[0]; window.__docksideKeys.aim = 1; Object.assign(q, { x: p.x + Math.cos(p.a + .15) * 70, y: p.y + Math.sin(p.a + .15) * 70, v: 0, scare: 0, mode: 'free', down: 0 }); });
     await page.evaluate(() => { for (let i = 0; i < 30; i++) window.__docksideStep(1 / 60); });
     await page.waitForTimeout(Number(process.env.WAIT || 9000));

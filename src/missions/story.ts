@@ -205,7 +205,7 @@ export const CHAPTERS: Chapter[] = ([
       [LENNY, "Everybody stay where you are. This thing is loaded. Crane pays a fortune to get these back. Sorry, Jo. It's business."],
       [JO, "Lenny, put the gun down. Those are people's shops. People's whole lives."],
       [LENNY, "Crane's waiting at the Buckhead mall with a checkbook. Follow me and you get shot. Ciao!"],
-      [MARI, "That bastard took my gold car! Jo, run him off the road before he reaches Buckhead!"],
+      [MARI, "That bastard took my gold car! He's already halfway down the block. Jo, run him off the road before he reaches Buckhead!"],
     ],
     outro: [
       [MARI, "Every deed, back where it belongs. The block keeps its shops, and I keep my garage."],
@@ -215,7 +215,7 @@ export const CHAPTERS: Chapter[] = ([
     ],
     steps: [
       { text: 'Ram Lenny\'s car to stop him before he reaches Buckhead', at: 'lenny', chase: 3, need: 'car',
-        spawn: { id: 'lenny', kind: 'sports', at: 'garage', color: '#d4a630', flee: 'zone:mall' } },
+        spawn: { id: 'lenny', kind: 'sports', at: 'garage', color: '#d4a630', flee: 'zone:mall', lead: 700 } },
       { text: 'Grab the bag of deeds from Lenny\'s car', at: 'lenny', need: 'foot',
         say: [[LENNY, "Okay, okay! Don't shoot! Take the damn bag. I think my nose is broken."]] },
       { text: 'Bring the deeds home to Big Clutch', at: 'garage', need: 'car' },

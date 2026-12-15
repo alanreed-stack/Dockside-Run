@@ -64,7 +64,12 @@ export function useVehicle() {
     }
   } else {
     let near: Car | null = null, d = 46;
-    for (const o of cars) { if (o.type === 'wreck' || (o.layer || 0) !== player.layer) continue; const q = Math.hypot(o.x - player.x, o.y - player.y); if (q < d) { d = q; near = o; } }
+    for (const o of cars) {
+      if (o.type === 'wreck' || (o.layer || 0) !== player.layer) continue;
+      let q = Math.hypot(o.x - player.x, o.y - player.y); if (q >= 46) continue;
+      if (S.job && Math.hypot(o.x - S.job.x, o.y - S.job.y) < 12) q -= 40; // the car the mission points at wins
+      if (q < d) { d = q; near = o; }
+    }
     if (near) { if (near.type === 'traffic') addHeat(1); near.type = 'player'; near.nav = undefined; player.inCar = near; S.car = near; beep(330); }
   }
 }
@@ -107,7 +112,12 @@ export function updateTraffic(dt: number, inCar: Car | null) {
       const ma = cls(inCar).mass, mb = cls(c).mass, share = mb / (ma + mb) * 2;
       const push = (30 - d) * Math.min(1, share); const nx = inCar.x - dx / d * push, ny = inCar.y - dy / d * push;
       if (tryMove(inCar.layer || 0, inCar.x, inCar.y, nx, ny, 14) === (inCar.layer || 0)) { inCar.x = nx; inCar.y = ny; }
-      if (!c.hit && Math.abs(inCar.v) > 110) { beep(110); if (cops.includes(c)) addHeat(.6); else addHeat(.25); const n = (Math.abs(inCar.v) - 80) * .18 * ma; hurtCar(c, n / mb); hurtCar(inCar, n * .5 / ma * mb); }
+      // and the other car gets nudged too (less if it's heavier), so stopped traffic can't box the player in for good
+      if (c.type !== 'player') { const give = (30 - d) * Math.min(1, cls(inCar).mass / (cls(inCar).mass + mb)), ox = c.x + dx / d * give, oy = c.y + dy / d * give; if (tryMove(c.layer || 0, c.x, c.y, ox, oy, 14) === (c.layer || 0)) { c.x = ox; c.y = oy; } }
+      // only a car driving into the other one loses speed; backing or steering away from it must still work,
+      // or a car wedged against stopped traffic can never get out
+      const closing = (inCar.vx * dx + inCar.vy * dy) / d; if (closing <= 0) continue;
+      if (!c.hit && Math.abs(inCar.v) > 110) { beep(110); if (cops.includes(c)) addHeat(.6); else addHeat(.1); const n = (Math.abs(inCar.v) - 80) * .18 * ma; hurtCar(c, n / mb); hurtCar(inCar, n * .5 / ma * mb); }
       const keep = 1 - .4 * Math.min(1.5, share); c.hit = 1; inCar.v *= keep; inCar.vx *= keep; inCar.vy *= keep;
     }
   }

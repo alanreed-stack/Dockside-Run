@@ -45,7 +45,13 @@ export function tryMove(layer: number, x: number, y: number, nx: number, ny: num
   if (nx < r || ny < r || nx > WORLD_W - r || ny > WORLD_H - r) return -1;
   const next = layerStep(layer, x, y, nx, ny, r);
   if (next === -1) return -1;
-  if (next === 0 && solidGround(nx, ny, r)) return -1;
+  if (next === 0 && solidGround(nx, ny, r)) {
+    // already wedged into something (a crash or another car shoved us there): let it move as long as it
+    // doesn't go any deeper, so a car or person can always back out instead of being stuck for good
+    if (layer !== 0 || !solidGround(x, y, r)) return -1;
+    let clear = r; while (clear > 0 && solidGround(x, y, clear)) clear -= 2;
+    if (solidGround(nx, ny, Math.max(0, clear - .5))) return -1;
+  }
   return next;
 }
 

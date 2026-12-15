@@ -80,7 +80,9 @@ function build(kind: Exclude<Kind, 'story'>, at: { x: number; y: number }, stops
   } else if (kind === 'race') {
     const a = stops ? stops[0] : at, b = stops ? stops[1] : far(1600, 2600);
     m.goals = checkpoints(a, b); let len = 0, p = a; for (const g of m.goals) { len += dist(p, g); p = g; }
-    m.time = time || Math.round(len / 215 + 10); m.pay = Math.round((150 + len / 10) / 10) * 10;
+    m.time = time || Math.round(len / 190 + 15);
+    // a story race starts somewhere else in town: drive to the start line first, then the clock runs
+    if (stops && dist(at, a) > 150) { m.goals.unshift({ ...a, text: 'Drive to the start line', needCar: true }); m.clockFrom = 1; } m.pay = Math.round((150 + len / 10) / 10) * 10;
   } else {
     const spot = stops ? stops[0] : far(700, 1600), [gx, gy] = garageSpot(), home = stops ? stops[1] : spotNear(gx, gy);
     m.car = mkCar(spot.x, spot.y, Math.random() * 6.28, ['#e8417a', '#2bb6a8', '#f2a541', '#6a5cff'][(Math.random() * 4) | 0], 'parked', carKind);
@@ -154,6 +156,8 @@ export function updateMissions(dt: number) {
     for (const o of S.offers) if (!o.armed) { if (dist(player, o) > 70) o.armed = true; }
     else if (dist(player, o) < 44) {
       if (o.kind !== 'courier' && o.kind !== 'story' && !player.inCar) { toast('You need a car for this one'); return; }
+      // driving straight through a beam doesn't take the job: slow down in it
+      if (player.inCar && Math.abs(player.inCar.v) > 140) { if (!o.hinted) { o.hinted = true; toast('Slow down in the beam to take the job'); } continue; }
       start(o); return;
     }
     return;

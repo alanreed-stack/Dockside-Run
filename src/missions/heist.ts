@@ -28,17 +28,17 @@ export interface Step {
   heat?: number;                  // heat when the step starts
   time?: boolean;                 // on the clock: the time allowed comes from the driving distance
   say?: Line[];
-  spawn?: { id: string; kind: VKind; at: Spot; color: string; flee?: Spot };
+  spawn?: { id: string; kind: VKind; at: Spot; color: string; flee?: Spot; lead?: number }; // lead: head start along the flee route
 }
 
 const dist = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.hypot(a.x - b.x, a.y - b.y);
 
-/** A fair clock for driving from a to b: the road route at a brisk 130 u/s, plus 20 s to get going. */
+/** A fair clock for driving from a to b: the road route at 115 u/s (traffic, corners, the odd bump), plus 25 s to get going. */
 export function driveTime(a: { x: number; y: number }, b: { x: number; y: number }) {
   const path = route(nearestNode(a.x, a.y), nearestNode(b.x, b.y));
   let len = 0; for (let i = 1; i < path.length; i++) len += Math.hypot(nodes[path[i]].x - nodes[path[i - 1]].x, nodes[path[i]].y - nodes[path[i - 1]].y);
   if (!len) len = dist(a, b) * 1.4;
-  return Math.round(len / 130 + 20);
+  return Math.round(len / 115 + 25);
 }
 let snap: (x: number, y: number) => { x: number; y: number };
 
@@ -66,7 +66,13 @@ function enter(m: any) {
   const st: Step = m.steps[m.i]; if (!st) return;
   if (st.spawn) {
     const p = where(m, st.spawn.at), c = mkCar(p.x + 30, p.y + 30, Math.random() * 6.3, st.spawn.color, st.spawn.flee ? 'npc' : 'parked', st.spawn.kind);
-    if (st.spawn.flee) { c.flee = where(m, st.spawn.flee); c.v = 60; }
+    if (st.spawn.flee) {
+      c.flee = where(m, st.spawn.flee); c.v = 60;
+      if (st.spawn.lead) { // move him along his escape route before the chase starts
+        const path = route(nearestNode(c.x, c.y), nearestNode(c.flee.x, c.flee.y)); let run = 0;
+        for (let i = 1; i < path.length && run < st.spawn.lead; i++) { const a = nodes[path[i - 1]], b = nodes[path[i]]; if (b.deck) break; run += Math.hypot(b.x - a.x, b.y - a.y); c.x = b.x; c.y = b.y; c.a = Math.atan2(b.y - a.y, b.x - a.x); }
+      }
+    }
     m.cars[st.spawn.id] = c; S.cars.push(c);
   }
   if (st.heat) { S.heat = Math.max(S.heat, st.heat); S.seen = { x: S.player.x, y: S.player.y }; }
@@ -88,7 +94,7 @@ function flee(c: Car, dt: number) {
   while (c.path.length > 1 && Math.hypot(nodes[c.path[0]].x - c.x, nodes[c.path[0]].y - c.y) < 50) c.path.shift();
   const n = nodes[c.path[0]] || t, turn = angDiff(Math.atan2(n.y - c.y, n.x - c.x), c.a);
   if (c.stuck > 0) { c.stuck -= dt; drive(c, dt, -1, turn > 0 ? 1 : -1, false, 150); return; }
-  const ox = c.x, oy = c.y; drive(c, dt, Math.abs(turn) > 1 && c.v > 80 ? 0 : 1, Math.max(-1, Math.min(1, turn * 3)), false, 235);
+  const ox = c.x, oy = c.y; drive(c, dt, Math.abs(turn) > 1 && c.v > 80 ? 0 : 1, Math.max(-1, Math.min(1, turn * 3)), false, 205);
   c.slow = Math.hypot(c.x - ox, c.y - oy) < 15 * dt ? (c.slow || 0) + dt : 0; if (c.slow > .8) { c.stuck = .8; c.slow = 0; }
 }
 
@@ -104,7 +110,7 @@ export function updateHeist(m: any, dt: number): 'done' | string | null {
   else if (st.chase) {
     const c: Car = m.cars[st.at];
     if (c.flee && dist(c, c.flee) < 120) return 'Lenny got away';
-    if (dist(player, c) > 1500) return 'you lost Lenny';
+    if (dist(player, c) > 1900) return 'you lost Lenny';
     if (car && c.hit > m.lastHit + .5) { m.rams++; c.v *= .25; beep(300, .1); toast(m.rams >= st.chase ? 'Lenny is stopped!' : `Rammed ${m.rams} of ${st.chase}`); }
     m.lastHit = c.hit;
     if (m.rams >= st.chase) { c.type = 'parked'; c.v = c.vx = c.vy = 0; c.flee = null; ok = true; }
