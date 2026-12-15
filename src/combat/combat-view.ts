@@ -11,6 +11,7 @@ import { solid } from '../world/collision';
 import { angDiff } from '../config';
 
 let held: (T.Group | null)[] = [], tracers: T.Mesh[] = [], flash: T.Sprite, mark: T.Mesh, crateMeshes: T.Group[] = [];
+const tmpV = new T.Vector3();
 let me: T.Object3D, grip: T.Group, laser: T.Mesh, dot: T.Sprite, sparks: T.Sprite[] = [];
 // the rigged player's gun is drawn bigger than life so it reads from the chase camera; muzzle x per gun
 const GUN_SCALE = 2.1, MUZZLE = [0, 1.6, 2.6, 5.4];
@@ -48,8 +49,12 @@ export function pose() {
   if (u.rigged) {
     const f = S.fx, t = S.clock;
     u.armed = !!wi; u.twoHand = wi > 1;
-    u.act = t - f.useAt < .45 ? 'use' : t - S.shoveAt < .45 ? (f.kick ? 'kick' : 'shove') : t - f.pickAt < .5 ? 'pickup' : t - f.jumpAt < .6 ? 'jump'
-      : wi && (t - S.shotAt < .22 || S.aiming) ? 'shoot' : S.crouch ? 'crouch' : null;
+    u.act = t - f.useAt < .45 ? 'use' : t - S.shoveAt < .45 ? (f.kick ? 'kick' : 'shove') : t - f.pickAt < .5 ? 'pickup' : t - f.rollAt < .7 ? 'roll'
+      : t - f.jumpAt < .6 ? 'jump' : S.hurtT > 0 && !S.player.inCar ? 'hit'
+      : wi && (t - S.shotAt < .22 || S.aiming) ? 'shoot' : S.crouch ? 'crouch' : f.push > .3 ? 'push' : null;
+    // with a full skeleton the gun sits in her right hand (followed each frame, in her own frame so it still points ahead)
+    const hand = u.hand === undefined ? (u.hand = me.getObjectByName('hand_r') || null) : u.hand;
+    if (hand) { me.updateMatrixWorld(); hand.getWorldPosition(tmpV); me.worldToLocal(tmpV); grip.position.set(tmpV.x + .6, tmpV.y - .4, tmpV.z); }
     // point the gun (and its laser) at the locked target, within the auto-aim cone
     const { player, target } = S;
     grip.rotation.y = target && wi ? -angDiff(Math.atan2(target.y - player.y, target.x - player.x), player.a) : 0;

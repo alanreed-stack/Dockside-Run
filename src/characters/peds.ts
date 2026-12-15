@@ -1,6 +1,7 @@
 // Pedestrians walking the sidewalks of the road graph, and the player walking on foot.
 import { addSplat } from '../combat/blood';
 import { R } from '../config';
+import { benchSpots } from '../world/props';
 import { S, Ped, Car, keys } from '../state';
 import { nodes, edges, edgePoint, project, GEdge, SIDEWALK } from '../world/roadgraph';
 import { solid, tryMove } from '../world/collision';
@@ -28,10 +29,13 @@ export function walkPlayer(dt: number) {
   player.a += ((keys.right ? 1 : 0) - (keys.left ? 1 : 0)) * 2.8 * dt;
   const m = (keys.up ? 1 : 0) - (keys.down ? .6 : 0);
   if (m) {
-    const v = S.aiming || S.crouch ? 50 : 105, nx = player.x + Math.cos(player.a) * m * v * dt, ny = player.y + Math.sin(player.a) * m * v * dt;
+    const roll = S.clock - S.fx.rollAt < .7, v = roll ? 150 : S.aiming || S.crouch ? 50 : 105, nx = player.x + Math.cos(player.a) * m * v * dt, ny = player.y + Math.sin(player.a) * m * v * dt;
+    const x0 = player.x, y0 = player.y;
     let l = tryMove(player.layer, player.x, player.y, nx, player.y, 7); if (l >= 0) { player.x = nx; player.layer = l; }
     l = tryMove(player.layer, player.x, player.y, player.x, ny, 7); if (l >= 0) { player.y = ny; player.layer = l; }
-  }
+    // walking straight into a wall: after a moment she leans on it and pushes
+    S.fx.push = m > 0 && Math.hypot(player.x - x0, player.y - y0) < .05 ? S.fx.push + dt : 0;
+  } else S.fx.push = 0;
 }
 
 /** At the end of a sidewalk: choose the next street at that corner and walk to its start. */
@@ -58,7 +62,11 @@ function step(p: Ped, speed: number, dt: number) {
     if (!p.scare) rejoin(p);
   } else if (p.mode === 'go') {
     const dx = p.tx - p.x, dy = p.ty - p.y, d = Math.hypot(dx, dy); p.a = Math.atan2(dy, dx);
-    if (d < speed * dt + 1) { p.x = p.tx; p.y = p.ty; Object.assign(p, { e: p.next.e, dir: p.next.dir, s: p.next.s, mode: 'walk' }); }
+    if (d < speed * dt + 1) {
+      p.x = p.tx; p.y = p.ty;
+      if (p.seat) { p.a = p.seat[2]; p.act = 'sit'; p.actT = 6 + Math.random() * 10; p.seat = undefined; p.tx = p.back[0]; p.ty = p.back[1]; return; }
+      Object.assign(p, { e: p.next.e, dir: p.next.dir, s: p.next.s, mode: 'walk' });
+    }
     else { p.x += dx / d * speed * dt; p.y += dy / d * speed * dt; }
   } else {
     const e = edges[p.e]; p.s += speed * dt;
@@ -66,6 +74,23 @@ function step(p: Ped, speed: number, dt: number) {
     if (p.s >= e.len - endR) { turnCorner(p); return; }
     const q = sidewalk(e, p.dir, p.s, p.side); p.a = Math.atan2(q.y - p.y, q.x - p.x) || p.a; p.x = q.x; p.y = q.y;
   }
+}
+
+/** A pause in someone's walk: sit on a bench close by, talk with whoever is near, dance a little, or just stand. */
+function idle(p: Ped) {
+  const bench = benchSpots.find(b => Math.hypot(b[0] - p.x, b[1] - p.y) < 45 && !S.peds.some(o => o.act === 'sit' && Math.hypot(o.x - b[0], o.y - b[1]) < 6));
+  if (bench && p.mode === 'walk') {
+    // walk over to it; step() sits them down on arrival and later walks them back to this spot
+    p.seat = bench; p.next = { e: p.e, dir: p.dir, s: p.s, lane: 0 }; p.back = [p.x, p.y]; p.mode = 'go'; p.tx = bench[0]; p.ty = bench[1]; return;
+  }
+  const friend = S.peds.find(o => o !== p && !o.down && !o.actT && !o.scare && Math.hypot(o.x - p.x, o.y - p.y) < 40);
+  if (friend && Math.random() < .7) {
+    // face each other and talk for a while
+    const t = 4 + Math.random() * 5; p.a = Math.atan2(friend.y - p.y, friend.x - p.x); friend.a = p.a + Math.PI;
+    p.act = friend.act = 'chat'; p.actT = friend.actT = t; return;
+  }
+  const r = Math.random();
+  p.act = r < .12 ? 'dance' : r < .45 ? 'chat' : 'wait'; p.actT = 2.5 + Math.random() * 3;
 }
 
 /** Knocked-down peds respawn; a fast car hitting a ped costs heat. */
@@ -86,9 +111,9 @@ export function updatePeds(dt: number, inCar: Car | null) {
     if (!p.scare && Math.random() < dt * .4) {
       const hurt = peds.find(o => o.down && Math.hypot(o.x - p.x, o.y - p.y) < 160);
       if (hurt) { p.act = 'gawk'; p.actT = 3 + Math.random() * 3; p.a = Math.atan2(hurt.y - p.y, hurt.x - p.x); continue; }
-      if (Math.random() < .05) { p.act = Math.random() < .5 ? 'chat' : 'wait'; p.actT = 2.5 + Math.random() * 3; continue; }
+      if (Math.random() < .08) { idle(p); continue; }
     }
-    if (p.scare && p.mode !== 'free') p.mode = 'free';
+    if (p.scare && p.mode !== 'free') { p.mode = 'free'; p.seat = undefined; }
     step(p, p.v * (p.scare ? 3 : 1), dt);
   }
 }

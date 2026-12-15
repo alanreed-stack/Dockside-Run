@@ -11,6 +11,8 @@ import { CHUNK, propModel, placeModel, farVersion } from './prop-models';
 
 /** Ground positions under each street lamp, for the night light pools. */
 export const lampSpots: [number, number][] = [];
+/** Bench seats people can sit on: x, y, the way a sitter faces (toward the road). */
+export const benchSpots: [number, number, number][] = [];
 
 export function buildProps() {
   const poles: Inst[] = [], arms: Inst[] = [], lamps: Inst[] = [], hyd: Inst[] = [], seats: Inst[] = [], trunks: Inst[] = [], leaves: Inst[] = [], bins: Inst[] = [], boxes: Inst[] = [];
@@ -37,6 +39,7 @@ export function buildProps() {
         const q = edgePoint(e, s + 30, side * (e.half + SIDEWALK - 4)), gq = terrainH(q.x, q.y), b = edgePoint(e, s + 30, side * (e.half + SIDEWALK - 1));
         seats.push([q.x, gq + 4, q.y, 18, 2, 6, -rot], [b.x, gq + 8, b.y, 18, 6, 1.5, -rot]);
         benchAt.push([(q.x + b.x) / 2, gq, (q.y + b.y) / 2, -rot + (side > 0 ? Math.PI : 0)]); // backrest away from the road
+        { const c = edgePoint(e, s + 30, 0); benchSpots.push([(q.x * 2 + b.x) / 3, (q.y * 2 + b.y) / 3, Math.atan2(c.y - q.y, c.x - q.x)]); }
         const t = edgePoint(e, s + 46, side * (e.half + SIDEWALK - 3)), gt = terrainH(t.x, t.y); // a trash can beside the bench
         bins.push([t.x, gt + 4.5, t.y, 4.5, 9, 4.5]); binAt.push([t.x, gt, t.y, rnd() * 6]);
       } else if (rnd() < .3) {

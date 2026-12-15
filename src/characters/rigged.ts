@@ -7,16 +7,26 @@ import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { getModels, Model } from '../core/assets';
 import { pick } from '../config';
 
-export type Move = 'idle' | 'walk' | 'run' | 'down' | 'aim' | 'shoot' | 'shove' | 'crouch' | 'ride'
-  | 'aim2' | 'shoot2' | 'kick' | 'jump' | 'use' | 'pickup' | 'gawk' | 'chat';
-const CLIP: Record<Move, RegExp> = { idle: /^idle$|stand/i, walk: /^walk$/i, run: /^sprint$|run/i, down: /^die$|death|^fall$|knock/i, aim: /^holding-right$|aim|hold.*gun/i,
-  shoot: /^holding-right-shoot$|shoot/i, shove: /^attack-melee-right$|melee|punch/i, crouch: /^crouch$/i, ride: /^drive$|^sit$/i,
+export type Move = 'idle' | 'walk' | 'run' | 'sprint' | 'down' | 'getup' | 'aim' | 'armed' | 'shoot' | 'shove' | 'crouch' | 'sneak' | 'ride'
+  | 'aim2' | 'shoot2' | 'kick' | 'jump' | 'use' | 'pickup' | 'gawk' | 'chat' | 'sit' | 'dance' | 'hit' | 'push' | 'roll';
+// Clip names from the Quaternius Universal Animation Library first, then the Kenney Mini Characters names.
+const CLIP: Record<Move, RegExp> = { idle: /^Idle_Loop$|^idle$/i, walk: /^Walk_Loop$|^walk$/i, run: /^Jog_Fwd_Loop$|^sprint$/i, sprint: /^Sprint_Loop$/i,
+  down: /^Death01$|^die$/i, getup: /^Death01$/i, aim: /^Pistol_Aim_Neutral$|^holding-right$/i, armed: /^Pistol_Idle_Loop$/i,
+  shoot: /^Pistol_Shoot$|^holding-right-shoot$/i, shove: /^Punch_Cross$|^attack-melee-right$/i, crouch: /^Crouch_Idle_Loop$|^crouch$/i,
+  sneak: /^Crouch_Fwd_Loop$/i, ride: /^Driving_Loop$|^drive$|^sit$/i,
   // two-handed guns, a kick for some shoves, a hop, reaching for a door handle, picking something up,
-  // and two crowd moods: shaking their head at someone who is down, and nodding along in a chat
-  aim2: /^holding-both$/i, shoot2: /^holding-both-shoot$/i, kick: /^attack-kick-right$/i, jump: /^jump$/i, use: /^interact-right$/i,
-  pickup: /^pick-up$/i, gawk: /^emote-no$/i, chat: /^emote-yes$/i };
-const ONCE: Move[] = ['down', 'shove', 'kick', 'jump', 'use', 'pickup'];
+  // and the crowd's moods: shaking their head at someone who is down, talking, sitting on a bench, dancing
+  aim2: /^holding-both$/i, shoot2: /^holding-both-shoot$/i, kick: /^Punch_Jab$|^attack-kick-right$/i, jump: /^Jump_Loop$|^jump$/i,
+  use: /^Interact$|^interact-right$/i, pickup: /^PickUp_Table$|^pick-up$/i, gawk: /^emote-no$/i, chat: /^Idle_Talking_Loop$|^emote-yes$/i,
+  sit: /^Sitting_Idle_Loop$|^sit$/i, dance: /^Dance_Loop$/i, hit: /^Hit_Chest$/i, push: /^Push_Loop$/i, roll: /^Roll$/i };
+const ONCE: Move[] = ['down', 'getup', 'shove', 'kick', 'use', 'pickup', 'hit', 'roll'];
 const SHIRTS = ['#e8e6e1', '#2b2d33', '#3f5f8a', '#8a2f35', '#4d6b52', '#c67a5a', '#e2b23f', '#5cc2b3', '#7b4fc9'];
+
+/** The shared animation library's clips, for a body with the same skeleton (bone names) as the library. */
+function libraryFor(body: T.Object3D) {
+  const lib = getModels('anims')[0]; if (!lib || !body.getObjectByName('pelvis')) return [];
+  return (lib.scene.userData.clips || []) as T.AnimationClip[];
+}
 
 export const riggedReady = () => getModels('people').length > 0;
 
@@ -35,14 +45,15 @@ export function riggedPerson(player = false): T.Group {
     if (mat && /shirt|top|cloth|torso|body/i.test(mat.name)) { mesh.material = mat.clone(); (mesh.material as T.MeshStandardMaterial).color.copy(tint); }
   });
   const mixer = new T.AnimationMixer(body), actions: Partial<Record<Move, T.AnimationAction>> = {};
-  const clips: T.AnimationClip[] = model.scene.userData.clips || [];
+  const clips: T.AnimationClip[] = [...(model.scene.userData.clips || []), ...libraryFor(body)];
   for (const k of Object.keys(CLIP) as Move[]) {
-    const c = clips.find(c => CLIP[k].test(c.name)); if (!c) continue;
+    let c = clips.find(c => CLIP[k].test(c.name)); if (!c) continue;
+    if (k === 'getup') c = c.clone(); // the fall played backwards, as its own action
     const a = mixer.clipAction(c); if (ONCE.includes(k)) { a.setLoop(T.LoopOnce, 1); a.clampWhenFinished = true; }
     actions[k] = a;
   }
   (actions.idle || actions.walk)?.play();
-  Object.assign(m.userData, { rigged: true, mixer, actions, move: actions.idle ? 'idle' : 'walk', lx: 0, lz: 0, phase: Math.random() * 3 });
+  Object.assign(m.userData, { rigged: true, lib: !!body.getObjectByName('pelvis'), mixer, actions, move: actions.idle ? 'idle' : 'walk', lx: 0, lz: 0, phase: Math.random() * 3 });
   if (m.userData.phase) mixer.update(m.userData.phase);
   m.scale.setScalar(player ? 1 : .94 + Math.random() * .12);
   return m;
@@ -57,19 +68,27 @@ export function animateRigged(m: T.Object3D, x: number, z: number, down = false)
   const u = m.userData, dt = clock(u), d = Math.hypot(x - u.lx, z - u.lz); u.lx = x; u.lz = z;
   const speed = dt > 0 ? Math.min(400, d / dt) : 0;
   const act = u.act as Move | null, two = !!u.twoHand;
-  const want: Move = down ? 'down' : u.riding ? 'ride' : act && ONCE.includes(act) ? act : speed > 45 ? 'run'
-    : act === 'shoot' ? (two ? 'shoot2' : 'shoot') : act === 'crouch' ? 'crouch' : speed > 4 ? 'walk'
-    : act === 'gawk' || act === 'chat' ? act : u.armed ? (two ? 'aim2' : 'aim') : 'idle';
+  const want: Move = act === 'getup' ? 'getup' : down ? 'down' : u.riding ? 'ride' : act && ONCE.includes(act) ? act : act === 'sit' ? 'sit'
+    : act === 'crouch' ? (speed > 4 ? 'sneak' : 'crouch') : act === 'push' ? 'push' : speed > 95 ? 'sprint' : speed > 45 ? 'run'
+    : act === 'shoot' ? (two ? 'shoot2' : 'shoot') : speed > 4 ? 'walk'
+    : act === 'gawk' || act === 'chat' || act === 'dance' ? act : u.armed ? (two ? 'aim2' : 'armed') : 'idle';
   const acts = u.actions as Partial<Record<Move, T.AnimationAction>>;
-  const alt: Partial<Record<Move, Move>> = { aim2: 'aim', shoot2: 'shoot', kick: 'shove', gawk: 'idle', chat: 'idle', use: 'idle', pickup: 'crouch', jump: 'idle' };
+  const alt: Partial<Record<Move, Move>> = { aim2: 'aim', shoot2: 'shoot', kick: 'shove', gawk: 'idle', chat: 'idle', use: 'idle', pickup: 'crouch', jump: 'idle',
+    sprint: 'run', armed: 'aim', sneak: 'crouch', sit: 'idle', dance: 'chat', hit: 'idle', push: 'idle', roll: 'crouch', getup: 'idle' };
   const next = acts[want] ? want : alt[want] && acts[alt[want]] ? alt[want] : acts.walk ? 'walk' : u.move;
   if (next !== u.move) {
     const a = acts[next as Move], b = acts[u.move as Move];
-    if (a) { a.reset().play(); if (b) a.crossFadeFrom(b, ONCE.includes(next as Move) || next === 'shoot' || next === 'shoot2' ? .08 : .2, false); }
+    if (a) {
+      a.reset();
+      // getting up is the fall run backwards over its last second or so
+      if (next === 'getup') { const d = a.getClip().duration; a.time = d; a.timeScale = -Math.max(1, d / 1.1); }
+      a.play(); if (b) a.crossFadeFrom(b, ONCE.includes(next as Move) || next === 'shoot' || next === 'shoot2' ? .08 : .2, false);
+    }
     u.move = next;
   }
   // walk and run clips play at the pace of the feet
   const a = acts[u.move as Move];
-  if (a && (u.move === 'walk' || u.move === 'run')) a.timeScale = Math.max(.5, Math.min(2, speed / (u.move === 'run' ? 90 : 26)));
+  const pace: Partial<Record<Move, number>> = { walk: u.lib ? 22 : 26, run: u.lib ? 70 : 90, sprint: 120, sneak: 30 };
+  if (a && pace[u.move as Move]) a.timeScale = Math.max(.5, Math.min(2, speed / pace[u.move as Move]));
   u.mixer.update(Math.min(dt, .1));
 }

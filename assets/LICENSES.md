@@ -47,6 +47,9 @@ Every downloaded asset goes here: file name, source URL, license.
 Kenney downloads work from this build environment again (2026-12-13). The Kenney City Kit packs (Commercial, Industrial, Suburban) are used for the low and mid-rise buildings; the Roads pack (also CC0) is kept in the project files but not bundled.
 poly.pizza still refuses automated downloads, and Quaternius hosts its files on Google Drive, which is not reachable here.
 
+## Quaternius Universal Animation Library (CC0 1.0)
+- models/people/ual-anims.glb: the Standard (free) Universal Animation Library by Quaternius, https://quaternius.com/packs/universalanimationlibrary.html, CC0 1.0 (public domain). Taken from UAL1_Standard.glb (no root motion), with the swim, sword, spell and torch clips removed, resampled and meshopt-compressed. Its clips play on any character with the same humanoid skeleton (bone names pelvis, hand_r, and so on).
+
 ## Code libraries bundled in the page
 - three.js 0.187.0, MIT license: licenses/three.js-LICENSE.txt (includes the meshopt decoder and loaders from its examples folder).
 - Google Draco decoder, Apache-2.0: licenses/draco-LICENSE.txt.

@@ -10,7 +10,10 @@ export const live = () => S.running && !S.paused;
 
 /** The one-shot side of a control as it goes down: Space hops on foot, E gets in or out, Q swaps, G shoves, C crouches. */
 export function act(k: string) {
-  if (k === 'brake' && !S.player.inCar && S.clock - S.fx.jumpAt > .7) S.fx.jumpAt = S.clock;
+  // jump on the spot, or a forward roll when running and not aiming
+  if (k === 'brake' && !S.player.inCar && S.clock - S.fx.jumpAt > .7 && S.clock - S.fx.rollAt > .8) {
+    if (keys.up && !S.aiming && !S.crouch) S.fx.rollAt = S.clock; else S.fx.jumpAt = S.clock;
+  }
   if (k === 'use') useVehicle(); if (k === 'swap') swap(); if (k === 'shove') shove(); if (k === 'crouch') crouch();
 }
 

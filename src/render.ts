@@ -63,7 +63,7 @@ export function draw() {
       const f = (now / 160) & 1; l[0].material.color.set(f ? '#ff3b30' : '#2f6bff'); l[1].material.color.set(f ? '#2f6bff' : '#ff3b30');
     }
   }
-  for (const p of peds) { const m = sync(p, () => personMesh()); if (m.userData.rigged) { m.userData.act = p.act || null; if (m.visible) walk(m, p.x, p.y, !!p.down); } else if (p.down) { m.rotation.z = Math.PI / 2; m.position.y += 1.6; } else { m.rotation.z = 0; walk(m, p.x, p.y); } }
+  for (const p of peds) { const m = sync(p, () => personMesh()); if (m.userData.rigged) { m.userData.act = p.down && !p.shot && p.down < 1.1 ? 'getup' : p.act || null; if (m.visible) walk(m, p.x, p.y, !!p.down); } else if (p.down) { m.rotation.z = Math.PI / 2; m.position.y += 1.6; } else { m.rotation.z = 0; walk(m, p.x, p.y); } }
   for (const [o, m] of meshes) if (!m.userData.live) { scene.remove(m); meshes.delete(o); }
   const inCar = player.inCar, a = inCar ? inCar.a : player.a;
   const ph = heightAt(player.x, player.y, player.layer);

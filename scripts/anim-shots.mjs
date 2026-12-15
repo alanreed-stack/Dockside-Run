@@ -55,6 +55,24 @@ try {
   });
   await page.waitForTimeout(3500); await page.screenshot({ path: `${out}/anim-jump.jpg`, quality: 80 });
 
+  // street life: someone on a bench, two people talking, one dancing, one getting back up; Jo rolling
+  await page.evaluate(() => {
+    const s = window.__dockside, p = s.player, h = window.__docksideNav.heightAt; s.fx.jumpAt = -9;
+    const b = window.__docksideBenches.reduce((a, x) => Math.hypot(x[0] - p.x, x[1] - p.y) < Math.hypot(a[0] - p.x, a[1] - p.y) ? x : a);
+    const [sit, t1, t2, dj, up] = s.peds.slice(0, 5), fx = Math.cos(b[2]), fy = Math.sin(b[2]), rx = -fy, ry = fx;
+    const at = (o, f, r) => Object.assign(o, { x: b[0] + fx * f + rx * r, y: b[1] + fy * f + ry * r, scare: 0, down: 0, shot: false, mode: 'walk' });
+    Object.assign(at(sit, 0, 0), { x: b[0], y: b[1], a: b[2], act: 'sit', actT: 99 });
+    Object.assign(at(t1, 30, -22), { act: 'chat', actT: 99 }); Object.assign(at(t2, 30, -8), { act: 'chat', actT: 99 }); t1.a = Math.atan2(t2.y - t1.y, t2.x - t1.x); t2.a = t1.a + Math.PI;
+    Object.assign(at(dj, 34, 18), { act: 'dance', actT: 99, a: b[2] + Math.PI });
+    Object.assign(at(up, 52, 0), { down: 99, shot: false, act: undefined, actT: 0 });
+    p.inCar = null; p.x = b[0] + fx * 60 + rx * 30; p.y = b[1] + fy * 60 + ry * 30; p.a = Math.atan2(ry, rx) + Math.PI; p.layer = 0; s.fx.rollAt = s.clock - .25;
+    const g = h(b[0], b[1], 0); window.__docksideCam = [b[0] + fx * 75 + rx * 45, g + 32, b[1] + fy * 75 + ry * 45, b[0] + fx * 25, g + 6, b[1] + fy * 25];
+    window.__animUp = up;
+  });
+  await page.waitForTimeout(2500); await page.screenshot({ path: `${out}/anim-street.jpg`, quality: 80 });
+  await page.evaluate(() => { window.__animUp.down = .9; window.__dockside.fx.rollAt = window.__dockside.clock - .4; });
+  await page.waitForTimeout(500); await page.screenshot({ path: `${out}/anim-getup.jpg`, quality: 80 });
+
   // shop
   await page.evaluate(() => {
     const s = window.__dockside, p = s.player; window.__docksideCam = null; s.fx.jumpAt = -9;
