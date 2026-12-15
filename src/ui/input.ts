@@ -8,7 +8,7 @@ const map: Record<string, string> = { KeyW: 'up', ArrowUp: 'up', KeyS: 'down', A
 export function initInput(cv: HTMLCanvasElement) {
   addEventListener('keydown', e => {
     const k = map[e.code]; if (!k || !S.running) return; e.preventDefault();
-    if (k === 'use' && !e.repeat) useVehicle(); if (k === 'swap' && !e.repeat) swap(); if (k === 'shove' && !e.repeat) shove(); if (k === 'crouch' && !e.repeat) crouch(); keys[k] = 1;
+    if (k === 'brake' && !e.repeat && !S.player.inCar && S.clock - S.fx.jumpAt > .7) S.fx.jumpAt = S.clock; if (k === 'use' && !e.repeat) useVehicle(); if (k === 'swap' && !e.repeat) swap(); if (k === 'shove' && !e.repeat) shove(); if (k === 'crouch' && !e.repeat) crouch(); keys[k] = 1;
   });
   addEventListener('keyup', e => { const k = map[e.code]; if (k) keys[k] = 0; });
   addEventListener('blur', () => { for (const k in keys) keys[k] = 0; });

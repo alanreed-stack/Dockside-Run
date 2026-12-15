@@ -14,7 +14,7 @@ export interface Car {
 /** AI driving state: edge index, travel direction (1 = a to b), distance from the start node, lane. */
 export interface Nav { e: number; dir: number; s: number; lane: number }
 export interface Ped {
-  x: number; y: number; a: number; v: number; c: string; scare: number; down?: number; shot?: boolean; // shot: hit by a bullet or a car, taken away when down runs out
+  x: number; y: number; a: number; v: number; c: string; scare: number; down?: number; shot?: boolean; act?: string; actT?: number; // act: 'crouch' (ducking), 'gawk', 'chat' or 'wait' for actT seconds // shot: hit by a bullet or a car, taken away when down runs out
   e: number; dir: number; s: number; side: number; // sidewalk position on the road graph
   mode: 'walk' | 'go' | 'free'; tx?: number; ty?: number; next?: Nav;
   // peds have no type or color; declared so Car | Ped checks read the same as the original
@@ -58,7 +58,9 @@ export const S = {
   crates: [] as Crate[],
   target: null as Body | null,
   aiming: false,                 // holding aim: tighter auto-aim, over-the-shoulder camera, slower walk
-  shotAt: -9, shoveAt: -9,       // game clock of the last shot and shove (drives the clips)
+  shotAt: -9, shoveAt: -9,
+  fx: { jumpAt: -9, useAt: -9, useCar: null as Car | null, entering: false, ex: 0, ey: 0, pickAt: -9, kick: false }, // one-shot moves for the animation
+        // game clock of the last shot and shove (drives the clips)
   splats: [] as { x: number; y: number; a: number; r: number; t: number }[], // blood on the pavement (combat/blood.ts)
   sparks: [] as Spark[],         // impact sparks where a shot or shove landed
   hitT: 0, hurtT: 0,             // hit-marker flash, and the red edge when Jo is hit

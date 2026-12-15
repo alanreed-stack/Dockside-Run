@@ -79,7 +79,14 @@ export function updatePeds(dt: number, inCar: Car | null) {
     if (inCar && (inCar.layer || 0) === 0 && Math.abs(inCar.v) > 60) {
       const d = Math.hypot(p.x - inCar.x, p.y - inCar.y);
       if (d < 20) { addHeat(1.5); beep(520, .08); p.down = 20; p.shot = true; p.a = Math.atan2(p.y - inCar.y, p.x - inCar.x); p.x += Math.cos(p.a) * 14; p.y += Math.sin(p.a) * 14; addSplat(p.x, p.y, 1.2); continue; }
-      if (d < 70) { p.scare = 1; p.mode = 'free'; p.a = Math.atan2(p.y - inCar.y, p.x - inCar.x); }
+      if (d < 70) { p.scare = 1; p.mode = 'free'; p.a = Math.atan2(p.y - inCar.y, p.x - inCar.x); p.actT = 0; p.act = undefined; }
+    }
+    // a little life on the sidewalk: ducking at gunfire, stopping to stare at someone who is down, or to chat
+    if (p.actT > 0) { p.actT -= dt; if (p.actT <= 0) p.act = undefined; else continue; }
+    if (!p.scare && Math.random() < dt * .4) {
+      const hurt = peds.find(o => o.down && Math.hypot(o.x - p.x, o.y - p.y) < 160);
+      if (hurt) { p.act = 'gawk'; p.actT = 3 + Math.random() * 3; p.a = Math.atan2(hurt.y - p.y, hurt.x - p.x); continue; }
+      if (Math.random() < .05) { p.act = Math.random() < .5 ? 'chat' : 'wait'; p.actT = 2.5 + Math.random() * 3; continue; }
     }
     if (p.scare && p.mode !== 'free') p.mode = 'free';
     step(p, p.v * (p.scare ? 3 : 1), dt);

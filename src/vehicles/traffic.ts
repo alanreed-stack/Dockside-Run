@@ -8,6 +8,7 @@ import { beep } from '../audio/sound';
 import { addHeat } from '../police/police';
 import { hurtCar } from '../combat/weapons';
 import { VKind, trafficKind, cls } from './classes';
+import { topK, accelK, turnK, slideK } from '../missions/shop';
 
 export function mkCar(x: number, y: number, a: number, color: string, type: string, kind?: VKind): Car {
   return { x, y, a, v: 0, vx: 0, vy: 0, color, type, hit: 0, layer: 0, kind: kind || (type === 'cop' ? 'cop' : type === 'player' ? 'sports' : trafficKind()) };
@@ -42,7 +43,7 @@ export function trafficCar(near = 0, far = 1e9) {
 
 /** Arcade car model with drift: gas and steer from -1 to 1. max is a sedan's top speed; the class scales it. */
 export function drive(c: Car, dt: number, gas: number, steer: number, brake: number | boolean, max: number) {
-  const k = cls(c);
+  const base = cls(c), k = c === S.player.inCar ? { ...base, top: base.top * topK(), accel: base.accel * accelK(), turn: base.turn * turnK(), slide: base.slide * slideK() } : base;
   c.v += gas * (gas > 0 ? k.accel : 200) * dt;
   c.v *= Math.pow(brake ? .12 : gas ? .8 : .45, dt);
   c.v = Math.max(-90, Math.min(max * k.top, c.v));
@@ -50,7 +51,9 @@ export function drive(c: Car, dt: number, gas: number, steer: number, brake: num
   const grip = 1 - Math.pow(brake ? .15 : k.slide, dt);
   c.vx += (Math.cos(c.a) * c.v - c.vx) * grip; c.vy += (Math.sin(c.a) * c.v - c.vy) * grip;
   const nx = c.x + c.vx * dt, ny = c.y + c.vy * dt, layer = tryMove(c.layer || 0, c.x, c.y, nx, ny, 14);
-  if (layer < 0) { if (Math.abs(c.v) > 140) { if (c === S.car) beep(90, .15); hurtCar(c, (Math.abs(c.v) - 120) * .12, false); } c.v *= -.3; c.vx *= -.3; c.vy *= -.3; }
+  if (layer < 0) { if (Math.abs(c.v) > 140) { if (c === S.car) beep(90, .15); hurtCar(c, (Math.abs(c.v) - 120) * .12, false); } c.v *= -.3; c.vx *= -.3; c.vy *= -.3;
+    // nosed in with walls front and back: the player can still wiggle the wheel and pivot out
+    if (c === S.player.inCar && steer) c.a += steer * 1.1 * dt; }
   else { c.x = nx; c.y = ny; c.layer = layer; }
 }
 
@@ -60,7 +63,7 @@ export function useVehicle() {
   if (c) {
     for (const s of [-1, 1]) {
       const x = c.x + Math.cos(c.a + s * 1.57) * 26, y = c.y + Math.sin(c.a + s * 1.57) * 26;
-      if (!solid(x, y, 7, c.layer || 0)) { player.x = x; player.y = y; player.layer = c.layer || 0; player.inCar = null; player.a = c.a; c.v = 0; c.type = 'parked'; c.nav = undefined; return; }
+      if (!solid(x, y, 7, c.layer || 0)) { Object.assign(S.fx, { useAt: S.clock, useCar: c, entering: false }); player.x = x; player.y = y; player.layer = c.layer || 0; player.inCar = null; player.a = c.a; c.v = 0; c.type = 'parked'; c.nav = undefined; return; }
     }
   } else {
     let near: Car | null = null, d = 46;
@@ -70,7 +73,7 @@ export function useVehicle() {
       if (S.job && Math.hypot(o.x - S.job.x, o.y - S.job.y) < 12) q -= 40; // the car the mission points at wins
       if (q < d) { d = q; near = o; }
     }
-    if (near) { if (near.type === 'traffic') addHeat(1); near.type = 'player'; near.nav = undefined; player.inCar = near; S.car = near; beep(330); }
+    if (near) { Object.assign(S.fx, { useAt: S.clock, useCar: near, entering: true, ex: player.x, ey: player.y }); if (near.type === 'traffic') addHeat(1); near.type = 'player'; near.nav = undefined; player.inCar = near; S.car = near; beep(330); }
   }
 }
 

@@ -97,7 +97,7 @@ function modelCar(m: T.Group, c: Car, model: Model, detail: T.Group, body: T.Gro
   const bb = new T.Box3().setFromObject(copy), tail = tailM.clone(), hy = bb.min.y + (bb.max.y - bb.min.y) * .36, zw = (bb.max.z - bb.min.z) * .32;
   const heads: T.Mesh[] = [];
   for (const z of [-zw, zw]) { heads.push(box(body, .8, 1.8, 4, bb.max.x + .1, hy, z, headM)); box(body, .8, 1.8, 4.6, bb.min.x - .1, hy + 1, z, tail); }
-  Object.assign(m.userData, { detail, body, tail, wheels, fronts, heads, beam: m.children[1], hoodX: bb.max.x * .6, hoodY: bb.max.y * .8, px: c.x, py: c.y, pa: c.a, ps: 0, brake: 0, paint });
+  Object.assign(m.userData, { detail, body, tail, wheels, fronts, heads, beam: m.children[1], hoodX: bb.max.x * .6, hoodY: bb.max.y * .8, px: c.x, py: c.y, pa: c.a, ps: 0, brake: 0, paint, bb });
   return m;
 }
 
@@ -114,4 +114,25 @@ export function motion(c: Car, m: T.Object3D, dt: number) {
   u.body.rotation.x += (Math.max(-.07 * lean, Math.min(.07 * lean, -turn * speed * .00011 * lean)) - u.body.rotation.x) * k;
   u.body.rotation.z += (Math.max(-.04, Math.min(.04, accel * .00012)) - u.body.rotation.z) * k;
   u.brake = accel < -60 ? .25 : Math.max(0, u.brake - dt); u.tail.emissiveIntensity = u.brake || Math.abs(speed) < 3 ? 2.2 : .55;
+  // suspension: a knock (a crash, a ram, a hard stop) bounces the body on its springs and it settles
+  if (u.by0 === undefined) { u.by0 = u.body.position.y; u.bob = 0; u.bobV = 0; u.lh = 0; }
+  if ((c.hit || 0) > u.lh + .3) u.bobV -= 30; if (accel < -900) u.bobV -= 8; u.lh = c.hit || 0;
+  const sdt = Math.min(dt, .033); u.bobV += (-u.bob * 160 - u.bobV * 9) * sdt; u.bob += u.bobV * sdt;
+  u.body.position.y = u.by0 + Math.max(-1.6, Math.min(1.2, u.bob)) + (Math.abs(speed) > 60 ? Math.sin(performance.now() / 47 + c.x) * .06 : 0);
+}
+
+/** A driver's door, swung open and shut over 0.6 s after Jo gets in or out. side: +1 or -1, which side of the car. */
+export function swingDoor(m: T.Object3D, t: number, side: number) {
+  const u = m.userData; if (!u.body) return;
+  if (!u.door) {
+    let bb: T.Box3 = u.bb; if (!bb) bb = new T.Box3().setFromObject(u.body.children[0] || u.body);
+    const len = bb.max.x - bb.min.x, h = bb.max.y - bb.min.y, L = len * .27, pivot = new T.Group();
+    const panel = new T.Mesh(new T.BoxGeometry(L, h * .36, .5), u.paint || mat('#888', .5));
+    panel.position.set(-L / 2, 0, 0); pivot.add(panel); pivot.userData = { x: bb.min.x + len * .6, y: bb.min.y + h * .42, z: bb.max.z + .2, zmin: bb.min.z - .2 };
+    pivot.visible = false; u.body.add(pivot); u.door = pivot;
+  }
+  const d = u.door, k = t / .6; d.visible = k >= 0 && k < 1;
+  if (!d.visible) return;
+  d.position.set(d.userData.x, d.userData.y, side > 0 ? d.userData.z : d.userData.zmin);
+  d.rotation.y = side * Math.sin(k * Math.PI) * 1.05;
 }

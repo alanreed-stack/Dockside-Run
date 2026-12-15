@@ -12,7 +12,7 @@ import { solid } from './world/collision';
 import { heightAt } from './world/roadgraph';
 import { terrainH } from './world/terrain';
 import { paintLights } from './world/traffic-lights';
-import { carMesh, motion } from './vehicles/car-mesh';
+import { carMesh, motion, swingDoor } from './vehicles/car-mesh';
 import { tyres } from './vehicles/tyres';
 import { personMesh, walk } from './characters/person-mesh';
 import { drawCombat, pose } from './combat/combat-view';
@@ -60,15 +60,21 @@ export function draw() {
       const f = (now / 160) & 1; l[0].material.color.set(f ? '#ff3b30' : '#2f6bff'); l[1].material.color.set(f ? '#2f6bff' : '#ff3b30');
     }
   }
-  for (const p of peds) { const m = sync(p, () => personMesh()); if (m.userData.rigged) { if (m.visible) walk(m, p.x, p.y, !!p.down); } else if (p.down) { m.rotation.z = Math.PI / 2; m.position.y += 1.6; } else { m.rotation.z = 0; walk(m, p.x, p.y); } }
+  for (const p of peds) { const m = sync(p, () => personMesh()); if (m.userData.rigged) { m.userData.act = p.act || null; if (m.visible) walk(m, p.x, p.y, !!p.down); } else if (p.down) { m.rotation.z = Math.PI / 2; m.position.y += 1.6; } else { m.rotation.z = 0; walk(m, p.x, p.y); } }
   for (const [o, m] of meshes) if (!m.userData.live) { scene.remove(m); meshes.delete(o); }
   const inCar = player.inCar, a = inCar ? inCar.a : player.a;
   const ph = heightAt(player.x, player.y, player.layer);
   // on a motorbike Jo rides it, seated and leaning with the bike
   const bike = inCar && inCar.kind === 'bike' ? meshes.get(inCar) : null; me.rotation.order = 'YXZ';
-  me.visible = !inCar || !!bike; me.userData.riding = !!bike;
-  if (bike) { me.position.set(player.x - Math.cos(inCar.a) * 4, ph + bike.userData.seat - 2, player.y - Math.sin(inCar.a) * 4); me.rotation.set(bike.userData.body.rotation.x, -inCar.a, 0); }
-  else { me.position.set(player.x, ph, player.y); me.rotation.set(0, -player.a, 0); }
+  // getting in: Jo stays at the door for a moment, reaching for the handle, before she's inside
+  const mv = S.fx, useT = S.clock - mv.useAt, boarding = inCar && mv.entering && mv.useCar === inCar && useT < .4 && !bike;
+  me.visible = !inCar || !!bike || boarding; me.userData.riding = !!bike;
+  if (boarding) { me.position.set(mv.ex, heightAt(mv.ex, mv.ey, player.layer), mv.ey); me.rotation.set(0, -Math.atan2(inCar.y - mv.ey, inCar.x - mv.ex), 0); }
+  else if (bike) { me.position.set(player.x - Math.cos(inCar.a) * 4, ph + bike.userData.seat - 2, player.y - Math.sin(inCar.a) * 4); me.rotation.set(bike.userData.body.rotation.x, -inCar.a, 0); }
+  else { const j = S.clock - mv.jumpAt; me.position.set(player.x, ph + (j < .6 ? Math.sin(j / .6 * Math.PI) * 7 : 0), player.y); me.rotation.set(0, -player.a, 0); }
+  // the door Jo used swings open and shut on the side she got in or out
+  const dc = mv.useCar, dm = dc && dc.kind !== 'bike' && meshes.get(dc);
+  if (dm) { const sx = mv.entering ? mv.ex : player.x, sy = mv.entering ? mv.ey : player.y; swingDoor(dm, useT, -(sx - dc.x) * Math.sin(dc.a) + (sy - dc.y) * Math.cos(dc.a) > 0 ? 1 : -1); }
   pose(); walk(me, player.x, player.y, S.ko > 0);
 
   // chase camera, pulled in when a building is in the way

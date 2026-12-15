@@ -11,6 +11,8 @@ import { initDaylight } from './core/daylight';
 import { initReflections } from './core/reflections';
 import { initWeather } from './core/weather';
 import { initSettingsMenu } from './ui/settings-menu';
+import { initShopMenu, tickShop } from './ui/shop-menu';
+import { loadGarage } from './missions/shop';
 import { buildCity } from './world/city';
 import { initCarMeshes } from './vehicles/car-mesh';
 import { initTyres } from './vehicles/tyres';
@@ -26,7 +28,7 @@ import { loadStory } from './missions/missions';
 import { initTalk, tickTalk } from './ui/talk';
 import { nodes, route, nearestNode } from './world/roadgraph';
 import { refreshOffers } from './missions/missions';
-import { solid } from './world/collision';
+import { solid, tryMove } from './world/collision';
 import { initSound } from './audio/sound';
 import { hud, tickToast, addSoundButton } from './ui/hud';
 import { initMinimap } from './ui/minimap';
@@ -37,7 +39,7 @@ import { draw, initPlayerMesh } from './render';
 const cv = $('c') as HTMLCanvasElement;
 loadSettings();
 addEventListener('resize', resize); resize();
-loadBest(); loadStory(); initTalk();
+loadBest(); loadStory(); loadGarage(); initTalk();
 initMinimap();
 initInput(cv);
 
@@ -64,7 +66,7 @@ async function start() {
   initDaylight();
   initWeather();
   initReflections();
-  initSettingsMenu();
+  initSettingsMenu(); initShopMenu();
   initTyres();
   addSoundButton();
   initCombatView(me); initBlood(); initDamageView(); initHeliView();
@@ -73,6 +75,7 @@ async function start() {
   const loop = (now: number) => {
     const dt = Math.min(.033, (now - last) / 1000 || 0); last = now;
     if (S.running) { update(dt); tickToast(dt); tickTalk(dt); }
+    if (S.running) tickShop();
     draw(); hud(); requestAnimationFrame(loop);
   };
   reset();
@@ -80,5 +83,5 @@ async function start() {
   requestAnimationFrame(loop);
 
   // Hooks for automated tests (only with ?test in the URL): game state, held keys, and a fixed-step update.
-  if (new URLSearchParams(location.search).has('test')) Object.assign(window, { __dockside: S, __docksideKeys: keys, __docksideStep: (dt: number) => { update(dt); tickTalk(dt); }, __docksideNav: { nodes, route, nearestNode }, __docksideRefresh: refreshOffers, __docksideSolid: solid, __docksideRenderer: renderer, __docksideScene: scene, __docksidePeach: peachDoor, __docksidePeachLot: peachLot });
+  if (new URLSearchParams(location.search).has('test')) Object.assign(window, { __dockside: S, __docksideKeys: keys, __docksideStep: (dt: number) => { update(dt); tickTalk(dt); }, __docksideNav: { nodes, route, nearestNode }, __docksideRefresh: refreshOffers, __docksideSolid: solid, __docksideTryMove: tryMove, __docksideRenderer: renderer, __docksideScene: scene, __docksidePeach: peachDoor, __docksidePeachLot: peachLot });
 }

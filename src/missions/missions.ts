@@ -15,10 +15,12 @@ import { earn } from './jobs';
 import { CHAPTERS, garageSpot, Line } from './story';
 import type { VKind } from '../vehicles/classes';
 import { startHeist, updateHeist, heistLine, clearHeist, driveTime } from './heist';
+import { makeContract } from './contracts';
+import { contractsDone, countContract } from './shop';
 
-export type Kind = 'courier' | 'fare' | 'race' | 'repo' | 'story';
-export const KIND_COLOR: Record<Kind, string> = { courier: '#ffc247', fare: '#4fd1ff', race: '#ff5fa0', repo: '#b48cff', story: '#3ddc91' };
-const KIND_NAME: Record<Kind, string> = { courier: 'Courier job', fare: 'Fare', race: 'Street race', repo: 'Repo job', story: 'Story' };
+export type Kind = 'courier' | 'fare' | 'race' | 'repo' | 'story' | 'contract';
+export const KIND_COLOR: Record<Kind, string> = { courier: '#ffc247', fare: '#4fd1ff', race: '#ff5fa0', repo: '#b48cff', story: '#3ddc91', contract: '#ff8a2a' };
+const KIND_NAME: Record<Kind, string> = { courier: 'Courier job', fare: 'Fare', race: 'Street race', repo: 'Repo job', story: 'Story', contract: 'Contract' };
 
 export interface Goal { x: number; y: number; text: string; needCar?: boolean; ring?: boolean }
 export interface Mission {
@@ -61,6 +63,8 @@ function checkpoints(a: { x: number; y: number }, b: { x: number; y: number }) {
 export function refreshOffers() {
   S.offers = (['courier', 'fare', 'race', 'repo'] as Kind[]).map(kind => { const p = far(500, 1600); return { kind, x: p.x, y: p.y }; });
   if (S.story < CHAPTERS.length) { const [gx, gy] = garageSpot(), p = spotNear(gx, gy); S.offers.push({ kind: 'story', x: p.x, y: p.y, story: S.story }); }
+  // once the debt is paid, Mari has contract work too, on the street on the other side of the garage
+  if (S.story >= 5) { const [gx, gy] = garageSpot(), p = spotNear(gx, gy - 260); S.offers.push({ kind: 'contract', x: p.x, y: p.y }); }
   for (const o of S.offers) o.armed = !S.player || dist(S.player, o) > 70;
   S.job = null;
 }
@@ -95,6 +99,11 @@ function build(kind: Exclude<Kind, 'story'>, at: { x: number; y: number }, stops
 
 function start(o: { kind: string; x: number; y: number; story?: number }) {
   let m: Mission;
+  if (o.kind === 'contract') {
+    const c = makeContract(contractsDone); say(...c.intro);
+    m = { kind: 'contract', title: c.title, pay: c.pay, goals: [], i: 0, time: 0, clockFrom: 0, hits: 0, base: 0, outro: c.outro };
+    S.mission = m; S.offers = []; beep(660, .12); toast(`${c.title} · $${c.pay}`); startHeist(m, c.steps, spotNear); return;
+  }
   if (o.kind === 'story') {
     const ch = CHAPTERS[o.story!], stops = ch.stops.map(([x, y]) => spotNear(x, y));
     say(...ch.intro); setTimeout(() => toast(chapterCard(o.story!)), 0);
@@ -131,6 +140,8 @@ function finish() {
     toast(`${m.title}: passed. ${off ? `Debt -$${off}` : `+$${m.pay}`}`); if (m.outro) say(...m.outro);
     if (ch.recruit) setTimeout(() => toast(`${ch.recruit} joined the crew`), 2600);
     else if (!next || next.act !== ch.act) setTimeout(() => toast(ch.act === 1 ? 'Act 1 complete. Lenny Vale is calling.' : ch.act === 2 ? 'Act 2 complete. The Peachline job is on.' : 'The end of the story. Thanks for playing! Side jobs keep coming.'), 2600);
+  } else if (m.kind === 'contract') {
+    earn(m.pay); countContract(); toast(`${m.title}: done. +$${m.pay}`); if (m.outro) say(...m.outro);
   } else {
     let pay = m.pay;
     if (m.kind === 'fare') { const tip = Math.max(0, Math.round(m.base * (.5 - .15 * m.hits) * Math.min(1, m.time / 20) / 5) * 5); pay += tip; }
@@ -155,7 +166,7 @@ export function updateMissions(dt: number) {
     // garage doesn't start the next one on the spot
     for (const o of S.offers) if (!o.armed) { if (dist(player, o) > 70) o.armed = true; }
     else if (dist(player, o) < 44) {
-      if (o.kind !== 'courier' && o.kind !== 'story' && !player.inCar) { toast('You need a car for this one'); return; }
+      if (o.kind !== 'courier' && o.kind !== 'story' && o.kind !== 'contract' && !player.inCar) { toast('You need a car for this one'); return; }
       // driving straight through a beam doesn't take the job: slow down in it
       if (player.inCar && Math.abs(player.inCar.v) > 140) { if (!o.hinted) { o.hinted = true; toast('Slow down in the beam to take the job'); } continue; }
       start(o); return;
@@ -181,8 +192,8 @@ export function updateMissions(dt: number) {
 /** One line for the top banner. */
 export function objective() {
   const m: Mission = S.mission;
-  if (!m) return S.story < CHAPTERS.length ? `Next story: ${CHAPTERS[S.story].title} (green beam at Big Clutch) · or take a side job` : 'Story complete. Drive into a beam to take a side job';
+  if (!m) return S.story < CHAPTERS.length ? `Next story: ${CHAPTERS[S.story].title} (green beam at Big Clutch) · or take a side job` : 'Story complete. Orange beam by Big Clutch: contracts. B at the garage: shop';
   if ((m as any).steps) return heistLine(m);
   const g = m.goals[m.i], clock = m.time > 0 && m.i >= m.clockFrom ? ` · ${Math.ceil(m.time)}s` : '';
-  return `${m.title}: ${g ? g.text : ''}${clock}${m.kind !== 'story' ? ' · $' + m.pay : ''}`;
+  return `${m.title}: ${g ? g.text : ''}${clock}${m.kind !== 'story' && m.kind !== 'contract' ? ' · $' + m.pay : ''}`;
 }

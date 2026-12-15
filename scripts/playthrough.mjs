@@ -25,6 +25,7 @@ try {
   await page.evaluate(() => document.getElementById('go').click());
   await page.evaluate(() => { window.__dockside.running = false; });
 
+  if (process.env.CONTRACTS) await page.evaluate(() => { const s = window.__dockside; s.story = 15; window.__offerKind = 'contract'; window.__docksideRefresh(); });
   for (let ch = from; ch < to; ch++) {
     const r = await page.evaluate((ch) => {
       const w = window, s = w.__dockside, k = w.__docksideKeys, N = w.__docksideNav, dt = 1 / 60;
@@ -50,7 +51,7 @@ try {
       };
       const want = () => {
         const m = s.mission;
-        if (!m) { const o = s.offers.find(o => o.kind === 'story'); if (o && !o.armed) return { x: o.x + 160, y: o.y + 40, need: null }; return o ? { x: o.x, y: o.y, need: null } : null; }
+        if (!m) { const o = s.offers.find(o => o.kind === (w.__offerKind || 'story')); if (o && !o.armed) return { x: o.x + 160, y: o.y + 40, need: null }; return o ? { x: o.x, y: o.y, need: null } : null; }
         if (m.steps) {
           const st = m.steps[m.i]; if (!st) return null;
           if (st.lose) return { lose: true };
@@ -61,15 +62,15 @@ try {
         if (m.car && m.i === 0) return { x: m.car.x, y: m.car.y, need: m.car };
         const g = m.goals[m.i]; return g ? { x: g.x, y: g.y, need: g.needCar || m.car ? (m.car || 'car') : null } : null;
       };
-      const startStory = s.story, startMission = () => s.mission;
+      const cash0 = s.cash, startStory = s.story, startMission = () => s.mission;
       let began = false, title = '', result = '', clock0 = 0;
       for (t = 0; t < 600; t += dt) {
         const m = s.mission;
         if (m !== w.__lastM) { w.__lastM = m; notes.push(`${t.toFixed(0)}s mission: ${m ? m.kind + ' ' + m.title : 'none'}`); }
-        if (!began && m?.story === startStory) { began = true; title = m.title; clock0 = t; notes.push(`clock ${Math.round(m.time)} goals ${m.goals.length} ` + m.goals.map(g => `${Math.round(g.x)},${Math.round(g.y)}`).join(' ')); }
+        if (!began && m && (w.__offerKind === 'contract' ? m.kind === 'contract' : m.story === startStory)) { began = true; title = m.title; clock0 = t; notes.push(`clock ${Math.round(m.time)} goals ${m.goals.length} ` + m.goals.map(g => `${Math.round(g.x)},${Math.round(g.y)}`).join(' ')); }
         if (began && m && m.i !== w.__gi) { w.__gi = m.i; notes.push(`${(t - clock0).toFixed(0)}s goal ${m.i} @${Math.round(p.x)},${Math.round(p.y)}`); }
         if (toastEl.textContent !== lastToast) { lastToast = toastEl.textContent; if (lastToast) toasts.push(`${t.toFixed(0)}s ${lastToast}`); if (/failed/.test(lastToast)) notes.push(lastToast); }
-        if (began && !m) { result = s.story > startStory ? 'passed' : 'failed'; break; }
+        if (began && !m) { result = (w.__offerKind === 'contract' ? s.cash > cash0 : s.story > startStory) ? 'passed' : 'failed'; break; }
         const g = want();
         if (g && !g.lose) {
           // get into or out of the right vehicle first
@@ -100,7 +101,7 @@ try {
         if (m && (m.time > 0 && m.i >= m.clockFrom)) minClock = Math.min(minClock, m.time);
         if (m && m.stepTime > 0) minClock = Math.min(minClock, m.stepTime);
         const moved = Math.hypot(mover.x - ox, mover.y - oy) / dt;
-        if ((k.up || k.down) && moved < (p.inCar ? 12 : 5)) { if ((slow += dt) > 1.2) { slow = 0; back = .9; stuckN++; const key = `${Math.round(mover.x / 50) * 50},${Math.round(mover.y / 50) * 50},L${mover.layer || 0}${p.inCar ? 'car' : 'foot'}`; stuckAt[key] = (stuckAt[key] || 0) + 1; if (stuckAt[key] === 12) notes.push(`TRAP ${key} car=${Math.round(mover.x)},${Math.round(mover.y)} a=${mover.a.toFixed(2)} v=${(p.inCar?.v || 0).toFixed(0)} path=${(path || []).slice(0, 3).map(i => Math.round(N.nodes[i].x) + ',' + Math.round(N.nodes[i].y)).join(' ')} job=${Math.round(s.job?.x)},${Math.round(s.job?.y)} ahead=${[20, 35].map(f => +w.__docksideSolid(mover.x + Math.cos(mover.a) * f, mover.y + Math.sin(mover.a) * f, 7, 0)).join('')} behind=${[20, 35].map(f => +w.__docksideSolid(mover.x - Math.cos(mover.a) * f, mover.y - Math.sin(mover.a) * f, 7, 0)).join('')} here=${+w.__docksideSolid(mover.x, mover.y, 14, 0)} type=${p.inCar?.type} kind=${p.inCar?.kind} hp=${p.inCar?.hp} ko=${s.ko} hl=${s.health} lay=${p.inCar?.layer} play=${p.layer} cover=${s.cover} crouch=${s.crouch} keys=${['up','down','left','right','brake'].filter(q => k[q]).join('+')} cars=${s.cars.filter(c => c !== p.inCar && Math.hypot(c.x - mover.x, c.y - mover.y) < 60).map(c => c.type + ':' + Math.round(c.x) + ',' + Math.round(c.y)).join(' ')}`); } } else slow = 0;
+        if ((k.up || k.down) && moved < (p.inCar ? 12 : 5)) { if ((slow += dt) > 1.2) { slow = 0; back = .9; stuckN++; const key = `${Math.round(mover.x / 50) * 50},${Math.round(mover.y / 50) * 50},L${mover.layer || 0}${p.inCar ? 'car' : 'foot'}`; stuckAt[key] = (stuckAt[key] || 0) + 1; if (stuckAt[key] === 12) notes.push(`TRAP tm=${[0, 1.57, 3.14, 4.71].map(d => w.__docksideTryMove(mover.layer || 0, mover.x, mover.y, mover.x + Math.cos(mover.a + d) * 3, mover.y + Math.sin(mover.a + d) * 3, 14)).join('/')} vx=${p.inCar?.vx?.toFixed(1)} vy=${p.inCar?.vy?.toFixed(1)} ${key} car=${Math.round(mover.x)},${Math.round(mover.y)} a=${mover.a.toFixed(2)} v=${(p.inCar?.v || 0).toFixed(0)} path=${(path || []).slice(0, 3).map(i => Math.round(N.nodes[i].x) + ',' + Math.round(N.nodes[i].y)).join(' ')} job=${Math.round(s.job?.x)},${Math.round(s.job?.y)} ahead=${[20, 35].map(f => +w.__docksideSolid(mover.x + Math.cos(mover.a) * f, mover.y + Math.sin(mover.a) * f, 7, 0)).join('')} behind=${[20, 35].map(f => +w.__docksideSolid(mover.x - Math.cos(mover.a) * f, mover.y - Math.sin(mover.a) * f, 7, 0)).join('')} here=${+w.__docksideSolid(mover.x, mover.y, 14, 0)} type=${p.inCar?.type} kind=${p.inCar?.kind} hp=${p.inCar?.hp} ko=${s.ko} hl=${s.health} lay=${p.inCar?.layer} play=${p.layer} cover=${s.cover} crouch=${s.crouch} keys=${['up','down','left','right','brake'].filter(q => k[q]).join('+')} cars=${s.cars.filter(c => c !== p.inCar && Math.hypot(c.x - mover.x, c.y - mover.y) < 60).map(c => c.type + ':' + Math.round(c.x) + ',' + Math.round(c.y)).join(' ')}`); } } else slow = 0;
         if (began && s.mission) { odo += moved * dt; }
         if (!Number.isFinite(mover.x) || !Number.isFinite(mover.y)) { notes.push('NaN position'); break; }
       }
@@ -110,7 +111,8 @@ try {
       return { ch, title, avg: Math.round(odo / Math.max(1, t - clock0)), hot, clock0time: null, result, secs: Math.round(t - clock0), minClock: minClock < 1e9 ? Math.round(minClock) : null, stuckN, busted, notes, toasts: toasts.slice(-6), story: s.story, heat: +s.heat.toFixed(1) };
     }, ch);
     console.log(JSON.stringify(r));
-    if (r.result !== 'passed') { // put the save past this chapter so the run can go on
+    if (r.result !== 'passed' && process.env.CONTRACTS) await page.evaluate(() => { const s = window.__dockside; s.mission = null; s.heat = 0; window.__docksideRefresh(); });
+    else if (r.result !== 'passed') { // put the save past this chapter so the run can go on
       await page.evaluate((ch) => { const s = window.__dockside; s.mission && (s.mission = null); s.story = ch + 1; s.heat = 0; window.__docksideRefresh(); }, ch);
     }
     // step away from the garage so the next offer arms

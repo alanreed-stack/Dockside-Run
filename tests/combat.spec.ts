@@ -25,10 +25,10 @@ test('aim, shove, get back up, and the police knockout screen', async ({ page })
     // shot: goes down, leaves blood, and is cleared away later (mature rating)
     s.heat = 0; q.down = 0; q.shot = false; q.x = p.x + Math.cos(p.a) * 50; q.y = p.y + Math.sin(p.a) * 50; s.cool = 0;
     k.aim = 1; step(3); k.fire = 1; step(10); k.fire = 0; k.aim = 0;
-    const shot = !!q.shot && q.down > 0 && s.splats.length > 0, idx = s.peds.indexOf(q);
-    step(60 * 21); const cleared = s.peds[idx] !== q && s.heat > 0;
+    const shot = !!q.shot && q.down > 0 && s.splats.length > 0 && s.heat > 0, idx = s.peds.indexOf(q);
+    step(60 * 21); const cleared = s.peds[idx] !== q;
     // knocked out by the police
-    s.health = 0; step(); const ko = s.ko > 0;
+    s.heat = 3; s.health = 0; step(); const ko = s.ko > 0; s.heat = 0;
     step(60 * 3); const back = s.ko <= 0 && s.health === 100;
     s.running = true;
     return { aiming, locked, down, heat, up, shot, cleared, ko, back };

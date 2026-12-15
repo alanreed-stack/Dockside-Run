@@ -10,6 +10,7 @@ import { toast } from '../ui/hud';
 import { addHeat } from '../police/police';
 import { earn } from '../missions/jobs';
 import { trafficCar } from '../vehicles/traffic';
+import { carDmgK, bodyDmgK } from '../missions/shop';
 
 // index 0 is empty hands
 export interface Gun { name: string; rate?: number; dmg?: number; range?: number; pellets?: number; spread?: number; start?: number; box?: number }
@@ -39,6 +40,7 @@ function findTarget(a: number, range: number) {
 
 /** Damage to a car; at zero it becomes a smoking wreck. The player's own car never quite dies, it just smokes and slows. */
 export function hurtCar(c: Car, n: number, byPlayer = true) {
+  if (c === S.player.inCar) n *= carDmgK();
   c.hp = (c.hp ?? 100) - n;
   if (c === S.player.inCar || c.type === 'player') { c.hp = Math.max(5, c.hp); return; }
   if (c.hp <= 0 && c.type !== 'wreck') {
@@ -76,7 +78,7 @@ function shoot() {
   for (const p of S.peds) {
     if (player.layer) break;
     const d = Math.hypot(p.x - player.x, p.y - player.y);
-    if (!p.down && d < 260) { if (!p.scare) addHeat(.12); p.scare = 3; p.a = Math.atan2(p.y - player.y, p.x - player.x); }
+    if (!p.down && d < 260) { if (!p.scare) addHeat(.12); if (d < 170 && !p.actT && Math.random() < .5) { p.act = 'crouch'; p.actT = .8 + Math.random(); } p.scare = 3; p.a = Math.atan2(p.y - player.y, p.x - player.x); }
   }
 }
 
@@ -101,7 +103,7 @@ function spark(x: number, y: number, h: number) { S.sparks.push({ x, y, h, t: .1
 export function shove() {
   const { player } = S;
   if (player.inCar || S.ko > 0 || S.clock - S.shoveAt < .6) return;
-  S.shoveAt = S.clock; beep(180, .06);
+  S.shoveAt = S.clock; S.fx.kick = Math.random() < .4; beep(180, .06);
   let best: Ped | null = null, bd = 26;
   for (const p of S.peds) {
     if (p.down) continue; const d = Math.hypot(p.x - player.x, p.y - player.y);
@@ -130,7 +132,7 @@ export function updateCombat(dt: number) {
     if (Math.hypot(c.x - player.x, c.y - player.y) < 26) {
       if (c.kind === 'health') { if (S.health >= 100) continue; S.health = Math.min(100, S.health + 50); toast('Health +50'); }
       else { for (let i = 1; i < guns.length; i++) S.ammo[i] += guns[i].box; toast('Ammo restocked'); }
-      c.wait = 30; beep(760, .12);
+      c.wait = 30; beep(760, .12); if (!player.inCar) S.fx.pickAt = S.clock;
     }
   }
   for (const c of [...S.cars]) if (c.type === 'wreck' && (c.gone -= dt) <= 0) { S.cars.splice(S.cars.indexOf(c), 1); S.cars.push(trafficCar(700, 1800)); }
@@ -139,7 +141,7 @@ export function updateCombat(dt: number) {
     if (c.cool <= 0 && d < 240 && c !== player.inCar && (c.layer || 0) === player.layer && sight(c.x, c.y, player.x, player.y)) {
       c.cool = R(.8, 1.5); bang(.14, 1200, .1);
       const ok = Math.random() < (S.cover ? .08 : S.crouch ? .4 : .55); S.shots.push({ x: c.x, y: c.y, tx: player.x + (ok ? 0 : R(-30, 30)), ty: player.y + (ok ? 0 : R(-30, 30)), h: heightAt(c.x, c.y, c.layer || 0) + 14, t: .07 });
-      if (ok) { S.health -= player.inCar && player.inCar.kind !== 'bike' ? 4 : 9; S.hurtT = .35; if (player.inCar) hurtCar(player.inCar, 3); }
+      if (ok) { S.health -= (player.inCar && player.inCar.kind !== 'bike' ? 4 : 9) * bodyDmgK(); S.hurtT = .35; if (player.inCar) hurtCar(player.inCar, 3); }
     }
   }
   if (!S.heat && S.health < 60) S.health = Math.min(60, S.health + dt * 3);
