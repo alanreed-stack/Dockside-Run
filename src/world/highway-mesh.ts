@@ -34,7 +34,8 @@ export function buildHighway() {
     const top = (s: number) => edgeHeight(e, s) + .4, under = (s: number) => edgeHeight(e, s) - 5;
     const ramp = e.kind === 'ramp', solidPart = (s: number) => ramp && rampT(e, s) < .55;
     const bottom = (s: number, x: number, y: number) => solidPart(s) ? terrainH(x, y) - 1 : under(s);
-    ribbon(dg, e, 0, e.len, -e.half, e.half, (_x, _y, s) => top(s), 160);
+    const sub = e.kind !== 'highway';
+    ribbon(dg, e, 0, e.len, -e.half, e.half, (x, y, s) => top(s) - (sub && otherDeck(e, x, y, 0) ? .2 : 0), 160);
     // underside where it's in the air
     const air: [number, number][] = [];
     if (ramp) { const sAt = (k: number) => nodes[e.a].deck ? (1 - k) * e.len : k * e.len; const a = sAt(.55), b = sAt(1); air.push([Math.min(a, b), Math.max(a, b)]); } else air.push([0, e.len]);
@@ -55,7 +56,11 @@ export function buildHighway() {
     }
     // paint
     const P = (_x: number, _y: number, s: number) => top(s) + .25;
-    for (const sgn of [-1, 1]) ribbon(pg, e, 0, e.len, sgn * (e.half - 9), sgn * (e.half - 7.5), P);
+    for (const sgn of [-1, 1]) for (let s = 0; s < e.len; s += STEP / 2) {
+      const s1 = Math.min(e.len, s + STEP / 2), m = edgePoint(e, (s + s1) / 2, sgn * (e.half - 8));
+      if (sub && otherDeck(e, m.x, m.y, 2)) continue; // no ramp edge line painted over the highway's own lanes
+      ribbon(pg, e, s, s1, sgn * (e.half - 9), sgn * (e.half - 7.5), P);
+    }
     if (e.kind === 'highway') {
       for (const sgn of [-1, 1]) {
         wall(cg, e, 0, e.len, sgn * 1.5, sgn, (q) => top(q) - .4, (q) => top(q) + 5); // median barrier
@@ -81,7 +86,7 @@ export function buildHighway() {
       }
     }
   }
-  for (const j of joints) disc(deck.at(j.n.x, j.n.y), j.n.x, j.n.y, j.r, (x, y) => terrainH(x, y) + DECK + .4, 160);
+  for (const j of joints) disc(deck.at(j.n.x, j.n.y), j.n.x, j.n.y, j.r, (x, y) => terrainH(x, y) + DECK + .22, 160); // just under the decks, so it never flickers against them
   const deckM = new T.MeshStandardMaterial({ map: tx.asphalt, roughness: .72, bumpMap: tx.roadBump, bumpScale: .8 }), concM = new T.MeshStandardMaterial({ color: lin('#b9b6ae'), roughness: .85 });
   applyTexSet(deckM, 'asphalt', 160);
   deck.add(layered(wettable(deckM), 1));

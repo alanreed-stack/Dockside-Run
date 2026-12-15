@@ -30,6 +30,8 @@ try {
     await page.goto('http://localhost:4173/?test');
     await page.click('#go');
     if (at) await page.evaluate(([x, y, a]) => { const s = window.__dockside; for (const o of [s.car, s.player]) { o.x = x; o.y = y; o.a = a; } }, spot(at));
+    // DECK=x,y[,a]: the player's car up on the highway deck at that point (heading a, default north)
+    if (process.env.DECK) await page.evaluate(([x, y, a = -Math.PI / 2]) => { const s = window.__dockside; for (const o of [s.car, s.player]) { o.x = x; o.y = y; o.a = a; o.layer = 1; } }, process.env.DECK.split(',').map(Number));
     // FOOT=1: the player steps out of the car first
     if (process.env.FOOT) await page.evaluate(side => { const s = window.__dockside, c = s.car; s.player.inCar = null; s.player.x = c.x + Math.cos(c.a + 1.57) * 34; s.player.y = c.y + Math.sin(c.a + 1.57) * 34; s.player.a = c.a + Math.PI; c.type = 'parked'; if (side) s.player.a -= .8; }, process.env.FOOT === 'side');
     // WANTED=1: five stars, a smoking car, the helicopter overhead and a roadblock up ahead
