@@ -67,7 +67,7 @@ export function render(speed: number) {
   if (!composer) { renderer.render(scene, camera); return; }
   grade.uniforms.time.value = performance.now() / 1000;
   grade.uniforms.grain.value = settings.gfx.grain ? .035 : 0;
-  grade.uniforms.blur.value = settings.gfx.motionBlur && !settings.access.reduceMotion ? Math.max(0, Math.min(1, (speed - 160) / 220)) * .018 : 0;
+  grade.uniforms.blur.value = settings.gfx.motionBlur && !settings.access.reduceMotion ? Math.max(0, Math.min(1, (speed - 220) / 200)) * .005 : 0; // light, only near the screen edges at top speed
   // sunlit paint and concrete are bright in HDR too, so by day only far brighter things (the sun on glass) bloom
   if (bloom) { bloom.threshold = 3.2 - nightU.value * 2; bloom.strength = .25 + nightU.value * .2; }
   composer.render();

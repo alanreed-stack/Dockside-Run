@@ -17,8 +17,8 @@ export type WeatherMode = 'auto' | 'clear' | 'rain';
 export const PRESETS: Record<Exclude<Preset, 'custom'>, Omit<Gfx, 'preset'>> = {
   low: { pixelRatio: 1, shadows: 0, bloom: false, ao: false, motionBlur: false, grain: false, draw: 1600, crowd: .5 },
   medium: { pixelRatio: 1.25, shadows: 1024, bloom: true, ao: false, motionBlur: false, grain: true, draw: 2200, crowd: .75 },
-  high: { pixelRatio: 1.5, shadows: 2048, bloom: true, ao: false, motionBlur: true, grain: true, draw: 2800, crowd: 1 },
-  ultra: { pixelRatio: 2, shadows: 4096, bloom: true, ao: true, motionBlur: true, grain: true, draw: 3400, crowd: 1.2 },
+  high: { pixelRatio: 1.5, shadows: 2048, bloom: true, ao: false, motionBlur: false, grain: true, draw: 2800, crowd: 1 },
+  ultra: { pixelRatio: 2, shadows: 4096, bloom: true, ao: true, motionBlur: false, grain: true, draw: 3400, crowd: 1.2 },
 };
 
 const KEY = 'dockside-settings';
