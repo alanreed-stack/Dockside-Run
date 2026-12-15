@@ -3,7 +3,9 @@ import raw from '../../data/roads.json';
 import D from '../../data/districts.json';
 import { terrainH, WORLD_W, WORLD_H } from './terrain';
 
-export const DECK = D.highway.deck, LANE = 24, SIDEWALK = 14;
+export const DECK = D.highway.deck, LANE = 34, SIDEWALK = 18;
+/** The elevated Connector keeps its own lane width: its ramps sit 122 from its centre line, so it can't grow. */
+export const HW_LANE = 24;
 export type Kind = 'street' | 'avenue' | 'highway' | 'ramp' | 'link' | 'trail';
 
 export interface GNode { id: number; x: number; y: number; deck: boolean; edges: number[]; r: number; signal: boolean }
@@ -18,7 +20,7 @@ export const edges: GEdge[] = (raw.edges as [number, number, number, Kind][]).ma
   const A = nodes[a], B = nodes[b], len = Math.hypot(B.x - A.x, B.y - A.y);
   const elevated = kind === 'highway' || kind === 'ramp' || kind === 'link';
   return {
-    id, a, b, lanes, kind, len, dx: (B.x - A.x) / len, dy: (B.y - A.y) / len, half: kind === 'trail' ? 10 : kind === 'ramp' || kind === 'link' ? 38 : lanes * LANE / 2 + 6,
+    id, a, b, lanes, kind, len, dx: (B.x - A.x) / len, dy: (B.y - A.y) / len, half: kind === 'trail' ? 10 : kind === 'ramp' || kind === 'link' ? 38 : lanes * (kind === 'highway' ? HW_LANE : LANE) / 2 + 6,
     elevated, drive: kind !== 'trail', ground: kind === 'street' || kind === 'avenue', walk: kind === 'street' || kind === 'avenue' || kind === 'trail',
   };
 });
@@ -32,6 +34,9 @@ export const ramps = edges.filter(e => e.kind === 'ramp');
 export const elevated = edges.filter(e => e.elevated);
 /** Deck joints where elevated roads meet at an angle: a round patch the width of the narrowest one. */
 export const joints = nodes.filter(n => n.deck && n.edges.filter(i => edges[i].elevated).length >= 2).map(n => ({ n, r: Math.min(...n.edges.map(i => edges[i]).filter(e => e.elevated).map(e => e.half)) }));
+
+/** Width of one lane on this edge. */
+export const laneWidth = (e: GEdge) => e.elevated ? HW_LANE : LANE;
 
 /** Position along an edge measured from node a, plus sideways offset (positive = right of a->b). */
 export const edgePoint = (e: GEdge, s: number, lat = 0) => {

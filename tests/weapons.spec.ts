@@ -15,7 +15,8 @@ test('weapons: reloading, bat, taser, rifle and smoke', async ({ page }) => {
   const r = await page.evaluate(() => {
     const w = window as any, s = w.__dockside, k = w.__docksideKeys, A = w.__docksideArms, step = (n = 1) => { for (let i = 0; i < n; i++) w.__docksideStep(1 / 60); };
     s.running = false;
-    const p = s.player, c = s.car; p.inCar = null; c.type = 'parked'; p.x = c.x + Math.cos(c.a + 1.57) * 34; p.y = c.y + Math.sin(c.a + 1.57) * 34; p.a = c.a + Math.PI; s.heat = 0;
+    // Jo stands in the road beside her car, clear of the lamp posts and trees along the sidewalk
+    const p = s.player, c = s.car; p.inCar = null; c.type = 'parked'; p.x = c.x + Math.cos(c.a - 1.57) * 34; p.y = c.y + Math.sin(c.a - 1.57) * 34; p.a = c.a + Math.PI; s.heat = 0;
     const out: any = {};
     // switching only visits owned weapons (0-4 at the start)
     const seen: number[] = []; s.wi = 0; for (let i = 0; i < 6; i++) { s.running = true; window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyQ' })); window.dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyQ' })); s.running = false; seen.push(s.wi); step(15); }
@@ -37,9 +38,12 @@ test('weapons: reloading, bat, taser, rifle and smoke', async ({ page }) => {
     // rifle: a parked car far down the street takes a heavy hit
     A.select(6); step(20); const t = s.cars.find((o: any) => o !== c && o.type === 'traffic');
     // a clear line of sight 450 long, whichever way the street runs
-    const clear = (a: number) => { for (let f = 20; f < 450; f += 10) if (w.__docksideSolid(p.x + Math.cos(a) * f, p.y + Math.sin(a) * f, 2)) return false; return true; };
+    const clear = (a: number) => { for (let f = 8; f < 450; f += 7) if (w.__docksideSolid(p.x + Math.cos(a) * f, p.y + Math.sin(a) * f, 2)) return false; return true; };
     p.a = [p.a, p.a + Math.PI, p.a + Math.PI / 2, p.a - Math.PI / 2].find(clear) ?? p.a;
     Object.assign(t, { x: p.x + Math.cos(p.a) * 450, y: p.y + Math.sin(p.a) * 450, v: 0, vx: 0, vy: 0, hp: 100, type: 'parked', layer: 0 });
+    // nobody else in the line of fire: people nearby and other cars are moved out of the way
+    for (const o of s.peds) if (Math.hypot(o.x - p.x, o.y - p.y) < 700) Object.assign(o, { x: o.x - 3000, tx: o.x - 3000, v: 0 });
+    for (const o of s.cars) if (o !== t && o !== c && Math.hypot(o.x - p.x, o.y - p.y) < 600) Object.assign(o, { x: o.x + 4000, v: 0, vx: 0, vy: 0 });
     s.cool = 0; k.aim = 1; step(3); const locked = s.target === t; k.fire = 1; step(2); k.fire = 0; k.aim = 0;
     out.rifle = { locked, hp: t.hp, zoom: true };
     // smoke: thrown, pops into a cloud that blocks the police's view across it

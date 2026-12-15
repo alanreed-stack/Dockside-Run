@@ -6,7 +6,7 @@ import { canvasTex, std, mat, part, box, lin } from '../core/materials';
 import { addGlow } from '../core/look';
 import { lowGeo } from '../core/lod';
 import { getModels, Model } from '../core/assets';
-import { paintKey, paintMaterial } from './car-paint';
+import { paintKey, carMaterial } from './car-paint';
 import { cls } from './classes';
 import { bikeMesh } from './bike-mesh';
 import { carLife } from './car-anim';
@@ -25,7 +25,7 @@ lowGeo.set(tire, new T.CylinderGeometry(5.2, 5.2, 4.4, 8)); lowGeo.set(rim, new 
 const glassM = std({ color: '#1a2833', roughness: .05, metalness: .9, envMapIntensity: 1.6 });
 const headM = addGlow(new T.MeshStandardMaterial({ color: 0xffffff, emissive: lin('#fff2c0'), emissiveIntensity: 1 }), .6, 4);
 const tailM = new T.MeshStandardMaterial({ color: lin('#801510'), emissive: lin('#ff2a1a'), emissiveIntensity: .7 });
-const blobG = new T.PlaneGeometry(56, 34);
+const blobG = new T.PlaneGeometry(54, 28);
 let blobM: T.MeshBasicMaterial;
 /** Headlight glow on the road ahead; daylight.ts fades it in after dark. */
 export let beamM: T.MeshBasicMaterial;
@@ -82,14 +82,16 @@ export function carMesh(c: Car) {
  */
 function modelCar(m: T.Group, c: Car, model: Model, detail: T.Group, body: T.Group, paint: T.MeshPhysicalMaterial, recolour: boolean) {
   const copy = model.scene.clone(true), key = recolour && !model.entry.paint && !/taxi/.test(model.entry.file) ? paintKey(model.scene) : null;
-  const swaps = new Map<T.Material, T.Material>(), wheels: T.Object3D[] = [], fronts: T.Object3D[] = [];
+  const swaps = new Map<T.Material, T.Material>(), wheelSwaps = new Map<T.Material, T.Material>(), wheels: T.Object3D[] = [], fronts: T.Object3D[] = [];
+  const kh = realism(copy, model.entry.file);
   copy.traverse(o => {
     if (/^wheel/i.test(o.name) && !/^wheel/i.test(o.parent?.name || '')) { o.rotation.order = 'YXZ'; o.userData.axis = model.entry.axle || 'x'; wheels.push(o); if (/front/i.test(o.name)) fronts.push(o); }
     const mesh = o as T.Mesh; if (!mesh.isMesh) return;
+    const onWheel = /^wheel/i.test(o.name) || /^wheel/i.test(o.parent?.name || ''), map = onWheel ? wheelSwaps : swaps;
     const swap = (x: T.Material) => {
       if (model.entry.paint) return x.name === model.entry.paint ? paint : x;
-      if (!key || !(x as T.MeshStandardMaterial).map) return x;
-      return swaps.get(x) || swaps.set(x, paintMaterial(x as T.MeshStandardMaterial, key, paint.color)).get(x)!;
+      if (!(x as T.MeshStandardMaterial).map) return x;
+      return map.get(x) || map.set(x, carMaterial(x as T.MeshStandardMaterial, onWheel ? null : key, paint.color, onWheel)).get(x)!;
     };
     mesh.material = Array.isArray(mesh.material) ? mesh.material.map(swap) : swap(mesh.material);
   });
@@ -98,8 +100,24 @@ function modelCar(m: T.Group, c: Car, model: Model, detail: T.Group, body: T.Gro
   const bb = new T.Box3().setFromObject(copy), tail = tailM.clone(), hy = bb.min.y + (bb.max.y - bb.min.y) * .36, zw = (bb.max.z - bb.min.z) * .32;
   const heads: T.Mesh[] = [];
   for (const z of [-zw, zw]) { heads.push(box(body, .8, 1.8, 4, bb.max.x + .1, hy, z, headM)); box(body, .8, 1.8, 4.6, bb.min.x - .1, hy + 1, z, tail); }
-  Object.assign(m.userData, { detail, body, tail, wheels, fronts, heads, beam: m.children[1], hoodX: bb.max.x * .6, hoodY: bb.max.y * .8, px: c.x, py: c.y, pa: c.a, ps: 0, brake: 0, paint, bb });
+  Object.assign(m.userData, { detail, body, tail, wheels, fronts, heads, beam: m.children[1], hoodX: bb.max.x * .6, hoodY: bb.max.y * .8, px: c.x, py: c.y, pa: c.a, ps: 0, brake: 0, paint, bb, wheelR: 5.2 * kh });
   return m;
+}
+
+/**
+ * The Kenney cars are toy-shaped: about 60% as wide as long, half as tall and on huge wheels. This slims
+ * the body and lowers the roof (keeping the length), and shrinks the wheels to match, so they read as real
+ * cars on the road. Trucks and vans keep more of their height. Returns the wheel scale.
+ */
+function realism(copy: T.Object3D, file: string) {
+  const big = /truck|garbage|delivery|van/.test(file), kw = big ? .82 : .76, kh = big ? .86 : .74;
+  const root = copy.children[0]; if (!root) return 1;
+  for (const o of root.children) {
+    if (/^wheel/i.test(o.name)) { o.scale.multiplyScalar(kh); o.position.x *= kw; o.position.y *= kh; }
+    else { o.scale.x *= kw; o.scale.y *= kh; o.position.x *= kw; o.position.y *= kh; }
+  }
+  copy.updateMatrixWorld(true);
+  return kh;
 }
 
 /** Spins wheels, steers front wheels, leans the body and lights brake lights. */
@@ -108,7 +126,7 @@ export function motion(c: Car, m: T.Object3D, dt: number) {
   let moved = dx * Math.cos(c.a) + dy * Math.sin(c.a); if (Math.abs(moved) > 40) moved = 0;
   const speed = moved / (dt || .016), turn = angDiff(c.a, u.pa) / (dt || .016); u.pa = c.a;
   const accel = (speed - u.ps) / (dt || .016); u.ps += (speed - u.ps) * .5;
-  for (const w of u.wheels) w.rotation[w.userData.axis || 'z'] -= moved / 5.2;
+  for (const w of u.wheels) w.rotation[w.userData.axis || 'z'] -= moved / (u.wheelR || 5.2);
   const steer = Math.max(-.5, Math.min(.5, turn * 22 / Math.max(40, Math.abs(speed)))); for (const f of u.fronts) f.rotation.y += (-steer - f.rotation.y) * .25;
   const k = Math.min(1, dt * 7);
   const lean = u.leanK || 1; // bikes lean into turns

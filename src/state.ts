@@ -15,6 +15,7 @@ export interface Car {
   block?: boolean;                 // a roadblock cruiser, parked across the road
   search?: { x: number; y: number } | null; // where a searching cop is heading
   sig?: number;    // turn signal: -1 or +1 for the side it blinks on, 0 off
+  sw?: number;     // the player's steering wheel, eased toward the stick or keys
   wait?: number; honk?: number; lc?: number; // AI traffic: seconds stuck behind someone, horn cooldown, lane-change easing
 }
 /** AI driving state: edge index, travel direction (1 = a to b), distance from the start node, lane. */

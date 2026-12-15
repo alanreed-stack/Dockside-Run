@@ -1,7 +1,7 @@
 // Car physics, AI traffic on the road graph, car-to-car bumps, and getting in or out.
 import { R } from '../config';
 import { S, Car, Nav } from '../state';
-import { nodes, edges, edgePoint, heightAt, project, rampT, GEdge, LANE } from '../world/roadgraph';
+import { nodes, edges, edgePoint, heightAt, project, rampT, GEdge, laneWidth } from '../world/roadgraph';
 import { solid, tryMove } from '../world/collision';
 import { mustStop } from '../world/traffic-lights';
 import { beep, honk } from '../audio/sound';
@@ -21,7 +21,7 @@ const startNode = (e: GEdge, dir: number) => nodes[dir > 0 ? e.a : e.b];
 const endNode = (e: GEdge, dir: number) => nodes[dir > 0 ? e.b : e.a];
 /** Point in a lane at distance s from the start of travel. */
 export function lanePoint(n: Nav) {
-  const e = edges[n.e], off = (n.lane + .5) * LANE;
+  const e = edges[n.e], off = (n.lane + .5) * laneWidth(e);
   return n.dir > 0 ? edgePoint(e, n.s, off) : edgePoint(e, e.len - n.s, -off);
 }
 const navLayer = (n: Nav) => { const e = edges[n.e]; if (e.kind === 'ramp') { const p = lanePoint(n); return rampT(e, project(e, p.x, p.y).s) > .06 ? 1 : 0; } return e.elevated ? 1 : 0; };
@@ -44,11 +44,19 @@ export function trafficCar(near = 0, far = 1e9) {
 
 /** Arcade car model with drift: gas and steer from -1 to 1. max is a sedan's top speed; the class scales it. */
 export function drive(c: Car, dt: number, gas: number, steer: number, brake: number | boolean, max: number) {
-  const base = cls(c), k = c === S.player.inCar ? { ...base, top: base.top * topK(), accel: base.accel * accelK(), turn: base.turn * turnK(), slide: base.slide * slideK() } : base;
+  const me = c === S.player.inCar, base = cls(c), k = me ? { ...base, top: base.top * topK(), accel: base.accel * accelK(), turn: base.turn * turnK(), slide: base.slide * slideK() } : base;
+  let hs = 1;
+  if (me) {
+    // the wheel turns in over a moment instead of snapping, pull fades as the engine nears top speed,
+    // and the steering gets heavier the faster you go, so the car feels like it has some weight
+    c.sw = (c.sw || 0) + (steer - (c.sw || 0)) * Math.min(1, dt * (steer ? 12 : 18)); steer = c.sw;
+    if (gas > 0) gas *= 1 - .5 * Math.min(1, Math.max(0, c.v) / (max * k.top)) ** 2;
+    hs = 1 - .28 * Math.min(1, Math.abs(c.v) / 380);
+  }
   c.v += gas * (gas > 0 ? k.accel : 200) * dt;
   c.v *= Math.pow(brake ? .12 : gas ? .8 : .45, dt);
   c.v = Math.max(-90, Math.min(max * k.top, c.v));
-  c.a += steer * Math.min(1, Math.abs(c.v) / 90) * (brake ? k.turn * 1.45 : k.turn) * dt * Math.sign(c.v);
+  c.a += steer * hs * Math.min(1, Math.abs(c.v) / 90) * (brake ? k.turn * 1.45 : k.turn) * dt * Math.sign(c.v);
   const grip = 1 - Math.pow(brake ? .15 : k.slide, dt);
   c.vx += (Math.cos(c.a) * c.v - c.vx) * grip; c.vy += (Math.sin(c.a) * c.v - c.vy) * grip;
   const nx = c.x + c.vx * dt, ny = c.y + c.vy * dt, layer = tryMove(c.layer || 0, c.x, c.y, nx, ny, 14);

@@ -4,7 +4,7 @@ import { canvasTex, speckle, lin } from '../core/materials';
 import { wettable } from '../core/look';
 import { applyTexSet } from '../core/assets';
 import { ChunkedGeo, Geo, P3, UP } from '../core/geo';
-import { nodes, edges, edgePoint, GEdge, SIDEWALK } from './roadgraph';
+import { nodes, edges, edgePoint, GEdge, SIDEWALK, LANE } from './roadgraph';
 import { terrainH } from './terrain';
 
 const STEP = 20;
@@ -57,7 +57,7 @@ export function buildRoads() {
     if (e.kind === 'avenue') { ribbon(y, e, s0, s1, -2.2, -.8, H(.7)); ribbon(y, e, s0, s1, .8, 2.2, H(.7)); }
     else { ribbon(y, e, s0, s1, -2.4, -1, H(.7)); ribbon(y, e, s0, s1, 1, 2.4, H(.7)); }
     for (const sgn of [-1, 1]) ribbon(w, e, s0, s1, sgn * (e.half - 4.5), sgn * (e.half - 3), H(.7));
-    if (e.kind === 'avenue') for (const sgn of [-1, 1]) for (let s = s0 + 10; s < s1 - 10; s += 36) ribbon(w, e, s, Math.min(s + 16, s1), sgn * 24.7, sgn * 23.3, H(.7));
+    if (e.kind === 'avenue') for (const sgn of [-1, 1]) for (let s = s0 + 10; s < s1 - 10; s += 36) ribbon(w, e, s, Math.min(s + 16, s1), sgn * (LANE + .7), sgn * (LANE - .7), H(.7));
     // crosswalk stripes at signalised ends
     for (const [n, from] of [[A, 0], [B, e.len]] as [typeof A, number][]) {
       if (!n.signal) continue; const dir = from === 0 ? 1 : -1, s = from + dir * (n.r - 2);
