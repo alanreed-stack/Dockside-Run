@@ -13,6 +13,10 @@ import { initWeather } from './core/weather';
 import { initSettingsMenu } from './ui/settings-menu';
 import { initShopMenu, tickShop } from './ui/shop-menu';
 import { initPause } from './ui/pause';
+import { initPhone, tickPhone } from './ui/phone';
+import { tickFeed } from './ui/feed';
+import { tickRadio } from './audio/radio';
+import { wx } from './core/look';
 import { pollGamepad } from './ui/gamepad';
 import { loadGarage } from './missions/shop';
 import { buildCity } from './world/city';
@@ -69,7 +73,7 @@ async function start() {
   initDaylight();
   initWeather();
   initReflections();
-  initSettingsMenu(); initShopMenu(); initPause();
+  initSettingsMenu(); initShopMenu(); initPause(); initPhone();
   initTyres();
   addSoundButton();
   initCombatView(me); initBlood(); initDamageView(); initHeliView();
@@ -78,7 +82,8 @@ async function start() {
   const loop = (now: number) => {
     const dt = Math.min(.033, (now - last) / 1000 || 0); last = now;
     pollGamepad();
-    if (S.running && !S.paused) { update(dt); tickToast(dt); tickTalk(dt); tickShop(); }
+    if (S.running && !S.paused) { update(dt); tickToast(dt); tickTalk(dt); tickShop(); tickPhone(); tickFeed(dt, wx.rain); }
+    tickRadio(Math.min(dt, .1));
     draw(); hud(); requestAnimationFrame(loop);
   };
   reset();

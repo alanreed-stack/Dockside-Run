@@ -1,4 +1,5 @@
 // Round setup and the per-frame simulation step.
+import { resetFeed, feedEvent } from './ui/feed';
 import { nodes, edges, edgePoint, LANE, roadPoint } from './world/roadgraph';
 import { zone } from './world/districts';
 import { S } from './state';
@@ -29,7 +30,7 @@ export function reset() {
   S.car = mkCar(sp.p.x, sp.p.y, sp.a, '#ffc247', 'player');
   S.player = { x: S.car.x + 30, y: S.car.y, a: 0, inCar: S.car, layer: 0 };
   S.cars = [S.car, ...parkedBikes()]; for (let i = 0; i < Math.round(45 * settings.gfx.crowd); i++) S.cars.push(trafficCar(150, 1800));
-  S.peds = Array.from({ length: Math.round(80 * settings.gfx.crowd) }, () => ped(60, 1200)); S.cops = []; S.heat = 0; S.bust = 0; S.heli = null; S.seen = null; S.searching = false; S.blockT = 0; S.crouch = false; armUp(); S.mission = null; refreshOffers();
+  S.peds = Array.from({ length: Math.round(80 * settings.gfx.crowd) }, () => ped(60, 1200)); S.cops = []; S.heat = 0; S.bust = 0; S.heli = null; S.seen = null; S.searching = false; S.blockT = 0; S.crouch = false; armUp(); S.mission = null; S.wp = null; refreshOffers(); resetFeed();
 }
 
 /** A motorbike parked behind the player's car, and a few more on streets around town. */
@@ -44,7 +45,7 @@ function restart() { failMission('you got stopped'); reset(); }
 
 export function update(dt: number) {
   if (S.ko > 0) { if ((S.ko -= dt) <= 0) restart(); return; } // the knocked-out screen plays out first
-  S.clock += dt; if (updateCombat(dt)) { S.ko = 2.6; return; }
+  S.clock += dt; if (updateCombat(dt)) { S.ko = 2.6; feedEvent('ko'); return; }
   const { player } = S, inCar = player.inCar;
   if (inCar) {
     drive(inCar, dt, (keys.up ? 1 : 0) - (keys.down ? 1 : 0), (keys.right ? 1 : 0) - (keys.left ? 1 : 0), keys.brake, inCar.hp !== undefined && inCar.hp < 30 ? 250 : 330); // a smoking car is slower

@@ -1,5 +1,6 @@
 // Arcade weapons. Mature rating: someone who is shot goes down, bleeds on the pavement, and stays down until
 // the street clears them away; a shove only knocks people over and they get back up.
+import { feedEvent } from '../ui/feed';
 import { addSplat } from './blood';
 import { R, angDiff } from '../config';
 import { S, keys, Car, Ped, Body } from '../state';
@@ -44,6 +45,7 @@ export function hurtCar(c: Car, n: number, byPlayer = true) {
   c.hp = (c.hp ?? 100) - n;
   if (c === S.player.inCar || c.type === 'player') { c.hp = Math.max(5, c.hp); return; }
   if (c.hp <= 0 && c.type !== 'wreck') {
+    if (Math.hypot(c.x - S.player.x, c.y - S.player.y) < 500) feedEvent('wreck');
     const cop = S.cops.includes(c); c.type = 'wreck'; c.v = c.vx = c.vy = 0; c.color = '#26211f'; c.gone = 20; S.cops = S.cops.filter(o => o !== c); S.copTimer = 4;
     if (byPlayer) { if (cop) { addHeat(1); earn(100); toast('Cruiser disabled +$100'); } else addHeat(.5); } bang(.5, 200, .45);
   }
@@ -110,7 +112,7 @@ export function shove() {
     if (d < bd && Math.abs(angDiff(Math.atan2(p.y - player.y, p.x - player.x), player.a)) < .9) { best = p; bd = d; }
   }
   if (!best) return;
-  best.down = 4; best.a = Math.atan2(best.y - player.y, best.x - player.x) + Math.PI; best.scare = 0; addHeat(.6); bang(.12, 300, .08);
+  feedEvent('shove'); best.down = 4; best.a = Math.atan2(best.y - player.y, best.x - player.x) + Math.PI; best.scare = 0; addHeat(.6); bang(.12, 300, .08);
   spark((best.x + player.x) / 2, (best.y + player.y) / 2, heightAt(player.x, player.y, 0) + 11); S.hitT = .18;
 }
 

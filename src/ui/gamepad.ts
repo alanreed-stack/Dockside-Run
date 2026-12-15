@@ -8,6 +8,8 @@ import { act, live } from './input';
 import { togglePause } from './pause';
 import { toggle as toggleShop } from './shop-menu';
 import { toast } from './hud';
+import { togglePhone, phoneOpen, phoneTab } from './phone';
+import { nextStation, nowPlaying } from '../audio/radio';
 
 const held = new Set<string>(); let was: boolean[] = [], seen = false;
 const B = { a: 0, b: 1, x: 2, y: 3, lb: 4, rb: 5, lt: 6, rt: 7, view: 8, menu: 9, l3: 10 };
@@ -21,6 +23,10 @@ export function pollGamepad() {
   if (down(B.menu)) togglePause();
   if (!live()) return;
   if (down(B.view)) toggleShop();
+  // D-pad: up opens the phone (left/right flip its tabs); right changes the radio station in a car
+  if (down(12)) togglePhone();
+  if (phoneOpen()) { if (down(14)) phoneTab(-1); if (down(15)) phoneTab(1); }
+  else if (down(15) && S.player.inCar) { nextStation(); toast(nowPlaying()); }
   const car = !!S.player.inCar, x = p.axes[0] || 0, y = p.axes[1] || 0, dz = .35;
   const want: Record<string, boolean> = {
     left: x < -dz, right: x > dz,

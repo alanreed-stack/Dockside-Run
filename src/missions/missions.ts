@@ -4,6 +4,7 @@
 //   fare    - drive a passenger; the tip shrinks with every bump
 //   race    - hit a line of checkpoints before the clock runs out
 //   repo    - collect a car whose owner stopped paying; the neighbours call the cops
+import { feedEvent } from '../ui/feed';
 import { S, Car } from '../state';
 import { nodes, edges, edgePoint, nearestNode, route, roadPoint } from '../world/roadgraph';
 import { mkCar } from '../vehicles/traffic';
@@ -135,7 +136,7 @@ function finish() {
   if (m.story !== undefined) {
     // story pay clears the debt first; once it's paid, it's cash
     const off = Math.min(S.debt, m.pay); S.debt -= off; if (m.pay > off) earn(m.pay - off);
-    S.story = m.story + 1; saveStory();
+    S.story = m.story + 1; saveStory(); feedEvent('chapter', 'yes');
     const ch = CHAPTERS[m.story], next = CHAPTERS[S.story];
     toast(`${m.title}: passed. ${off ? `Debt -$${off}` : `+$${m.pay}`}`); if (m.outro) say(...m.outro);
     if (ch.recruit) setTimeout(() => toast(`${ch.recruit} joined the crew`), 2600);
@@ -146,7 +147,7 @@ function finish() {
     let pay = m.pay;
     if (m.kind === 'fare') { const tip = Math.max(0, Math.round(m.base * (.5 - .15 * m.hits) * Math.min(1, m.time / 20) / 5) * 5); pay += tip; }
     if (m.kind === 'race') pay += Math.round(m.time) * 5;
-    earn(pay); toast(`Job done! +$${pay}`);
+    earn(pay); toast(`Job done! +$${pay}`); feedEvent(m.kind === 'race' ? 'race' : 'job');
   }
   clearHeist(m); S.mission = null; refreshOffers();
 }

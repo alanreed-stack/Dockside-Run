@@ -2,6 +2,7 @@
 // Cops chase what they can see. Once they lose sight of you they search around where you were last seen
 // (the red ring on the minimap); get out of that ring and stay unseen and the heat drops fast.
 // At 4 stars a helicopter joins in, and at 5 stars roadblocks go up across the road ahead.
+import { feedEvent } from '../ui/feed';
 import { angDiff, R } from '../config';
 import { S, Car } from '../state';
 import { roadPoint, nearestNode, route, nodes } from '../world/roadgraph';
@@ -16,7 +17,7 @@ export function addHeat(n: number) {
   const before = Math.ceil(S.heat); S.heat = Math.min(5, S.heat + n); S.unseen = 0;
   S.seen = { x: S.player.x, y: S.player.y }; // a crime gives your position away
   const now = Math.ceil(S.heat);
-  if (now > before) { toast(now === 4 ? 'Heat rising: helicopter inbound' : now === 5 ? 'Heat rising: roadblocks ahead' : 'Heat rising'); beep(220, .2); }
+  if (now > before) { feedEvent(now >= 5 ? 'star5' : now >= 4 ? 'star4' : now >= 3 ? 'star3' : 'star1'); toast(now === 4 ? 'Heat rising: helicopter inbound' : now === 5 ? 'Heat rising: roadblocks ahead' : 'Heat rising'); beep(220, .2); }
 }
 
 /** How far the search spreads from where you were last seen. */

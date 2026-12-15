@@ -76,3 +76,6 @@ export function sound(slip: number) {
     g.gain.setValueAtTime(.12, t); g.gain.exponentialRampToValueAtTime(.001, t + .07); n.connect(lp).connect(g).connect(snd.out); n.start(t, Math.random(), .08);
   }
 }
+
+/** The audio context, the master output and a two-second noise buffer, for the radio (null before the first click). */
+export const audioParts = () => snd && !audio.mute ? { ac, out: snd.out, noise: snd.noise } : null;

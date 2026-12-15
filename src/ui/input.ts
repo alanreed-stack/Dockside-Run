@@ -1,9 +1,12 @@
 // Keyboard, mouse and on-screen touch pad. Controllers are in gamepad.ts and share act() for one-shot actions.
+import { togglePhone } from './phone';
+import { nextStation, nowPlaying } from '../audio/radio';
+import { toast } from './hud';
 import { S, keys } from '../state';
 import { useVehicle } from '../vehicles/traffic';
 import { swap, shove, crouch } from '../combat/weapons';
 
-const map: Record<string, string> = { KeyW: 'up', ArrowUp: 'up', KeyS: 'down', ArrowDown: 'down', KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right', Space: 'brake', KeyE: 'use', KeyF: 'fire', KeyQ: 'swap', KeyR: 'aim', ShiftLeft: 'aim', KeyG: 'shove', KeyC: 'crouch' };
+const map: Record<string, string> = { KeyW: 'up', ArrowUp: 'up', KeyS: 'down', ArrowDown: 'down', KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right', Space: 'brake', KeyE: 'use', KeyF: 'fire', KeyQ: 'swap', KeyR: 'aim', ShiftLeft: 'aim', KeyG: 'shove', KeyC: 'crouch', KeyN: 'radio' };
 
 /** True while the game takes input: started and not paused. */
 export const live = () => S.running && !S.paused;
@@ -14,6 +17,7 @@ export function act(k: string) {
   if (k === 'brake' && !S.player.inCar && S.clock - S.fx.jumpAt > .7 && S.clock - S.fx.rollAt > .8) {
     if (keys.up && !S.aiming && !S.crouch) S.fx.rollAt = S.clock; else S.fx.jumpAt = S.clock;
   }
+  if (k === 'phone') togglePhone(); if (k === 'radio' && S.player.inCar) { nextStation(); toast(nowPlaying()); }
   if (k === 'use') useVehicle(); if (k === 'swap') swap(); if (k === 'shove') shove(); if (k === 'crouch') crouch();
 }
 

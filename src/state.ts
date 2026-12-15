@@ -40,6 +40,7 @@ export const S = {
   cash: 0,
   best: 0,
   heat: 0,
+  wp: null as { x: number; y: number } | null, // the pin dropped on the phone map
   job: null as Job | null,       // where the yellow arrow points (the active goal), see missions/missions.ts
   mission: null as any,          // the running mission (missions/missions.ts Mission)
   offers: [] as Offer[],         // jobs waiting on the map

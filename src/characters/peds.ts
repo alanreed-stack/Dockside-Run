@@ -1,4 +1,5 @@
 // Pedestrians walking the sidewalks of the road graph, and the player walking on foot.
+import { feedEvent } from '../ui/feed';
 import { addSplat } from '../combat/blood';
 import { R } from '../config';
 import { benchSpots } from '../world/props';
@@ -103,7 +104,7 @@ export function updatePeds(dt: number, inCar: Car | null) {
     p.scare = Math.max(0, p.scare - dt);
     if (inCar && (inCar.layer || 0) === 0 && Math.abs(inCar.v) > 60) {
       const d = Math.hypot(p.x - inCar.x, p.y - inCar.y);
-      if (d < 20) { addHeat(1.5); beep(520, .08); p.down = 20; p.shot = true; p.a = Math.atan2(p.y - inCar.y, p.x - inCar.x); p.x += Math.cos(p.a) * 14; p.y += Math.sin(p.a) * 14; addSplat(p.x, p.y, 1.2); continue; }
+      if (d < 20) { feedEvent('runover'); addHeat(1.5); beep(520, .08); p.down = 20; p.shot = true; p.a = Math.atan2(p.y - inCar.y, p.x - inCar.x); p.x += Math.cos(p.a) * 14; p.y += Math.sin(p.a) * 14; addSplat(p.x, p.y, 1.2); continue; }
       if (d < 70) { p.scare = 1; p.mode = 'free'; p.a = Math.atan2(p.y - inCar.y, p.x - inCar.x); p.actT = 0; p.act = undefined; }
     }
     // a little life on the sidewalk: ducking at gunfire, stopping to stare at someone who is down, or to chat

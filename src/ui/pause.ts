@@ -17,6 +17,8 @@ const CONTROLS = [
   ['Crouch / cover', 'C', 'Left stick click'],
   ['Shop (at Big Clutch)', 'B', 'View / Share'],
   ['Pause', 'Esc or P', 'Menu / Options'],
+  ['Phone', 'T (then 1-5 for its tabs)', 'D-pad up (left/right for tabs)'],
+  ['Radio station', 'N, in a car', 'D-pad right, in a car'],
 ];
 
 const otherOpen = () => ['settings', 'shop'].some(id => (document.getElementById(id) as HTMLElement | null)?.style.display === 'block');
