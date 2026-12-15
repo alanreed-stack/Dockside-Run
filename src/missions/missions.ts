@@ -131,6 +131,8 @@ function start(o: { kind: string; x: number; y: number; story?: number }) {
   if (m.kind === 'race') startRivals(m);
 }
 
+const ACT_END: Record<number, string> = { 1: 'Act 1 complete. Lenny Vale is calling.', 2: 'Act 2 complete. The Peachline job is on.', 3: 'Act 3 complete. Victor Crane wants payback.', 4: 'Act 4 complete. A new crew is in town.' };
+
 /** 'Act 2 · Chapter 6 of 15: Pole Position' */
 export const chapterCard = (i: number) => `Act ${CHAPTERS[i].act} · Chapter ${i + 1} of ${CHAPTERS.length}: ${CHAPTERS[i].title}`;
 
@@ -145,7 +147,7 @@ function finish() {
     const ch = CHAPTERS[m.story], next = CHAPTERS[S.story];
     toast(`${m.title}: passed. ${off ? `Debt -$${off}` : `+$${m.pay}`}`); if (m.outro) say(...m.outro);
     if (ch.recruit) setTimeout(() => toast(`${ch.recruit} joined the crew`), 2600);
-    else if (!next || next.act !== ch.act) setTimeout(() => toast(ch.act === 1 ? 'Act 1 complete. Lenny Vale is calling.' : ch.act === 2 ? 'Act 2 complete. The Peachline job is on.' : 'The end of the story. Thanks for playing! Side jobs keep coming.'), 2600);
+    else if (!next || next.act !== ch.act) setTimeout(() => toast(!next ? 'The end of the story. Thanks for playing! Side jobs keep coming.' : ACT_END[ch.act] || `Act ${ch.act} complete.`), 2600);
   } else if (m.kind === 'contract') {
     earn(m.pay); countContract(); toast(`${m.title}: done. +$${m.pay}`); if (m.outro) say(...m.outro);
   } else {

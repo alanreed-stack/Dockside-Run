@@ -80,7 +80,7 @@ function shoot() {
     if (!hit) continue;
     S.hitT = .18;
     if (S.peds.includes(hit as Ped)) { const p = hit as Ped; if (!p.down) { p.down = w.kind === 'zap' ? 5 : 6; hit.a = d + Math.PI; addHeat(w.heat ?? 1); if (w.kind === 'zap') S.zaps.push({ x: p.x, y: p.y, t: .6 }); } }
-    else if (w.kind === 'zap') { const c = hit as Car; if (S.cops.includes(c)) { c.stun = 2.5; addHeat(.12); } S.zaps.push({ x: c.x, y: c.y, t: .6 }); } // a taser stalls a cruiser for a moment
+    else if (w.kind === 'zap') { const c = hit as Car; c.stun = 2.5; if (S.cops.includes(c)) addHeat(.12); S.zaps.push({ x: c.x, y: c.y, t: .6 }); } // a taser stalls a car for a moment
     else { hurtCar(hit as Car, w.dmg); if (S.cops.includes(hit as Car)) addHeat(.12); }
   }
   for (const p of S.peds) {

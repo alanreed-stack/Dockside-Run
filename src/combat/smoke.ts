@@ -7,6 +7,9 @@ import { bang } from '../audio/sound';
 export interface Smoke { x0: number; y0: number; x: number; y: number; fly: number; age: number; r: number }
 export const smokes: Smoke[] = [];
 const FLY = .75, LIFE = 12, R = 110;
+let popped = 0;
+/** How many grenades have popped so far (a story step waits for the next one). */
+export const smokeCount = () => popped;
 
 /** Throws toward (tx, ty), stopping short at the first wall. */
 export function throwSmoke(tx: number, ty: number) {
@@ -18,7 +21,7 @@ export function throwSmoke(tx: number, ty: number) {
 
 export function tickSmoke(dt: number) {
   for (const s of smokes) {
-    if (s.age < 0) { if ((s.fly += dt) >= FLY) { s.age = 0; bang(.2, 300, .6); } continue; }
+    if (s.age < 0) { if ((s.fly += dt) >= FLY) { s.age = 0; popped++; bang(.2, 300, .6); } continue; }
     s.age += dt; s.r = R * Math.min(1, s.age / 1.2) * (s.age > LIFE - 2 ? Math.max(0, (LIFE - s.age) / 2) : 1);
     // people walk out of the cloud
     for (const p of S.peds) if (!p.down && Math.hypot(p.x - s.x, p.y - s.y) < s.r) { p.scare = Math.max(p.scare || 0, 2); p.a = Math.atan2(p.y - s.y, p.x - s.x); }

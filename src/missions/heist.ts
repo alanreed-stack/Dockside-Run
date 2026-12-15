@@ -2,6 +2,9 @@
 // go somewhere (in a car, on foot, or in a particular vehicle), hold a spot for a few seconds while the crew
 // works, lose the police, or ram a fleeing car to a stop. Steps can say lines, set the heat, and bring
 // vehicles onto the map. Cars a chapter brings are taken away when it ends.
+import { guns, owned, select, TASER, SMOKE } from '../combat/arsenal';
+import { smokeCount } from '../combat/smoke';
+import { saveGarage } from './shop';
 import { S, Car } from '../state';
 import { nodes, nearestNode, route } from '../world/roadgraph';
 import { zone } from '../world/districts';
@@ -32,13 +35,17 @@ export interface Step {
   photo?: boolean;                // done once a phone photo is taken near `at`
   beat?: string;                  // a race: fails if this fleeing car reaches its goal first
   game?: boolean;                 // it's game night at the Dome from this step on
+  give?: number;                  // the crew hands Jo this weapon (by index), loaded
+  smoke?: boolean;                // done once Jo pops a smoke grenade
+  zap?: string;                   // done once this car is hit with the taser
+  hit?: string; hp?: number;      // done once this car is damaged down to hp (40 by default)
   hold?: number;                  // seconds to stay there once arrived
   lose?: boolean;                 // done once the heat is gone
   chase?: number;                 // rams needed to stop the car at `at`
   heat?: number;                  // heat when the step starts
   time?: boolean;                 // on the clock: the time allowed comes from the driving distance
   say?: Line[];
-  spawn?: { id: string; kind: VKind; at: Spot; color: string; flee?: Spot; lead?: number; who?: string; label?: string; truck?: number }; // lead: head start along the flee route; who: the driver's name; label: what to call the vehicle; truck: food truck look
+  spawn?: { id: string; kind: VKind; at: Spot; color: string; flee?: Spot; lead?: number; who?: string; label?: string; truck?: number; top?: number }; // top: how fast it flees // lead: head start along the flee route; who: the driver's name; label: what to call the vehicle; truck: food truck look
 }
 
 const dist = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -86,9 +93,12 @@ function enter(m: any) {
       }
     }
     if (st.spawn.truck !== undefined) c.truck = st.spawn.truck;
+    if (st.spawn.top) c.fleeTop = st.spawn.top;
     m.cars[st.spawn.id] = c; m.who = { ...m.who, [st.spawn.id]: st.spawn.who || 'Lenny' }; m.labels = { ...m.labels, [st.spawn.id]: st.spawn.label }; S.cars.push(c);
   }
   if (st.game) gameState.force = true;
+  if (st.give !== undefined) { const g = guns[st.give]; owned.add(st.give); S.ammo[st.give] = Math.max(S.ammo[st.give] || 0, g.start || 0); S.mag[st.give] = g.mag || 0; select(st.give); saveGarage(); }
+  m.smoke0 = smokeCount();
   m.stepAt = S.clock;
   if (st.heat) { S.heat = Math.max(S.heat, st.heat); S.seen = { x: S.player.x, y: S.player.y }; }
   if (st.say) say(...st.say);
@@ -102,7 +112,10 @@ function aimAt(m: any) {
 }
 
 /** Lenny's car runs for the exit along the road graph. */
-const flee = (c: Car, dt: number) => { if (c.flee) steerTo(c, c.flee, dt, 205); };
+const flee = (c: Car, dt: number) => {
+  if (c.stun > 0) { c.stun -= dt; const k = Math.pow(.05, dt); c.v *= k; c.vx *= k; c.vy *= k; c.x += c.vx * dt; c.y += c.vy * dt; return; } // tased: stalls for a moment
+  if (c.flee) steerTo(c, c.flee, dt, c.fleeTop || 205);
+};
 
 /** Runs the current step. Returns 'done' when the last step is finished, or a reason when the chapter fails. */
 export function updateHeist(m: any, dt: number): 'done' | string | null {
@@ -122,6 +135,19 @@ export function updateHeist(m: any, dt: number): 'done' | string | null {
     m.lastHit = c.hit;
     if (m.rams >= st.chase) { c.type = 'parked'; c.v = c.vx = c.vy = 0; c.flee = null; ok = true; }
     S.job = { x: c.x, y: c.y, stage: 1, time: 0, pay: 0 };
+  } else if (st.zap || st.hit) {
+    // stop a fleeing car: with the taser (zap), or by damaging it with anything (hit)
+    const id = st.zap || st.hit, c: Car = m.cars[id], who = m.who?.[id] || 'they';
+    if (c.flee && dist(c, c.flee) < 120) return `${who} got away`;
+    if (dist(player, c) > 1900) return `you lost ${who}`;
+    ok = st.zap ? c.stun > 0 : (c.hp ?? 100) <= (st.hp ?? 40);
+    if (ok) { c.type = 'parked'; c.v = c.vx = c.vy = 0; c.flee = null; c.stun = 0; toast(`${who} is stopped!`); }
+    m.warn = st.zap && dist(player, c) < 200 && S.wi !== TASER ? `Switch to the taser (${TASER + 1}) and fire` : null;
+    S.job = { x: c.x, y: c.y, stage: 1, time: 0, pay: 0 };
+  } else if (st.smoke) {
+    ok = smokeCount() > m.smoke0;
+    m.warn = S.wi !== SMOKE ? `Switch to the smoke grenade (${SMOKE + 1}) and fire` : null;
+    S.job = null;
   } else if (st.need === 'train') {
     // riding PeachRail: done when Jo's train has stopped at the station
     const t = ride.on, sy = STATIONS[+st.at.slice(8)].y;
@@ -147,6 +173,8 @@ export function updateHeist(m: any, dt: number): 'done' | string | null {
     if (p && m.cars[st.at]) S.job = { x: p.x, y: p.y, stage: 1, time: 0, pay: 0 }; // follow a car target
   }
   if (!ok) return null;
+  // a race won: the rival pulls over where they are instead of driving into the finish behind Jo
+  if (st.beat) { const c: Car = m.cars[st.beat]; if (c) { c.flee = null; c.type = 'parked'; c.v = c.vx = c.vy = 0; } }
   beep(880, .1); m.i++; m.warn = null;
   if (m.i >= m.steps.length) return 'done';
   enter(m); return null;

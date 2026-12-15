@@ -4,6 +4,7 @@
 // here is original.
 // Each chapter starts at the garage, plays its lines, then runs as one of the regular mission kinds
 // with fixed places in the city.
+import { ACT5 } from './story-act5';
 import D from '../../data/districts.json';
 import { zone } from '../world/districts';
 import type { VKind } from '../vehicles/classes';
@@ -326,7 +327,7 @@ export const CHAPTERS: Chapter[] = ([
         say: [[RAY, "Councilmembers, we have something you'll want to see."]] },
     ],
   },
-] as Omit<Chapter, 'act'>[]).map(c => ({ ...c, act: 4 } as Chapter)));
+] as Omit<Chapter, 'act'>[]).map(c => ({ ...c, act: 4 } as Chapter))).concat(ACT5.map(c => ({ ...c, act: 5 } as Chapter)));
 
 /** Who has joined Jo's crew so far. */
 export const crew = (story: number) => CHAPTERS.slice(0, story).map(c => c.recruit).filter(Boolean) as string[];

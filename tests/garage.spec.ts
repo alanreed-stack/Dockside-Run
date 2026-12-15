@@ -8,7 +8,7 @@ test('shop upgrades are saved, and contracts can be finished again and again', a
   page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
   await page.addInitScript(() => {
     if (!sessionStorage.getItem('seeded')) {
-      localStorage.setItem('dockside-story', JSON.stringify({ story: 20, debt: 0 }));
+      localStorage.setItem('dockside-story', JSON.stringify({ story: 25, debt: 0 }));
       localStorage.setItem('dockside-garage', JSON.stringify({ cash: 10000, up: {}, contracts: 0 }));
       sessionStorage.setItem('seeded', '1');
     }

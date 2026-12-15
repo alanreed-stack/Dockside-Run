@@ -13,7 +13,7 @@ test('pause menu, continue button and controller input', async ({ page }) => {
   });
   await page.goto('/?test');
   await page.waitForFunction(() => (window as any).__dockside?.player);
-  expect(await page.textContent('#go')).toContain('Continue (chapter 4 of 20)');
+  expect(await page.textContent('#go')).toContain('Continue (chapter 4 of 25)');
   await page.click('#go');
   await page.waitForTimeout(500);
 
