@@ -12,6 +12,8 @@ import { initReflections } from './core/reflections';
 import { initWeather } from './core/weather';
 import { initSettingsMenu } from './ui/settings-menu';
 import { initShopMenu, tickShop } from './ui/shop-menu';
+import { initPause } from './ui/pause';
+import { pollGamepad } from './ui/gamepad';
 import { loadGarage } from './missions/shop';
 import { buildCity } from './world/city';
 import { initCarMeshes } from './vehicles/car-mesh';
@@ -66,7 +68,7 @@ async function start() {
   initDaylight();
   initWeather();
   initReflections();
-  initSettingsMenu(); initShopMenu();
+  initSettingsMenu(); initShopMenu(); initPause();
   initTyres();
   addSoundButton();
   initCombatView(me); initBlood(); initDamageView(); initHeliView();
@@ -74,11 +76,13 @@ async function start() {
   let last = 0;
   const loop = (now: number) => {
     const dt = Math.min(.033, (now - last) / 1000 || 0); last = now;
-    if (S.running) { update(dt); tickToast(dt); tickTalk(dt); }
-    if (S.running) tickShop();
+    pollGamepad();
+    if (S.running && !S.paused) { update(dt); tickToast(dt); tickTalk(dt); tickShop(); }
     draw(); hud(); requestAnimationFrame(loop);
   };
   reset();
+  // a returning player continues where they left off
+  if (S.story > 0 || S.cash > 0) $('go').textContent = S.story < 15 ? `Continue (chapter ${S.story + 1} of 15)` : 'Continue (free roam)';
   $('go').onclick = () => { $('start').style.display = 'none'; $('go').blur(); initSound(); S.running = true; };
   requestAnimationFrame(loop);
 

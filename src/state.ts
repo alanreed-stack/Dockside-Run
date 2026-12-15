@@ -44,6 +44,7 @@ export const S = {
   story: 0,                      // story chapters finished
   debt: 5000,                    // what Jo still owes Big Clutch Garage
   running: false,
+  paused: false,                 // the pause menu is open (ui/pause.ts)
   msgT: 0,
   copTimer: 0,
   unseen: 0,

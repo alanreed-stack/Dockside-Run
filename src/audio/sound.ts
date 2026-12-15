@@ -56,7 +56,7 @@ export function sound(slip: number) {
   if (!snd) return;
   const { player, cops } = S;
   const t = ac.currentTime, set = (p: AudioParam, v: number) => p.setTargetAtTime(v, t, .06), c = player.inCar;
-  set(snd.out.gain, audio.mute || !S.running || document.hidden ? 0 : 1);
+  set(snd.out.gain, audio.mute || !S.running || S.paused || document.hidden ? 0 : 1);
   const sp = c ? Math.abs(c.v) : 0, gear = Math.min(3, (sp / 90) | 0), rpm = c ? (sp - gear * 90) / 90 : 0, f = 42 + rpm * 52 + gear * 9 + (keys.up ? 6 : 0);
   set(snd.e1.frequency, f); set(snd.e2.frequency, f / 2); set(snd.ef.frequency, 300 + rpm * 700 + (keys.up ? 350 : 0));
   set(snd.eg.gain, c ? .045 + (keys.up ? .035 : 0) : 0); set(snd.sg.gain, slip * .12);

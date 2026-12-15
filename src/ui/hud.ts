@@ -26,7 +26,7 @@ export function hud() {
 
 /** Adds the sound toggle next to the graphics button. */
 export function addSoundButton() {
-  const snb = document.createElement('button'); snb.textContent = 'Sound: On';
+  const snb = document.createElement('button'); snb.id = 'snd'; snb.textContent = 'Sound: On';
   snb.style.cssText = 'margin:6px 0 0 4px;padding:3px 8px;background:#29414a;color:inherit;font-size:12px';
   $('gfx').after(snb); snb.onclick = () => { audio.mute = !audio.mute; snb.textContent = 'Sound: ' + (audio.mute ? 'Off' : 'On'); snb.blur(); };
 }

@@ -1,0 +1,57 @@
+// Pause menu: Esc or P (Start on a controller). The world stops; from here you can see the controls, open the
+// graphics menu, mute, or start a new game (which wipes the story, cash and upgrades, after a second click).
+import { $ } from '../config';
+import { S, keys } from '../state';
+import { audio } from '../audio/sound';
+
+let panel: HTMLDivElement, wipeArmed = false;
+
+const CONTROLS = [
+  ['Drive / walk', 'W A S D or arrows', 'Left stick, RT gas, LT brake'],
+  ['Get in or out', 'E', 'A / Cross'],
+  ['Handbrake / jump', 'Space', 'B / Circle'],
+  ['Fire', 'F or left click', 'RT on foot, RB in a car'],
+  ['Aim', 'Right click, R or Shift', 'LT on foot'],
+  ['Shove', 'G', 'X / Square'],
+  ['Switch weapon', 'Q', 'Y / Triangle'],
+  ['Crouch / cover', 'C', 'Left stick click'],
+  ['Shop (at Big Clutch)', 'B', 'View / Share'],
+  ['Pause', 'Esc or P', 'Menu / Options'],
+];
+
+const otherOpen = () => ['settings', 'shop'].some(id => (document.getElementById(id) as HTMLElement | null)?.style.display === 'block');
+
+function render() {
+  panel.innerHTML = '<h2>Paused</h2>';
+  const add = (label: string, cls: string, on: () => void) => { const b = document.createElement('button'); b.textContent = label; b.className = cls; b.onclick = on; panel.appendChild(b); return b; };
+  add('Resume', 'big', () => setPaused(false));
+  add('Graphics', '', () => { setPaused(false); ($('gfx') as HTMLButtonElement).click(); });
+  add(`Sound: ${audio.mute ? 'Off' : 'On'}`, '', () => { ($('snd') as HTMLButtonElement)?.click(); render(); });
+  const t = document.createElement('table'); t.innerHTML = '<tr><th></th><th>Keyboard</th><th>Controller</th></tr>';
+  for (const [what, kb, pad] of CONTROLS) { const r = t.insertRow(); for (const v of [what, kb, pad]) r.insertCell().textContent = v; }
+  panel.appendChild(t);
+  add(wipeArmed ? 'Click again to wipe your save and start over' : 'New game', wipeArmed ? 'danger' : '', () => {
+    if (!wipeArmed) { wipeArmed = true; render(); return; }
+    for (const k of ['dockside-story', 'dockside-garage', 'dockside-best']) try { localStorage.removeItem(k); } catch (e) { /* storage blocked */ }
+    location.reload();
+  });
+}
+
+export function setPaused(on: boolean) {
+  if (!S.running) return;
+  S.paused = on; wipeArmed = false; panel.style.display = on ? 'block' : 'none';
+  if (on) { for (const k in keys) keys[k] = 0; render(); }
+}
+export const togglePause = () => { if (!otherOpen()) setPaused(!S.paused); };
+
+export function initPause() {
+  panel = document.createElement('div'); panel.id = 'pause'; panel.className = 'box'; panel.style.display = 'none';
+  panel.setAttribute('role', 'dialog'); panel.setAttribute('aria-label', 'Paused');
+  document.body.appendChild(panel);
+  // capture, so a panel that closes itself on Esc doesn't also open the pause menu in the same key press
+  addEventListener('keydown', e => {
+    if ((e.key === 'Escape' || e.code === 'KeyP') && !e.repeat && S.running && !otherOpen()) { e.stopImmediatePropagation(); togglePause(); }
+  }, true);
+  // a hidden tab pauses the game
+  document.addEventListener('visibilitychange', () => { if (document.hidden && S.running && !S.paused) setPaused(true); });
+}

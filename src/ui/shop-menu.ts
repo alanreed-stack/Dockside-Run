@@ -39,7 +39,7 @@ export function initShopMenu() {
   btn.style.cssText = 'margin-top:6px;margin-left:4px;padding:3px 8px;background:#3ddc91;color:#062b19;font-size:12px;font-weight:700';
   $('gfx').parentElement!.appendChild(btn); btn.onclick = () => toggle();
   addEventListener('keydown', e => {
-    if (e.code === 'KeyB' && !e.repeat && S.running) toggle();
+    if (e.code === 'KeyB' && !e.repeat && S.running && !S.paused) toggle();
     if (e.key === 'Escape' && panel.style.display === 'block') toggle(false);
   });
 }
