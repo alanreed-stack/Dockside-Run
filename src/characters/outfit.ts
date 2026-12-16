@@ -45,29 +45,51 @@ export function dress(body: T.Object3D, sex: string, o: Outfit) {
     if (/Superhero/i.test(mat.name)) { skinMesh = m; m.material = clothe(mat, B, o, sex); }
     else if (/Hair/i.test(mat.name)) { const c = mat.clone(); c.color.set(o.hair); m.material = c; } // eyebrows
   });
-  if (!skinMesh) return;
+  if (skinMesh) addHair(body, skinMesh, o);
+}
+
+function addHair(body: T.Object3D, skinMesh: T.SkinnedMesh, o: Outfit) {
   for (const style of (o.style || '').split('+')) {
     const h = getModels('hair').find(x => x.entry.file.endsWith(`hair-${style}.glb`)); if (!h) continue;
     h.scene.traverse(x => {
       const src = x as T.SkinnedMesh; if (!src.isSkinnedMesh) return;
       const hm = new T.SkinnedMesh(src.geometry, (src.material as T.MeshStandardMaterial).clone());
       (hm.material as T.MeshStandardMaterial).color.set(o.hair);
-      hm.castShadow = true; hm.frustumCulled = false;
+      hm.castShadow = true; hm.frustumCulled = false; hm.userData.hair = true;
       // the body's own bones (matched by name) with the hair's bind-pose inverses, which carry its mesh compression
       const bones = src.skeleton.bones.map(b => (body.getObjectByName(b.name) as T.Bone) || b);
-      skinMesh!.parent!.add(hm); hm.bind(new T.Skeleton(bones, src.skeleton.boneInverses), skinMesh!.bindMatrix);
+      skinMesh.parent!.add(hm); hm.bind(new T.Skeleton(bones, src.skeleton.boneInverses), skinMesh.bindMatrix);
     });
   }
+}
+
+const sleeveEnd = (B: typeof BODY.female, o: Outfit) => o.sleeve >= 1 ? B.wrist - .03 : o.sleeve > 0 ? B.elbow + .05 : B.shoulder + .1;
+
+/** Changes an already dressed person's clothes and hair in place (the locker room's wardrobe). */
+export function restyle(body: T.Object3D, sex: string, o: Outfit) {
+  const B = BODY[sex as 'female' | 'male'] || BODY.female, old: T.Object3D[] = [];
+  let skinMesh: T.SkinnedMesh | null = null;
+  body.traverse(x => {
+    const m = x as T.SkinnedMesh; if (!m.isSkinnedMesh) return;
+    if (m.userData.hair) { old.push(m); return; }
+    const mat = m.material as T.MeshStandardMaterial, u = mat.userData.outfit;
+    if (u) {
+      skinMesh = m; u.uShirt.value.set(o.shirt); u.uPants.value.set(o.pants); u.uShoes.value.set(o.shoes);
+      u.uBody.value.z = o.shorts ? B.knee + .04 : B.ankle; u.uArm.value.y = sleeveEnd(B, o);
+    } else if (/Hair/i.test(mat.name)) mat.color.set(o.hair);
+  });
+  for (const h of old) { h.parent?.remove(h); ((h as T.Mesh).material as T.Material).dispose(); }
+  if (skinMesh) addHair(body, skinMesh, o);
 }
 
 function clothe(src: T.MeshStandardMaterial, B: typeof BODY.female, o: Outfit, sex: string) {
   const m = src.clone();
   if (o.light) m.map = lightSkin(sex);
-  const sleeveEnd = o.sleeve >= 1 ? B.wrist - .03 : o.sleeve > 0 ? B.elbow + .05 : B.shoulder + .1;
   const u = {
     uShirt: { value: new T.Color(o.shirt) }, uPants: { value: new T.Color(o.pants) }, uShoes: { value: new T.Color(o.shoes) },
-    uBody: { value: new T.Vector4(B.neck, B.waist, o.shorts ? B.knee + .04 : B.ankle, B.ankle) }, uArm: { value: new T.Vector2(B.shoulder, sleeveEnd) },
+    uBody: { value: new T.Vector4(B.neck, B.waist, o.shorts ? B.knee + .04 : B.ankle, B.ankle) }, uArm: { value: new T.Vector2(B.shoulder, sleeveEnd(B, o)) },
   };
+  m.userData.outfit = u;
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, u);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vRest;')

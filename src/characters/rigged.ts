@@ -6,9 +6,9 @@ import * as T from 'three';
 import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { getModels, Model } from '../core/assets';
 import { pick } from '../config';
-import { dress, randomOutfit, sexOf, Outfit } from './outfit';
+import { dress, randomOutfit, restyle, sexOf } from './outfit';
+import { jo } from './wardrobe';
 
-const JO: Outfit = { shirt: '#c8901f', pants: '#262c38', shoes: '#1b1b1e', sleeve: 1, shorts: false, hair: '#1a1512', light: false, style: 'buns' };
 
 export type Move = 'idle' | 'walk' | 'run' | 'sprint' | 'down' | 'getup' | 'aim' | 'armed' | 'shoot' | 'shove' | 'crouch' | 'sneak' | 'ride'
   | 'aim2' | 'shoot2' | 'kick' | 'jump' | 'use' | 'pickup' | 'gawk' | 'chat' | 'sit' | 'dance' | 'hit' | 'push' | 'roll' | 'reload';
@@ -48,7 +48,8 @@ export function riggedPerson(player = false, shirt?: string): T.Group {
     if (!base && mat && /shirt|top|cloth|torso|body/i.test(mat.name)) { mesh.material = mat.clone(); (mesh.material as T.MeshStandardMaterial).color.copy(tint); }
   });
   // the Quaternius base bodies get painted-on clothes and hair (outfit.ts); Jo keeps her amber jacket
-  if (base) dress(body, sexOf(model), player ? JO : randomOutfit(sexOf(model), '#' + tint.getHexString()));
+  if (base) dress(body, sexOf(model), player ? jo : randomOutfit(sexOf(model), '#' + tint.getHexString()));
+  if (base && player) m.userData.restyle = () => restyle(body, sexOf(model), jo); // the locker room's wardrobe
   const mixer = new T.AnimationMixer(body), actions: Partial<Record<Move, T.AnimationAction>> = {};
   const clips: T.AnimationClip[] = [...(model.scene.userData.clips || []), ...libraryFor(body)];
   for (const k of Object.keys(CLIP) as Move[]) {

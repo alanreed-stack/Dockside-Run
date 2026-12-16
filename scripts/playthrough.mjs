@@ -51,7 +51,7 @@ try {
       };
       const want = () => {
         const m = s.mission;
-        if (!m) { const o = s.offers.find(o => o.kind === (w.__offerKind || 'story')); if (o && !o.armed) return { x: o.x + 160, y: o.y + 40, need: null }; return o ? { x: o.x, y: o.y, need: null } : null; }
+        if (!m) { const o = s.offers.find(o => o.kind === (w.__offerKind || 'story')); if (o && !o.armed) { const n = N.nodes[N.nearestNode(o.x, o.y - 260)]; return { x: n.x, y: n.y, need: null }; } return o ? { x: o.x, y: o.y, need: null } : null; }
         if (m.steps) {
           const st = m.steps[m.i]; if (!st) return null;
           if (st.lose) return { lose: true };

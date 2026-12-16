@@ -6,6 +6,7 @@ import { dressTruck } from './vehicles/truck-dress';
 import { tickBillboards } from './world/billboards';
 import { takePhoto } from './ui/camera';
 import { tickPeaches } from './world/peaches';
+import { drawDrops } from './world/dropped-cash';
 import { reduced } from './ui/access';
 import { drawTrains, ride } from './vehicles/train';
 import { RX, railH } from './world/rail';
@@ -36,6 +37,7 @@ import { updateDaylight } from './core/daylight';
 import { updateWeather } from './core/weather';
 import { updatePropLod } from './world/prop-models';
 import { updateReflections } from './core/reflections';
+import { dressing } from './ui/wardrobe';
 
 let me: T.Group;
 const meshes = new Map<Car | Ped, T.Object3D>();
@@ -102,6 +104,7 @@ export function draw() {
   camera.position.set(cx, ch + high + (want - dist) * .6, cz);
   camera.lookAt(player.x + fx * (inCar ? 60 : 30) + sx, ph + (inCar ? 16 : 13), player.y + fz * 60 + sz);
   if (ride.on) { const t = ride.on, h = railH(t.y); camera.position.set(RX + 75, h + 32, t.y - t.dir * 120); camera.lookAt(RX, h + 6, t.y + t.dir * 50); }
+  if (dressing.on) { camera.position.set(player.x - 4, ph + 16, player.y - 34); camera.lookAt(player.x - 9, ph + 10, player.y); } // facing Jo at her locker
   const fc = (window as any).__docksideCam; if (fc) { camera.position.set(fc[0], fc[1], fc[2]); camera.lookAt(fc[3], fc[4], fc[5]); } // ?test screenshots only
   // recoil: a little kick up (and a shake for the big ones), skipped with reduced motion
   if (S.kick > 0 && !reduced() && !fc) { camera.rotateX(S.kick * .018); if (S.kick > .8) camera.rotateZ((Math.random() - .5) * S.kick * .012); }
@@ -112,6 +115,6 @@ export function draw() {
   sun.target.position.set(player.x + fx * 220, ph, player.y + fz * 220); sun.position.copy(sun.target.position).addScaledVector(sunDir, 1100);
   updateDaylight(dt, inCar ? { x: inCar.x, y: inCar.y, z: ph, a: inCar.a } : null); updateWeather(dt);
   updatePropLod(camera.position.x, camera.position.z); updateReflections(); drawMarker(now);
-  paintLights(); drawCombat(now); drawSmoke(dt); drawExhaust(dt); tickWind(now / 1000, wx.rain); tickBillboards(now / 1000); tickPeaches(now / 1000, camera); drawTrains(); drawHeli(now, dt); sound(tyres(dt)); render(speed); takePhoto();
+  paintLights(); drawCombat(now); drawSmoke(dt); drawExhaust(dt); tickWind(now / 1000, wx.rain); tickBillboards(now / 1000); tickPeaches(now / 1000, camera); drawDrops(now); drawTrains(); drawHeli(now, dt); sound(tyres(dt)); render(speed); takePhoto();
   drawMinimap(a);
 }

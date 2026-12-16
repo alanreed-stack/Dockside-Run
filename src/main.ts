@@ -12,6 +12,11 @@ import { initReflections } from './core/reflections';
 import { initWeather } from './core/weather';
 import { initSettingsMenu } from './ui/settings-menu';
 import { initShopMenu, tickShop } from './ui/shop-menu';
+import { initSpeedo, tickSpeedo } from './ui/speedo';
+import { drops, dropCash } from './world/dropped-cash';
+import { initWardrobe, tickWardrobe, change as changeOutfit } from './ui/wardrobe';
+import { tickLocker, room as lockerRoom } from './world/locker-room';
+import { jo as joOutfit } from './characters/wardrobe';
 import { initPause } from './ui/pause';
 import { truckSpots, gameState } from './world/events';
 import { billboardSpots } from './world/billboards';
@@ -46,7 +51,7 @@ import { nodes, edges, route, nearestNode, heightAt } from './world/roadgraph';
 import { refreshOffers } from './missions/missions';
 import { solid, tryMove } from './world/collision';
 import { initSound } from './audio/sound';
-import { hud, tickToast, addSoundButton } from './ui/hud';
+import { hud, tickToast, addSoundButton, toast } from './ui/hud';
 import { initMinimap } from './ui/minimap';
 import { initInput } from './ui/input';
 import { reset, update } from './game';
@@ -83,7 +88,7 @@ async function start() {
   initDaylight();
   initWeather();
   initReflections();
-  initAccess(); initSettingsMenu(); initShopMenu(); initPause(); initPhone();
+  initAccess(); initSettingsMenu(); initShopMenu(); initWardrobe(me); initSpeedo(); initPause(); initPhone();
   initTyres();
   addSoundButton();
   initCombatView(me); initDamageView(); initHeliView();
@@ -92,7 +97,7 @@ async function start() {
   const loop = (now: number) => {
     const dt = Math.min(.033, (now - last) / 1000 || 0); last = now;
     pollGamepad();
-    if (S.running && !S.paused) { update(dt); tickToast(dt); tickTalk(dt); tickShop(); tickPhone(); tickFeed(dt, wx.rain); }
+    if (S.running && !S.paused) { update(dt); tickToast(dt); tickTalk(dt); tickShop(); tickWardrobe(); tickLocker(dt, toast); tickSpeedo(dt); tickPhone(); tickFeed(dt, wx.rain); }
     tickRadio(Math.min(dt, .1));
     draw(); hud(); requestAnimationFrame(loop);
   };
@@ -107,5 +112,5 @@ async function start() {
   requestAnimationFrame(loop);
 
   // Hooks for automated tests (only with ?test in the URL): game state, held keys, and a fixed-step update.
-  if (new URLSearchParams(location.search).has('test')) Object.assign(window, { __dockside: S, __docksideKeys: keys, __docksideStep: (dt: number) => { update(dt); tickTalk(dt); }, __docksideNav: { nodes, edges, route, nearestNode, heightAt }, __docksideRefresh: refreshOffers, __docksideSolid: solid, __docksideTryMove: tryMove, __docksideRenderer: renderer, __docksideScene: scene, __docksidePeach: peachDoor, __docksidePeachLot: peachLot, __docksideBenches: benchSpots, __docksideEvents: { truckSpots, billboardSpots, gameState }, __docksideRail: { STATIONS, trains, ride }, __docksidePhoto: lastPhoto, __docksidePeaches: { peaches, found }, __docksideArms: { guns, owned, select, smokes, smokeBlocks } });
+  if (new URLSearchParams(location.search).has('test')) Object.assign(window, { __dockside: S, __docksideKeys: keys, __docksideStep: (dt: number) => { update(dt); tickTalk(dt); }, __docksideDrops: { drops, dropCash }, __docksideLocker: { room: lockerRoom, outfit: joOutfit, change: changeOutfit, mesh: me }, __docksideNav: { nodes, edges, route, nearestNode, heightAt }, __docksideRefresh: refreshOffers, __docksideSolid: solid, __docksideTryMove: tryMove, __docksideRenderer: renderer, __docksideScene: scene, __docksidePeach: peachDoor, __docksidePeachLot: peachLot, __docksideBenches: benchSpots, __docksideEvents: { truckSpots, billboardSpots, gameState }, __docksideRail: { STATIONS, trains, ride }, __docksidePhoto: lastPhoto, __docksidePeaches: { peaches, found }, __docksideArms: { guns, owned, select, smokes, smokeBlocks } });
 }

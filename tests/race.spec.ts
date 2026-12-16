@@ -25,7 +25,7 @@ test('street races against rivals', async ({ page }) => {
     const held = Math.abs(p.inCar.v) < 1 && m.rivals.every((c: any, i: number) => Math.hypot(c.x - grid[i][0], c.y - grid[i][1]) < 15); // a bump from a neighbour is fine
     const banner1 = document.querySelector('#obj')?.textContent || '';
     step(60 * 2.5);
-    step(60 * 8); const moved = m.rivals.filter((c: any) => Math.hypot(c.x - grid[0][0], c.y - grid[0][1]) > 300).length;
+    step(60 * 3); const moved = m.rivals.filter((c: any) => Math.hypot(c.x - grid[0][0], c.y - grid[0][1]) > 200).length; // then Jo goes before they can finish
     const cash0 = s.cash, pay1 = m.pay;
     for (let n = 0; s.mission === m && n < 60; n++) { const g = m.goals[m.i]; put(g.x, g.y); step(); }
     const won = { earned: s.cash - cash0, expect: Math.round(pay1 * 1.5 / 10) * 10, left: s.cars.filter((c: any) => c.rival).length };

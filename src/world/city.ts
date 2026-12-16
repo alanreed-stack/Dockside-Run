@@ -11,6 +11,7 @@ import { buildTrafficLights } from './traffic-lights';
 import { addSolid } from './collision';
 import { planEvents } from './events';
 import { buildRail } from './rail';
+import { buildLockerRoom } from './locker-room';
 
 import { buildPeaches } from './peaches';
 export function buildCity() {
@@ -22,6 +23,7 @@ export function buildCity() {
   buildRail();
   buildBuildings();
   buildLandmarks();
+  buildLockerRoom();
   buildPeachline();
   buildProps();
   buildTrafficLights();

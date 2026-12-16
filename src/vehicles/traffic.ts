@@ -10,6 +10,7 @@ import { hurtCar } from '../combat/weapons';
 import { VKind, trafficKind, cls } from './classes';
 import { topK, accelK, turnK, slideK } from '../missions/shop';
 import { useTrain } from './train';
+import { useLocker } from '../ui/wardrobe';
 
 export function mkCar(x: number, y: number, a: number, color: string, type: string, kind?: VKind): Car {
   return { x, y, a, v: 0, vx: 0, vy: 0, color, type, hit: 0, layer: 0, kind: kind || (type === 'cop' ? 'cop' : type === 'player' ? 'sports' : trafficKind()) };
@@ -49,7 +50,8 @@ export function drive(c: Car, dt: number, gas: number, steer: number, brake: num
   if (me) {
     // the wheel turns in over a moment instead of snapping, pull fades as the engine nears top speed,
     // and the steering gets heavier the faster you go, so the car feels like it has some weight
-    c.sw = (c.sw || 0) + (steer - (c.sw || 0)) * Math.min(1, dt * (steer ? 12 : 18)); steer = c.sw;
+    // (at parking speeds the wheel answers at once, so you can wriggle out of a tight spot)
+    c.sw = Math.abs(c.v) < 80 ? steer : (c.sw || 0) + (steer - (c.sw || 0)) * Math.min(1, dt * (steer ? 12 : 18)); steer = c.sw;
     if (gas > 0) gas *= 1 - .5 * Math.min(1, Math.max(0, c.v) / (max * k.top)) ** 2;
     hs = 1 - .28 * Math.min(1, Math.abs(c.v) / 380);
   }
@@ -68,7 +70,7 @@ export function drive(c: Car, dt: number, gas: number, steer: number, brake: num
 
 /** E key: step out of the car, or take the nearest one. Taking a traffic car draws heat. */
 export function useVehicle() {
-  if (useTrain()) return;
+  if (useTrain() || useLocker()) return;
   const { player, cars } = S, c = player.inCar;
   if (c) {
     for (const s of [-1, 1]) {

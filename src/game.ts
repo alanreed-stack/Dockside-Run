@@ -13,6 +13,7 @@ import { settings } from './core/settings';
 import { foodTrucks, tickEvents, resetEvents } from './world/events';
 import { updateTrains, resetTrains, ride } from './vehicles/train';
 import { checkPeaches } from './world/peaches';
+import { tickDrops } from './world/dropped-cash';
 import { tickSave, type Spot } from './save';
 
 /** The street right outside the respray garage, the Southside home base. */
@@ -64,5 +65,5 @@ export function update(dt: number) {
   updateTraffic(dt, inCar);
   updatePeds(dt, inCar); tickEvents(dt);
   if (updatePolice(dt, inCar)) { restart(); return; }
-  updateMissions(dt); checkPeaches(); tickSave(dt);
+  updateMissions(dt); checkPeaches(); tickDrops(dt); tickSave(dt);
 }

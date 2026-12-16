@@ -14,7 +14,10 @@ test('aim, shove, get back up, and the police knockout screen', async ({ page })
     const w = window as any, s = w.__dockside, k = w.__docksideKeys, step = (n = 1) => { for (let i = 0; i < n; i++) w.__docksideStep(1 / 60); };
     s.running = false;
     // step out of the car, with one pedestrian standing just ahead
-    const p = s.player, c = s.car; p.inCar = null; c.type = 'parked'; p.x = c.x + Math.cos(c.a + 1.57) * 34; p.y = c.y + Math.sin(c.a + 1.57) * 34; p.a = c.a + Math.PI; s.wi = 1; s.heat = 0;
+    const p = s.player, c = s.car; p.inCar = null; c.type = 'parked'; p.x = c.x + Math.cos(c.a - 1.57) * 34; p.y = c.y + Math.sin(c.a - 1.57) * 34; p.a = c.a + Math.PI; s.wi = 1; // in the road, clear of sidewalk lamp posts s.heat = 0;
+    // nothing else nearby to lock onto: other cars and people moved off
+    for (const o of s.cars) if (o !== c && Math.hypot(o.x - p.x, o.y - p.y) < 300) Object.assign(o, { x: o.x + 4000, v: 0, vx: 0, vy: 0 });
+    for (const o of s.peds.slice(1)) if (Math.hypot(o.x - p.x, o.y - p.y) < 300) Object.assign(o, { x: o.x - 3000, tx: o.x - 3000, v: 0 });
     const q = s.peds[0]; Object.assign(q, { x: p.x + Math.cos(p.a) * 60, y: p.y + Math.sin(p.a) * 60, v: 0, scare: 0, mode: 'free', down: 0 });
     k.aim = 1; step(3); const aiming = s.aiming, locked = s.target === q; k.aim = 0;
     // walk up close and shove
