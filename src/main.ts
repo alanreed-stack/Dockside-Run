@@ -25,6 +25,7 @@ import { trains, ride } from './vehicles/train';
 import { lastPhoto } from './ui/camera';
 import { peaches, found } from './world/peaches';
 import { timeScale, kickers, cleared as stuntsCleared } from './world/stunts';
+import { move as joMove } from './characters/jo-move';
 import { guns, owned, select } from './combat/arsenal';
 import { smokes, smokeBlocks } from './combat/smoke';
 import { CHAPTERS } from './missions/story';
@@ -113,5 +114,5 @@ async function start() {
   requestAnimationFrame(loop);
 
   // Hooks for automated tests (only with ?test in the URL): game state, held keys, and a fixed-step update.
-  if (new URLSearchParams(location.search).has('test')) Object.assign(window, { __dockside: S, __docksideKeys: keys, __docksideStep: (dt: number) => { update(dt); tickTalk(dt); }, __docksideDrops: { drops, dropCash }, __docksideLocker: { room: lockerRoom, outfit: joOutfit, change: changeOutfit, mesh: me }, __docksideNav: { nodes, edges, route, nearestNode, heightAt }, __docksideRefresh: refreshOffers, __docksideSolid: solid, __docksideTryMove: tryMove, __docksideRenderer: renderer, __docksideScene: scene, __docksidePeach: peachDoor, __docksidePeachLot: peachLot, __docksideBenches: benchSpots, __docksideEvents: { truckSpots, billboardSpots, gameState }, __docksideRail: { STATIONS, trains, ride }, __docksidePhoto: lastPhoto, __docksidePeaches: { peaches, found }, __docksideStunts: { kickers, cleared: stuntsCleared }, __docksideArms: { guns, owned, select, smokes, smokeBlocks } });
+  if (new URLSearchParams(location.search).has('test')) Object.assign(window, { __dockside: S, __docksideKeys: keys, __docksideStep: (dt: number) => { update(dt); tickTalk(dt); }, __docksideDrops: { drops, dropCash }, __docksideLocker: { room: lockerRoom, outfit: joOutfit, change: changeOutfit, mesh: me }, __docksideNav: { nodes, edges, route, nearestNode, heightAt }, __docksideRefresh: refreshOffers, __docksideSolid: solid, __docksideTryMove: tryMove, __docksideRenderer: renderer, __docksideScene: scene, __docksidePeach: peachDoor, __docksidePeachLot: peachLot, __docksideBenches: benchSpots, __docksideEvents: { truckSpots, billboardSpots, gameState }, __docksideRail: { STATIONS, trains, ride }, __docksidePhoto: lastPhoto, __docksidePeaches: { peaches, found }, __docksideStunts: { kickers, cleared: stuntsCleared }, __docksideJo: joMove, __docksideArms: { guns, owned, select, smokes, smokeBlocks } });
 }

@@ -4,7 +4,8 @@ import { nodes, edges, edgePoint, LANE, roadPoint } from './world/roadgraph';
 import { zone } from './world/districts';
 import { S } from './state';
 import { mkCar, trafficCar, drive, updateTraffic } from './vehicles/traffic';
-import { ped, walkPlayer, updatePeds } from './characters/peds';
+import { ped, updatePeds } from './characters/peds';
+import { walkPlayer, stopJo } from './characters/jo-move';
 import { armUp, updateCombat } from './combat/weapons';
 import { updatePolice } from './police/police';
 import { refreshOffers, updateMissions, failMission } from './missions/missions';
@@ -32,7 +33,7 @@ function spawnPoint() {
 
 /** A new round at the garage, or at a saved spot (in the saved car, or on foot with her car back at the garage). */
 export function reset(spot?: Spot) {
-  const sp = spawnPoint();
+  const sp = spawnPoint(); stopJo();
   if (spot?.car) { S.car = mkCar(spot.x, spot.y, spot.a, spot.car.color, 'player', spot.car.kind); S.player = { x: spot.x, y: spot.y, a: spot.a, inCar: S.car, layer: 0 }; }
   else if (spot) { S.car = mkCar(sp.p.x, sp.p.y, sp.a, '#ffc247', 'parked', 'sports'); S.player = { x: spot.x, y: spot.y, a: spot.a, inCar: null, layer: 0 }; }
   else {
@@ -62,6 +63,7 @@ export function update(dt: number) {
     if (!flying(inCar, dt)) drive(inCar, dt, hold ? 0 : (keys.up ? 1 : 0) - (keys.down ? 1 : 0), (keys.right ? 1 : 0) - (keys.left ? 1 : 0), hold || keys.brake, inCar.hp !== undefined && inCar.hp < 30 ? 250 : 330); // a smoking car is slower
     player.x = inCar.x; player.y = inCar.y; player.layer = inCar.layer || 0;
   } else if (!ride.on) walkPlayer(dt);
+  if (inCar || ride.on) stopJo(); // she gets out standing still
   updateTrains(dt);
   updateTraffic(dt, inCar);
   updatePeds(dt, inCar); tickEvents(dt);

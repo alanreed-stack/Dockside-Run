@@ -38,6 +38,7 @@ import { updateWeather } from './core/weather';
 import { updatePropLod } from './world/prop-models';
 import { updateReflections } from './core/reflections';
 import { dressing } from './ui/wardrobe';
+import { move as joMove, JOG } from './characters/jo-move';
 
 let me: T.Group;
 const meshes = new Map<Car | Ped, T.Object3D>();
@@ -85,7 +86,12 @@ export function draw() {
   me.visible = (!inCar || !!bike || boarding) && !ride.on; me.userData.riding = !!bike;
   if (boarding) { me.position.set(mv.ex, heightAt(mv.ex, mv.ey, player.layer), mv.ey); me.rotation.set(0, -Math.atan2(inCar.y - mv.ey, inCar.x - mv.ex), 0); }
   else if (bike) { me.position.set(player.x - Math.cos(inCar.a) * 4, ph + bike.userData.seat - 2, player.y - Math.sin(inCar.a) * 4); me.rotation.set(bike.userData.body.rotation.x, -inCar.a, 0); }
-  else { const j = S.clock - mv.jumpAt; me.position.set(player.x, ph + (j < .6 ? Math.sin(j / .6 * Math.PI) * 7 : 0), player.y); me.rotation.set(0, -player.a, 0); }
+  else {
+    // a jump arcs up and lands with a little dip at the knees; running, she leans into her turns
+    const j = S.clock - mv.jumpAt, hop = j < .6 ? Math.sin(j / .6 * Math.PI) * 7 : j < .78 ? -Math.sin((j - .6) / .18 * Math.PI) * 1.2 : 0;
+    me.position.set(player.x, ph + hop, player.y); me.rotation.set(reduced() ? 0 : -joMove.lean, -player.a, 0);
+  }
+  me.userData.back = !inCar && joMove.v < -1;
   // the door Jo used swings open and shut on the side she got in or out
   const dc = mv.useCar, dm = dc && dc.kind !== 'bike' && meshes.get(dc);
   if (dm) { const sx = mv.entering ? mv.ex : player.x, sy = mv.entering ? mv.ey : player.y; swingDoor(dm, useT, -(sx - dc.x) * Math.sin(dc.a) + (sy - dc.y) * Math.cos(dc.a) > 0 ? 1 : -1); }
@@ -97,7 +103,7 @@ export function draw() {
   // aiming on foot eases into an over-the-shoulder view: closer, lower, over her right shoulder
   aimK += ((S.aiming ? 1 : 0) - aimK) * (1 - Math.pow(.001, dt));
   const onBike = inCar && inCar.kind === 'bike', big = inCar && inCar.kind === 'boxtruck' ? 1.25 : 1;
-  let dist = inCar ? (onBike ? 58 : 108 * big) + speed * .1 : 40 - aimK * 12; const high = inCar ? (onBike ? 28 : 46 * big) : 25 - aimK * 7, want = dist;
+  let dist = inCar ? (onBike ? 58 : 108 * big) + speed * .1 : 40 - aimK * 12 + Math.max(0, joMove.v - JOG) * .16; const high = inCar ? (onBike ? 28 : 46 * big) : 25 - aimK * 7, want = dist;
   while (dist > 8 && player.layer === 0 && solid(player.x - fx * dist, player.y - fz * dist, 4)) dist -= 6;
   const sx = inCar ? 0 : -fz * aimK * 15, sz = inCar ? 0 : fx * aimK * 15; // over the right shoulder
   const cx = player.x - fx * dist + sx, cz = player.y - fz * dist + sz, ch = Math.max(ph, terrainH(cx, cz));

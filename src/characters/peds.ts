@@ -25,20 +25,6 @@ export function ped(near = 0, far = 1200): Ped {
   return { x: q.x, y: q.y, a: Math.atan2(e.dy * dir, e.dx * dir), v: R(18, 34), c: `hsl(${Math.random() * 360} 55% 65%)`, scare: 0, e: e.id, dir, s, side, mode: 'walk' };
 }
 
-export function walkPlayer(dt: number) {
-  const { player } = S;
-  player.a += ((keys.right ? 1 : 0) - (keys.left ? 1 : 0)) * 2.8 * dt;
-  const m = (keys.up ? 1 : 0) - (keys.down ? .6 : 0);
-  if (m) {
-    const roll = S.clock - S.fx.rollAt < .7, v = roll ? 150 : S.aiming || S.crouch ? 50 : 105, nx = player.x + Math.cos(player.a) * m * v * dt, ny = player.y + Math.sin(player.a) * m * v * dt;
-    const x0 = player.x, y0 = player.y;
-    let l = tryMove(player.layer, player.x, player.y, nx, player.y, 7); if (l >= 0) { player.x = nx; player.layer = l; }
-    l = tryMove(player.layer, player.x, player.y, player.x, ny, 7); if (l >= 0) { player.y = ny; player.layer = l; }
-    // walking straight into a wall: after a moment she leans on it and pushes
-    S.fx.push = m > 0 && Math.hypot(player.x - x0, player.y - y0) < .05 ? S.fx.push + dt : 0;
-  } else S.fx.push = 0;
-}
-
 /** At the end of a sidewalk: choose the next street at that corner and walk to its start. */
 function turnCorner(p: Ped) {
   const e = edges[p.e], end = nodes[p.dir > 0 ? e.b : e.a];

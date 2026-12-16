@@ -95,6 +95,6 @@ export function animateRigged(m: T.Object3D, x: number, z: number, down = false)
   // walk and run clips play at the pace of the feet
   const a = acts[u.move as Move];
   const pace: Partial<Record<Move, number>> = { walk: u.lib ? 22 : 26, run: u.lib ? 70 : 90, sprint: 120, sneak: 30 };
-  if (a && pace[u.move as Move]) a.timeScale = Math.max(.5, Math.min(2, speed / pace[u.move as Move]));
+  if (a && pace[u.move as Move]) a.timeScale = Math.max(.5, Math.min(2, speed / pace[u.move as Move])) * (u.back ? -1 : 1); // backing up plays the steps in reverse
   u.mixer.update(Math.min(dt, .1));
 }
