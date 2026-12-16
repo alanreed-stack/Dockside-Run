@@ -38,6 +38,7 @@ import { updateWeather } from './core/weather';
 import { updatePropLod } from './world/prop-models';
 import { updateReflections } from './core/reflections';
 import { dressing } from './ui/wardrobe';
+import { drawBodyShops } from './world/body-shops';
 import { move as joMove, JOG } from './characters/jo-move';
 
 let me: T.Group;
@@ -124,6 +125,6 @@ export function draw() {
   sun.target.position.set(player.x + fx * 220, ph, player.y + fz * 220); sun.position.copy(sun.target.position).addScaledVector(sunDir, 1100);
   updateDaylight(dt, inCar ? { x: inCar.x, y: inCar.y, z: ph, a: inCar.a } : null); updateWeather(dt);
   updatePropLod(camera.position.x, camera.position.z); updateReflections(); drawMarker(now);
-  paintLights(); drawCombat(now); drawSmoke(dt); drawExhaust(dt); tickWind(now / 1000, wx.rain); tickBillboards(now / 1000); tickPeaches(now / 1000, camera); drawDrops(now); drawTrains(); drawHeli(now, dt); sound(tyres(dt)); render(speed); takePhoto();
+  paintLights(); drawCombat(now); drawSmoke(dt); drawExhaust(dt); tickWind(now / 1000, wx.rain); tickBillboards(now / 1000); tickPeaches(now / 1000, camera); drawDrops(now); drawBodyShops(now); drawTrains(); drawHeli(now, dt); sound(tyres(dt)); render(speed); takePhoto();
   drawMinimap(a);
 }

@@ -17,6 +17,7 @@ import { checkPeaches } from './world/peaches';
 import { tickDrops } from './world/dropped-cash';
 import { tickSave, type Spot } from './save';
 import { flying } from './world/stunts';
+import { tickBodyShops } from './world/body-shops';
 
 /** The street right outside the respray garage, the Southside home base. */
 function spawnPoint() {
@@ -68,5 +69,5 @@ export function update(dt: number) {
   updateTraffic(dt, inCar);
   updatePeds(dt, inCar); tickEvents(dt);
   if (updatePolice(dt, inCar)) { restart(); return; }
-  updateMissions(dt); checkPeaches(); tickDrops(dt); tickSave(dt);
+  updateMissions(dt); checkPeaches(); tickDrops(dt); tickBodyShops(dt); tickSave(dt);
 }

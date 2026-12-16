@@ -27,7 +27,7 @@ export function favour(who: string) {
   if (who === 'Mari') {
     const next = CHAPTERS[S.story];
     say(['Mari', S.mission ? 'You\'re on a job. Finish it, then we talk.' : next ? `Swing by the garage. I've got "${next.title}" for you.` : 'Story\'s done, kid. Contracts are on the board by the garage if you want work.'],
-      ['Mari', S.heat > 0 ? 'And lose the cops before you come near my shop.' : 'Drive safe. Or at least drive fast.']);
+      ['Mari', S.heat > 0 ? 'And lose the cops before you come near my shop. Out of sight, a Fresh Coat bay (purple squares on your map) will repaint you for $150 and they forget your plates.' : 'Drive safe. Or at least drive fast.']);
   } else if (who === 'Dash') {
     if (S.heat <= 0) { say(['Dash', 'Nobody\'s after you. Call me when somebody is.']); return false; }
     S.heat = Math.max(0, S.heat - 2); S.seen = null;

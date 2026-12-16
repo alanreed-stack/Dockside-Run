@@ -2,6 +2,7 @@
 import { nearbyPeaches } from '../world/peaches';
 import { drops } from '../world/dropped-cash';
 import { nearbyKickers, cleared as rampDone } from '../world/stunts';
+import { shops } from '../world/body-shops';
 import { S } from '../state';
 import { nodes, edges } from '../world/roadgraph';
 import { zone } from '../world/districts';
@@ -42,6 +43,8 @@ export function drawMinimap(a: number) {
   md({ x: gx + gw / 2, y: gy + gh / 2 }, '#3ddc91', 3, true); crates.forEach(c => c.wait <= 0 && md(c, c.kind === 'health' ? '#ff8fb0' : '#9fd4ff', 2));
   // golden peaches close by show as small gold dots (only nearby ones, so it's still a hunt)
   for (const d of drops) { mm.fillStyle = '#8be08b'; mm.beginPath(); mm.arc(X(d.x), Y(d.y), 2.2, 0, 7); mm.fill(); }
+  // Fresh Coat body shops: a purple square with a light edge, always shown
+  for (const b of shops) { mm.fillStyle = '#9b59d0'; mm.strokeStyle = '#f3e8ff'; mm.lineWidth = 1; mm.fillRect(X(b.x) - 3, Y(b.y) - 3, 6, 6); mm.strokeRect(X(b.x) - 3, Y(b.y) - 3, 6, 6); }
   // stunt ramps: a small arrow pointing the way to hit them, dimmed once cleared
   for (const { k, i } of nearbyKickers(player.x, player.y)) {
     const x = X(k.x), y = Y(k.y), ang = Math.atan2(Y(k.y + k.dy) - y, X(k.x + k.dx) - x);

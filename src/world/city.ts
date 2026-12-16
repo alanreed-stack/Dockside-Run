@@ -15,6 +15,7 @@ import { buildLockerRoom } from './locker-room';
 
 import { buildPeaches } from './peaches';
 import { buildStunts } from './stunts';
+import { buildBodyShops } from './body-shops';
 export function buildCity() {
   buildTerrain();
   planLots();
@@ -29,5 +30,5 @@ export function buildCity() {
   buildProps();
   buildTrafficLights();
   planEvents();
-  buildPeaches(); buildStunts();
+  buildPeaches(); buildStunts(); buildBodyShops();
 }
