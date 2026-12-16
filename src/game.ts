@@ -19,6 +19,7 @@ import { tickSave, type Spot } from './save';
 import { flying } from './world/stunts';
 import { tickBodyShops } from './world/body-shops';
 import { tickProperties } from './world/properties';
+import { tickEncounters, resetEncounters } from './missions/encounters';
 
 /** The street right outside the respray garage, the Southside home base. */
 function spawnPoint() {
@@ -35,7 +36,7 @@ function spawnPoint() {
 
 /** A new round at the garage, or at a saved spot (in the saved car, or on foot with her car back at the garage). */
 export function reset(spot?: Spot) {
-  const sp = spawnPoint(); stopJo();
+  const sp = spawnPoint(); stopJo(); resetEncounters();
   if (spot?.car) { S.car = mkCar(spot.x, spot.y, spot.a, spot.car.color, 'player', spot.car.kind); S.player = { x: spot.x, y: spot.y, a: spot.a, inCar: S.car, layer: 0 }; }
   else if (spot) { S.car = mkCar(sp.p.x, sp.p.y, sp.a, '#ffc247', 'parked', 'sports'); S.player = { x: spot.x, y: spot.y, a: spot.a, inCar: null, layer: 0 }; }
   else {
@@ -70,5 +71,5 @@ export function update(dt: number) {
   updateTraffic(dt, inCar);
   updatePeds(dt, inCar); tickEvents(dt);
   if (updatePolice(dt, inCar)) { restart(); return; }
-  updateMissions(dt); checkPeaches(); tickDrops(dt); tickBodyShops(dt); tickProperties(dt); tickSave(dt);
+  updateMissions(dt); checkPeaches(); tickDrops(dt); tickBodyShops(dt); tickProperties(dt); tickEncounters(dt); tickSave(dt);
 }

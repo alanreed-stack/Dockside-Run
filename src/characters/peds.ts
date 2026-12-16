@@ -100,6 +100,7 @@ export function updatePeds(dt: number, inCar: Car | null) {
       if (d < 20) { feedEvent('runover'); beep(520, .08); kill(p, Math.atan2(p.y - inCar.y, p.x - inCar.x)); p.a = Math.atan2(p.y - inCar.y, p.x - inCar.x); p.x += Math.cos(p.a) * 14; p.y += Math.sin(p.a) * 14; continue; }
       if (d < 70) { p.scare = 1; p.mode = 'free'; p.a = Math.atan2(p.y - inCar.y, p.x - inCar.x); p.actT = 0; p.act = undefined; }
     }
+    if (p.thief) continue; // the bag thief runs on his own (missions/encounters.ts)
     if (p.hang) { if (p.scare) { p.hang = undefined; p.hangId = undefined; p.act = undefined; p.actT = 0; } else { hangOut(p, dt); continue; } }
     // a little life on the sidewalk: ducking at gunfire, stopping to stare at someone who is down, or to chat
     if (p.actT > 0) { p.actT -= dt; if (p.actT <= 0) p.act = undefined; else continue; }
