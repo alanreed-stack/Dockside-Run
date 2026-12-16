@@ -19,6 +19,7 @@ import { tickSave, type Spot } from './save';
 import { flying } from './world/stunts';
 import { tickBodyShops } from './world/body-shops';
 import { tickProperties } from './world/properties';
+import { tickCarLot, lotCars } from './world/car-lot';
 import { tickEncounters, resetEncounters } from './missions/encounters';
 
 /** The street right outside the respray garage, the Southside home base. */
@@ -43,7 +44,7 @@ export function reset(spot?: Spot) {
     S.car = mkCar(sp.p.x, sp.p.y, sp.a, '#ffc247', 'player');
     S.player = { x: S.car.x + 30, y: S.car.y, a: 0, inCar: S.car, layer: 0 };
   }
-  S.cars = [S.car, ...parkedBikes(), ...foodTrucks()]; resetEvents(); resetTrains(); for (let i = 0; i < Math.round(45 * settings.gfx.crowd); i++) S.cars.push(trafficCar(150, 1800));
+  S.cars = [S.car, ...parkedBikes(), ...foodTrucks(), ...lotCars()]; resetEvents(); resetTrains(); for (let i = 0; i < Math.round(45 * settings.gfx.crowd); i++) S.cars.push(trafficCar(150, 1800));
   S.peds = Array.from({ length: Math.round(80 * settings.gfx.crowd) }, () => ped(60, 1200)); S.cops = []; S.heat = 0; S.bust = 0; S.heli = null; S.seen = null; S.searching = false; S.blockT = 0; S.crouch = false; armUp(); S.mission = null; S.wp = null; refreshOffers(); resetFeed();
 }
 
@@ -71,5 +72,5 @@ export function update(dt: number) {
   updateTraffic(dt, inCar);
   updatePeds(dt, inCar); tickEvents(dt);
   if (updatePolice(dt, inCar)) { restart(); return; }
-  updateMissions(dt); checkPeaches(); tickDrops(dt); tickBodyShops(dt); tickProperties(dt); tickEncounters(dt); tickSave(dt);
+  updateMissions(dt); checkPeaches(); tickDrops(dt); tickBodyShops(dt); tickProperties(dt); tickCarLot(dt); tickEncounters(dt); tickSave(dt);
 }

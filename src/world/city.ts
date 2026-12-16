@@ -17,6 +17,7 @@ import { buildPeaches } from './peaches';
 import { buildStunts } from './stunts';
 import { buildBodyShops } from './body-shops';
 import { buildProperties } from './properties';
+import { buildCarLot } from './car-lot';
 export function buildCity() {
   buildTerrain();
   planLots();
@@ -31,5 +32,5 @@ export function buildCity() {
   buildProps();
   buildTrafficLights();
   planEvents();
-  buildPeaches(); buildStunts(); buildBodyShops(); buildProperties();
+  buildPeaches(); buildStunts(); buildBodyShops(); buildProperties(); buildCarLot();
 }

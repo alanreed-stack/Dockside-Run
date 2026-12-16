@@ -4,6 +4,7 @@ import { drops } from '../world/dropped-cash';
 import { nearbyKickers, cleared as rampDone } from '../world/stunts';
 import { shops } from '../world/body-shops';
 import { encounterTarget } from '../missions/encounters';
+import { slots as lotSlots } from '../world/car-lot';
 import { nearbyProps, owned as propsOwned } from '../world/properties';
 import { S } from '../state';
 import { nodes, edges } from '../world/roadgraph';
@@ -50,6 +51,7 @@ export function drawMinimap(a: number) {
   // businesses: a white $ for sale, a green one once Jo owns it
   mm.font = 'bold 9px system-ui'; mm.textAlign = 'center';
   for (const { p, i } of nearbyProps(player.x, player.y)) { mm.fillStyle = propsOwned.has(i) ? '#3ddc91' : '#ffffff'; mm.fillText('$', X(p.x), Y(p.y) + 3); }
+  for (const s of lotSlots) { mm.fillStyle = '#ffc24788'; mm.fillRect(X(s.x) - 1.5, Y(s.y) - 1.5, 3, 3); } // Jo's parking spots
   { const g = encounterTarget(); if (g) md(g, '#2f8cff', 3.5, true); } // a street encounter
   // stunt ramps: a small arrow pointing the way to hit them, dimmed once cleared
   for (const { k, i } of nearbyKickers(player.x, player.y)) {
