@@ -14,6 +14,7 @@ import { buildRail } from './rail';
 import { buildLockerRoom } from './locker-room';
 
 import { buildPeaches } from './peaches';
+import { buildStunts } from './stunts';
 export function buildCity() {
   buildTerrain();
   planLots();
@@ -28,5 +29,5 @@ export function buildCity() {
   buildProps();
   buildTrafficLights();
   planEvents();
-  buildPeaches();
+  buildPeaches(); buildStunts();
 }

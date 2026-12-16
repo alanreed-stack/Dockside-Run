@@ -15,6 +15,7 @@ import { updateTrains, resetTrains, ride } from './vehicles/train';
 import { checkPeaches } from './world/peaches';
 import { tickDrops } from './world/dropped-cash';
 import { tickSave, type Spot } from './save';
+import { flying } from './world/stunts';
 
 /** The street right outside the respray garage, the Southside home base. */
 function spawnPoint() {
@@ -58,7 +59,7 @@ export function update(dt: number) {
   const { player } = S, inCar = player.inCar;
   if (inCar) {
     const hold = S.mission?.count > 0; // a race countdown holds the car on the line
-    drive(inCar, dt, hold ? 0 : (keys.up ? 1 : 0) - (keys.down ? 1 : 0), (keys.right ? 1 : 0) - (keys.left ? 1 : 0), hold || keys.brake, inCar.hp !== undefined && inCar.hp < 30 ? 250 : 330); // a smoking car is slower
+    if (!flying(inCar, dt)) drive(inCar, dt, hold ? 0 : (keys.up ? 1 : 0) - (keys.down ? 1 : 0), (keys.right ? 1 : 0) - (keys.left ? 1 : 0), hold || keys.brake, inCar.hp !== undefined && inCar.hp < 30 ? 250 : 330); // a smoking car is slower
     player.x = inCar.x; player.y = inCar.y; player.layer = inCar.layer || 0;
   } else if (!ride.on) walkPlayer(dt);
   updateTrains(dt);

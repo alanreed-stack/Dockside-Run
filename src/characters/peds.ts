@@ -109,7 +109,7 @@ export function updatePeds(dt: number, inCar: Car | null) {
     if (p.down) { p.down -= dt; if (p.down <= 0) { p.down = 0; p.scare = 4; p.mode = 'free'; } continue; } // knocked down: gets back up and runs off
     if (Math.hypot(p.x - player.x, p.y - player.y) > 1500) { peds[i] = ped(500, 1200); continue; }
     p.scare = Math.max(0, p.scare - dt);
-    if (inCar && (inCar.layer || 0) === 0 && Math.abs(inCar.v) > 60) {
+    if (inCar && (inCar.layer || 0) === 0 && Math.abs(inCar.v) > 60 && (inCar.air || 0) < 6) {
       const d = Math.hypot(p.x - inCar.x, p.y - inCar.y);
       if (d < 20) { feedEvent('runover'); beep(520, .08); kill(p, Math.atan2(p.y - inCar.y, p.x - inCar.x)); p.a = Math.atan2(p.y - inCar.y, p.x - inCar.x); p.x += Math.cos(p.a) * 14; p.y += Math.sin(p.a) * 14; continue; }
       if (d < 70) { p.scare = 1; p.mode = 'free'; p.a = Math.atan2(p.y - inCar.y, p.x - inCar.x); p.actT = 0; p.act = undefined; }

@@ -82,6 +82,18 @@ export function onDeck(x: number, y: number, r: number) {
 }
 
 /** Surface height for something at (x,y). layer 1 is the highway deck, 0 the ground. */
+/** Stunt kickers on the street (filled by world/stunts.ts): a short slope up, then a steeper one down, so
+ *  slow traffic just rolls over them. u runs along dir from the foot of the ramp. */
+export interface Kicker { x: number; y: number; dx: number; dy: number; w: number; up: number; down: number; h: number }
+export const kickers: Kicker[] = [];
+export function kickerH(x: number, y: number) {
+  for (const k of kickers) {
+    const rx = x - k.x, ry = y - k.y, u = rx * k.dx + ry * k.dy; if (u < 0 || u > k.up + k.down) continue;
+    if (Math.abs(-rx * k.dy + ry * k.dx) > k.w) continue;
+    return u < k.up ? k.h * u / k.up : k.h * (1 - (u - k.up) / k.down);
+  }
+  return 0;
+}
 export function heightAt(x: number, y: number, layer = 0) {
   if (layer === 1) {
     let h = -1e9;
@@ -89,7 +101,7 @@ export function heightAt(x: number, y: number, layer = 0) {
     if (h === -1e9) for (const j of joints) if (Math.hypot(x - j.n.x, y - j.n.y) < j.r + 4) h = terrainH(x, y) + DECK;
     return h > -1e9 ? h : terrainH(x, y) + DECK;
   }
-  let t = terrainH(x, y);
+  let t = terrainH(x, y) + (kickers.length ? kickerH(x, y) : 0);
   for (const e of ramps) { // foot of a ramp rises a little before you switch onto the deck
     const p = project(e, x, y), k = rampT(e, p.s);
     if (p.s >= 0 && p.s <= e.len && Math.abs(p.lat) < e.half && k < .12) t += DECK * k;

@@ -12,6 +12,8 @@ export interface Car {
   kind?: import('./vehicles/classes').VKind; // vehicle class: speed, handling, weight, which models fit
   truck?: number; // a food truck (world/events.ts TRUCKS index)
   flee?: { x: number; y: number } | null; // a story car running for this spot
+  air?: number;    // height above the road while flying off a stunt ramp (world/stunts.ts)
+  jump?: { h: number; vh: number; x0: number; y0: number; t: number; i: number; top: number }; // the flight in progress
   block?: boolean;                 // a roadblock cruiser, parked across the road
   search?: { x: number; y: number } | null; // where a searching cop is heading
   sig?: number;    // turn signal: -1 or +1 for the side it blinks on, 0 off

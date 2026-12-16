@@ -1,6 +1,7 @@
 // Top-right map: drawn from the road graph, centred on the player, north up.
 import { nearbyPeaches } from '../world/peaches';
 import { drops } from '../world/dropped-cash';
+import { nearbyKickers, cleared as rampDone } from '../world/stunts';
 import { S } from '../state';
 import { nodes, edges } from '../world/roadgraph';
 import { zone } from '../world/districts';
@@ -41,6 +42,11 @@ export function drawMinimap(a: number) {
   md({ x: gx + gw / 2, y: gy + gh / 2 }, '#3ddc91', 3, true); crates.forEach(c => c.wait <= 0 && md(c, c.kind === 'health' ? '#ff8fb0' : '#9fd4ff', 2));
   // golden peaches close by show as small gold dots (only nearby ones, so it's still a hunt)
   for (const d of drops) { mm.fillStyle = '#8be08b'; mm.beginPath(); mm.arc(X(d.x), Y(d.y), 2.2, 0, 7); mm.fill(); }
+  // stunt ramps: a small arrow pointing the way to hit them, dimmed once cleared
+  for (const { k, i } of nearbyKickers(player.x, player.y)) {
+    const x = X(k.x), y = Y(k.y), ang = Math.atan2(Y(k.y + k.dy) - y, X(k.x + k.dx) - x);
+    mm.fillStyle = rampDone.has(i) ? '#f2c21b77' : '#f2c21b'; mm.beginPath(); mm.moveTo(x + Math.cos(ang) * 4, y + Math.sin(ang) * 4); mm.lineTo(x + Math.cos(ang + 2.4) * 3.5, y + Math.sin(ang + 2.4) * 3.5); mm.lineTo(x + Math.cos(ang - 2.4) * 3.5, y + Math.sin(ang - 2.4) * 3.5); mm.fill();
+  }
   for (const p of nearbyPeaches(player.x, player.y)) { mm.fillStyle = '#ffb347'; mm.beginPath(); mm.arc(X(p.x), Y(p.y), 2.6, 0, 7); mm.fill(); }
   cops.forEach(c => md(c, '#ff4d42', 3)); S.offers.forEach(o => md(o, KIND_COLOR[o.kind as keyof typeof KIND_COLOR], 4, true)); if (job) md(job, S.mission ? KIND_COLOR[S.mission.kind as keyof typeof KIND_COLOR] : '#ffc247', 5, true); if (S.wp) md(S.wp, '#ff5ad1', 4, true); md(player, '#fff', 3);
   // colour-blind mode: a letter on each job marker too

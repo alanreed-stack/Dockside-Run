@@ -41,7 +41,7 @@ import { dressing } from './ui/wardrobe';
 
 let me: T.Group;
 const meshes = new Map<Car | Ped, T.Object3D>();
-let camA = -Math.PI / 2, camT = performance.now(), aimK = 0;
+let camA = -Math.PI / 2, camT = performance.now(), aimK = 0, stuntK = 0;
 
 /** Creates the player's person mesh and returns it. */
 export function initPlayerMesh() { me = personMesh(true); scene.add(me); return me; }
@@ -52,7 +52,7 @@ const pitch = (o: Car) => { const c = Math.cos(o.a) * 15, s = Math.sin(o.a) * 15
 
 function sync<O extends Car | Ped>(o: O, make: (o: O) => T.Object3D) {
   let m = meshes.get(o); if (!m) { m = make(o); meshes.set(o, m); scene.add(m); }
-  m.position.set(o.x, o.type ? heightAt(o.x, o.y, layerOf(o as Car)) : terrainH(o.x, o.y), o.y); m.rotation.y = -o.a; m.userData.live = true;
+  m.position.set(o.x, o.type ? heightAt(o.x, o.y, layerOf(o as Car)) + ((o as Car).air || 0) : terrainH(o.x, o.y), o.y); m.rotation.y = -o.a; m.userData.live = true;
   // cull by distance from the camera, and use the baked copy past the detail range
   const d = Math.hypot(o.x - camera.position.x, o.y - camera.position.z), car = !!o.type, far = settings.gfx.draw;
   m.visible = d < (car ? Math.min(1500, far * .6) : Math.min(600, far * .25));
@@ -65,7 +65,7 @@ export function draw() {
   const now = performance.now(), dt = Math.min(.05, (now - camT) / 1000); camT = now;
   for (const m of meshes.values()) m.userData.live = false;
   for (const c of cars) {
-    const m = sync(c, carMesh); m.rotation.z = pitch(c); motion(c, m, dt);
+    const m = sync(c, carMesh); m.rotation.z = c.jump ? Math.max(-.5, Math.min(.35, Math.atan2(c.jump.vh, Math.abs(c.v) + 1) * .7)) : pitch(c); motion(c, m, dt);
     if (c.truck !== undefined) dressTruck(m, c.truck);
     damageCar(c, m, dt);
     if (cops.includes(c)) {
@@ -77,7 +77,7 @@ export function draw() {
   for (const p of peds) { const m = sync(p, () => personMesh(false, p.shirt)); if (m.userData.rigged) { m.userData.act = p.down && p.down < 1.1 && !p.dead ? 'getup' : p.act || null; if (m.visible) walk(m, p.x, p.y, !!p.down); if (p.dead && p.down < 2) m.position.y -= (2 - p.down) * 3; } else if (p.down) { m.rotation.z = Math.PI / 2; m.position.y += 1.6; } else { m.rotation.z = 0; walk(m, p.x, p.y); } }
   for (const [o, m] of meshes) if (!m.userData.live) { scene.remove(m); meshes.delete(o); }
   const inCar = player.inCar, a = inCar ? inCar.a : player.a;
-  const ph = heightAt(player.x, player.y, player.layer);
+  const ph = heightAt(player.x, player.y, player.layer) + (inCar?.air || 0);
   // on a motorbike Jo rides it, seated and leaning with the bike
   const bike = inCar && inCar.kind === 'bike' ? meshes.get(inCar) : null; me.rotation.order = 'YXZ';
   // getting in: Jo stays at the door for a moment, reaching for the handle, before she's inside
@@ -102,6 +102,9 @@ export function draw() {
   const sx = inCar ? 0 : -fz * aimK * 15, sz = inCar ? 0 : fx * aimK * 15; // over the right shoulder
   const cx = player.x - fx * dist + sx, cz = player.y - fz * dist + sz, ch = Math.max(ph, terrainH(cx, cz));
   camera.position.set(cx, ch + high + (want - dist) * .6, cz);
+  // off a stunt ramp the camera swings out to the side to watch the car fly
+  stuntK += ((inCar?.jump && (inCar.air || 0) > 6 && !reduced() ? 1 : 0) - stuntK) * (1 - Math.pow(.08, dt));
+  if (stuntK > .01) { let side = 60; while (side > 0 && solid(camera.position.x - fz * side * stuntK, camera.position.z + fx * side * stuntK, 4)) side -= 10; camera.position.add(new T.Vector3(-fz * side * stuntK, -24 * stuntK, fx * side * stuntK)); camera.position.y = Math.max(camera.position.y, terrainH(camera.position.x, camera.position.z) + 8); camera.lookAt(player.x, ph + 6, player.y); }
   camera.lookAt(player.x + fx * (inCar ? 60 : 30) + sx, ph + (inCar ? 16 : 13), player.y + fz * 60 + sz);
   if (ride.on) { const t = ride.on, h = railH(t.y); camera.position.set(RX + 75, h + 32, t.y - t.dir * 120); camera.lookAt(RX, h + 6, t.y + t.dir * 50); }
   if (dressing.on) { camera.position.set(player.x - 4, ph + 16, player.y - 34); camera.lookAt(player.x - 9, ph + 10, player.y); } // facing Jo at her locker

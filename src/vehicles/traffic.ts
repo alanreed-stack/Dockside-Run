@@ -151,7 +151,7 @@ export function updateTraffic(dt: number, inCar: Car | null) {
     steerTraffic(c, dt, blocked);
   }
   if (inCar) for (const c of cars) {
-    if (c === inCar || (c.layer || 0) !== (inCar.layer || 0)) continue; const dx = c.x - inCar.x, dy = c.y - inCar.y, d = Math.hypot(dx, dy);
+    if (c === inCar || (c.layer || 0) !== (inCar.layer || 0) || (inCar.air || 0) > 8) continue; const dx = c.x - inCar.x, dy = c.y - inCar.y, d = Math.hypot(dx, dy);
     if (d < 30 && d > 0) {
       // the lighter vehicle gives way: a bike bounces off a box truck, a box truck barely notices a bike
       const ma = cls(inCar).mass, mb = cls(c).mass, share = mb / (ma + mb) * 2;
