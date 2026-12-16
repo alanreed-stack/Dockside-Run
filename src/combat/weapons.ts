@@ -41,6 +41,7 @@ export function hurtCar(c: Car, n: number, byPlayer = true) {
   if (c === S.player.inCar) n *= carDmgK();
   c.hp = (c.hp ?? 100) - n;
   if (c === S.player.inCar || c.type === 'player') { c.hp = Math.max(5, c.hp); return; }
+  if (c.rival && !byPlayer) { c.hp = Math.max(20, c.hp); return; } // a race rival only drops out if Jo wrecks them, not from scraping walls
   if (c.hp <= 0 && c.type !== 'wreck') {
     if (Math.hypot(c.x - S.player.x, c.y - S.player.y) < 500) feedEvent('wreck');
     const cop = S.cops.includes(c); c.type = 'wreck'; c.v = c.vx = c.vy = 0; c.color = '#26211f'; c.gone = 20; S.cops = S.cops.filter(o => o !== c); S.copTimer = 4;

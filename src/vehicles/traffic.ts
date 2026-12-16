@@ -11,6 +11,7 @@ import { VKind, trafficKind, cls } from './classes';
 import { topK, accelK, turnK, slideK } from '../missions/shop';
 import { useTrain } from './train';
 import { useLocker } from '../ui/wardrobe';
+import { useProperty } from '../world/properties';
 
 export function mkCar(x: number, y: number, a: number, color: string, type: string, kind?: VKind): Car {
   return { x, y, a, v: 0, vx: 0, vy: 0, color, type, hit: 0, layer: 0, kind: kind || (type === 'cop' ? 'cop' : type === 'player' ? 'sports' : trafficKind()) };
@@ -70,7 +71,7 @@ export function drive(c: Car, dt: number, gas: number, steer: number, brake: num
 
 /** E key: step out of the car, or take the nearest one. Taking a traffic car draws heat. */
 export function useVehicle() {
-  if (useTrain() || useLocker()) return;
+  if (useTrain() || useLocker() || useProperty()) return;
   const { player, cars } = S, c = player.inCar;
   if (c) {
     for (const s of [-1, 1]) {

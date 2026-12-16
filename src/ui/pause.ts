@@ -2,6 +2,7 @@
 // graphics menu, mute, or start a new game (which wipes the story, cash and upgrades, after a second click).
 import { found, PEACH_COUNT } from '../world/peaches';
 import { cleared as rampsDone, kickers, bestJump } from '../world/stunts';
+import { owned as propsOwned, props, income } from '../world/properties';
 import { $ } from '../config';
 import { S, keys } from '../state';
 import { audio } from '../audio/sound';
@@ -37,10 +38,10 @@ function render() {
   for (const [what, kb0, pad] of CONTROLS) {
     const act = ACTIONS.find(a => a[1] === what || (what === 'Drive / walk' && a[0] === 'up')), kb = act && what !== 'Drive / walk' && what !== 'Fire' && what !== 'Aim' ? keyName(keyOf(act[0])) + (what === 'Switch weapon' ? ', mouse wheel or 1-8' : what === 'Phone' ? ' (then 1-6 for its tabs)' : what === 'Radio station' ? ', in a car' : '') : kb0; const r = t.insertRow(); for (const v of [what, kb, pad]) r.insertCell().textContent = v; }
   panel.appendChild(t);
-  const pc = document.createElement('p'); pc.className = 'hint'; pc.textContent = `Golden peaches found: ${found.size} of ${PEACH_COUNT}. Stunt ramps cleared: ${rampsDone.size} of ${kickers.length}${bestJump() ? ` (longest jump ${Math.round(bestJump() * .328)} ft)` : ''}. Your spot saves on its own when things are calm.`; panel.appendChild(pc);
+  const pc = document.createElement('p'); pc.className = 'hint'; pc.textContent = `Golden peaches found: ${found.size} of ${PEACH_COUNT}. Stunt ramps cleared: ${rampsDone.size} of ${kickers.length}${bestJump() ? ` (longest jump ${Math.round(bestJump() * .328)} ft)` : ''}. Businesses owned: ${propsOwned.size} of ${props.length}${propsOwned.size ? ` ($${income()} every 2 min)` : ''}. Your spot saves on its own when things are calm.`; panel.appendChild(pc);
   add(wipeArmed ? 'Click again to wipe your save and start over' : 'New game', wipeArmed ? 'danger' : '', () => {
     if (!wipeArmed) { wipeArmed = true; render(); return; }
-    for (const k of ['dockside-story', 'dockside-garage', 'dockside-best', 'dockside-spot', 'dockside-peaches', 'dockside-stunts']) try { localStorage.removeItem(k); } catch (e) { /* storage blocked */ }
+    for (const k of ['dockside-story', 'dockside-garage', 'dockside-best', 'dockside-spot', 'dockside-peaches', 'dockside-stunts', 'dockside-props']) try { localStorage.removeItem(k); } catch (e) { /* storage blocked */ }
     location.reload();
   });
 }

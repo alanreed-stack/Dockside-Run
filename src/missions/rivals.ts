@@ -61,7 +61,8 @@ export function updateRivals(m: Mission, dt: number) {
     if (r.done) { const k = Math.pow(.2, dt); c.v *= k; c.vx *= k; c.vy *= k; c.x += c.vx * dt; c.y += c.vy * dt; continue; } // coasts to a stop past the line
     // checkpoints count when passed close by, or once the rival is past that point on the route
     const g = m.goals[r.next];
-    if (dist(c, g) < 70 || r.k > (g.pi ?? 1e9)) { r.next++; if (r.next >= m.goals.length) { r.done = m.raceT; toast(`${r.name} finished`); continue; } }
+    // (at the end of the route there is no node past the finish, so being near it is enough)
+    if (dist(c, g) < 70 || r.k > (g.pi ?? 1e9) || (r.k >= m.path.length - 1 && dist(c, g) < 160)) { r.next++; if (r.next >= m.goals.length) { r.done = m.raceT; toast(`${r.name} finished`); continue; } }
     // rubber band: far behind Jo, push harder; far ahead, ease off
     const gap = (m.i - r.next) * 420, top = 300 * r.skill * (gap > 600 ? 1.08 : gap < -600 ? .86 : 1);
     follow(m, c, dt, top);

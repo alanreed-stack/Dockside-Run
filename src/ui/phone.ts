@@ -1,6 +1,7 @@
 // Jo's phone (T, or up on a controller's D-pad): a city map where a tap drops a pin, the jobs on offer,
 // the crew's numbers (each one a paid favour), the Squawk feed and the car radio. The game keeps running.
 import { found, PEACH_COUNT } from '../world/peaches';
+import { owned as propsOwned, props, income } from '../world/properties';
 import { S } from '../state';
 import { $ } from '../config';
 import { nodes, edges } from '../world/roadgraph';
@@ -74,7 +75,7 @@ function render(full: boolean) {
   const h = Math.floor(clock.hours), m = Math.floor((clock.hours % 1) * 60);
   $('phone').querySelector('.time')!.textContent = `${h % 12 || 12}:${String(m).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`;
   const t = TABS[tab];
-  if (t === 'Map') { if (full) body.replaceChildren(mapC, el('p', `Golden peaches found: ${found.size} of ${PEACH_COUNT}. Ones close by show on the minimap.`, 'hint'), el('p', 'Tap the map to drop a pin. Tap the pin again to clear it.', 'hint')); drawMap(); return; }
+  if (t === 'Map') { if (full) body.replaceChildren(mapC, el('p', `Golden peaches found: ${found.size} of ${PEACH_COUNT}. Ones close by show on the minimap.`, 'hint'), el('p', `Businesses: ${propsOwned.size} of ${props.length} owned${propsOwned.size ? `, making $${income()} every 2 minutes` : ''}. For-sale shops show as a white $ on the minimap.`, 'hint'), el('p', 'Tap the map to drop a pin. Tap the pin again to clear it.', 'hint')); drawMap(); return; }
   if (!full && t !== 'Radio' && t !== 'Jobs') return;
   body.replaceChildren();
   if (t === 'Jobs') {
