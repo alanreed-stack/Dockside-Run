@@ -9,7 +9,7 @@ import { spawn } from 'node:child_process';
 
 const from = +(process.argv[2] || 0), to = +(process.argv[3] || 15);
 const server = spawn('npx', ['vite', 'preview', '--port', '4174', '--strictPort'], { stdio: 'ignore' });
-await new Promise(r => setTimeout(r, 2500));
+await new Promise(r => setTimeout(r, 7000));
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 try {
   const page = await browser.newPage({ viewport: { width: 640, height: 360 } });
