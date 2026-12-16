@@ -1,5 +1,5 @@
 // The crew locker room behind Big Clutch Garage: a small block building you walk into through a door on
-// its north side, with rows of lockers, two benches, a mirror and a team pennant. Jo's own locker is the
+// its north side, with rows of lockers, a mirror and a team pennant. Jo's own locker is the
 // gold one; E there opens her wardrobe (ui/wardrobe.ts). While she's inside, the roof lifts off and the
 // walls drop to knee height so the camera can see in.
 import * as T from 'three';
@@ -67,14 +67,6 @@ export function buildLockerRoom() {
     const y = ey0 + LW / 2 + i * LW;
     box(scene, .5, LH - 1.4, LW - .8, ex - LD / 2 - .25, g + LH / 2, y, mat(steel[(i + 1) % 3], .45, .5));
     box(scene, .6, 3, .6, ex - LD / 2 - .7, g + LH / 2, y - LW / 2 + 2, handleM);
-  }
-  // two benches down the middle
-  const wood = mat('#9a6b3f', .7), legM = mat('#3a3d42', .5, .6);
-  for (const bx of [cx - 18, cx + 18]) {
-    const by = y0 + d - 26;
-    box(scene, 24, 1.2, 5, bx, g + 4.6, by, wood);
-    for (const lx of [-9, 9]) box(scene, 1, 4, 4, bx + lx, g + 2, by, legM);
-    solid(bx, by, 24, 5);
   }
   // a long mirror on the west wall, and a Kudzu pennant beside it
   box(scene, .4, 14, 22, x0 + T_ / 2 + .3, g + 16, y0 + d / 2 - 4, new T.MeshStandardMaterial({ color: lin('#d6dde2'), roughness: .03, metalness: 1, envMapIntensity: 1.6 }));
