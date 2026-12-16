@@ -72,7 +72,9 @@ const clock = (u: any) => { const now = performance.now(), dt = u.t ? (now - u.t
  * one-shot moves (shove, kick, jump, use, pickup) win over running too. u.twoHand swaps in the two-handed holds. */
 export function animateRigged(m: T.Object3D, x: number, z: number, down = false) {
   const u = m.userData, dt = clock(u), d = Math.hypot(x - u.lx, z - u.lz); u.lx = x; u.lz = z;
-  const speed = dt > 0 ? Math.min(400, d / dt) : 0;
+  // Jo passes her own intended speed (u.speed, from jo-move.ts): measuring it from frame to frame flickers
+  // when the frame rate wobbles, and every flicker restarted a clip, so her legs popped and slid
+  const speed = u.speed !== undefined ? u.speed : dt > 0 ? Math.min(400, d / dt) : 0;
   const act = u.act as Move | null, two = !!u.twoHand;
   const want: Move = act === 'getup' ? 'getup' : down ? 'down' : u.riding ? 'ride' : act === 'reload' && speed > 45 ? (speed > 95 ? 'sprint' : 'run') : act && ONCE.includes(act) ? act : act === 'sit' ? 'sit'
     : act === 'crouch' ? (speed > 4 ? 'sneak' : 'crouch') : act === 'push' ? 'push' : speed > 95 ? 'sprint' : speed > 45 ? 'run'
@@ -86,6 +88,9 @@ export function animateRigged(m: T.Object3D, x: number, z: number, down = false)
     const a = acts[next as Move], b = acts[u.move as Move];
     if (a) {
       a.reset();
+      // between walk, run and sprint the new clip starts at the same point in the stride, so the feet don't skip
+      const loco = (k: any) => k === 'walk' || k === 'run' || k === 'sprint' || k === 'sneak';
+      if (b && loco(next) && loco(u.move)) a.time = (b.time / b.getClip().duration) * a.getClip().duration;
       // getting up is the fall run backwards over its last second or so
       if (next === 'getup') { const d = a.getClip().duration; a.time = d; a.timeScale = -Math.max(1, d / 1.1); }
       a.play(); if (b) a.crossFadeFrom(b, ONCE.includes(next as Move) || next === 'shoot' || next === 'shoot2' ? .08 : .2, false);

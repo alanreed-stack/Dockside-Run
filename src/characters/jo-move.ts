@@ -29,7 +29,7 @@ export function walkPlayer(dt: number) {
   const rate = 4.2 - 2 * Math.min(1, Math.max(0, move.v) / SPRINT);
   move.turn += (steer * rate - move.turn) * Math.min(1, dt * 14);
   player.a += move.turn * dt;
-  move.lean += (move.turn * Math.max(0, move.v) / SPRINT * .09 - move.lean) * Math.min(1, dt * 8);
+  move.lean += (move.turn / 4.2 * Math.max(0, move.v) / SPRINT * .1 - move.lean) * Math.min(1, dt * 8);
   if (Math.abs(move.v) < .5) { S.fx.push = 0; return; }
   const x0 = player.x, y0 = player.y, nx = x0 + Math.cos(player.a) * move.v * dt, ny = y0 + Math.sin(player.a) * move.v * dt;
   let l = tryMove(player.layer, player.x, player.y, nx, player.y, 7); if (l >= 0) { player.x = nx; player.layer = l; }

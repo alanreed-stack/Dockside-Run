@@ -89,9 +89,9 @@ export function draw() {
   else {
     // a jump arcs up and lands with a little dip at the knees; running, she leans into her turns
     const j = S.clock - mv.jumpAt, hop = j < .6 ? Math.sin(j / .6 * Math.PI) * 7 : j < .78 ? -Math.sin((j - .6) / .18 * Math.PI) * 1.2 : 0;
-    me.position.set(player.x, ph + hop, player.y); me.rotation.set(reduced() ? 0 : -joMove.lean, -player.a, 0);
+    me.position.set(player.x, ph + hop, player.y); me.rotation.set(reduced() ? 0 : -Math.max(-.07, Math.min(.07, joMove.lean)), -player.a, 0);
   }
-  me.userData.back = !inCar && joMove.v < -1;
+  me.userData.back = !inCar && joMove.v < -1; me.userData.speed = inCar ? undefined : Math.abs(joMove.v);
   // the door Jo used swings open and shut on the side she got in or out
   const dc = mv.useCar, dm = dc && dc.kind !== 'bike' && meshes.get(dc);
   if (dm) { const sx = mv.entering ? mv.ex : player.x, sy = mv.entering ? mv.ey : player.y; swingDoor(dm, useT, -(sx - dc.x) * Math.sin(dc.a) + (sy - dc.y) * Math.cos(dc.a) > 0 ? 1 : -1); }
