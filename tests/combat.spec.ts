@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 
-// On foot: aiming locks on, a shove knocks someone down (and costs heat), they get back up,
+// On foot: aiming locks on, a shove knocks someone down (and costs heat), they get back up, a shot kills (no blood) and the body fades,
 // and when the police knock Jo out the knocked-out screen shows before the round restarts.
 test('aim, shove, get back up, and the police knockout screen', async ({ page }) => {
   const errors: string[] = [];
@@ -25,11 +25,12 @@ test('aim, shove, get back up, and the police knockout screen', async ({ page })
     s.running = true; window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyG' })); window.dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyG' })); s.running = false;
     const down = q.down > 0, heat = s.heat;
     step(60 * 5); const up = !q.down;
-    // shot: knocked down (no blood, PG-13), costs heat, and gets back up later
+    // shot: dies (no blood), costs heat, stays down, then fades and someone new takes their place
     s.heat = 0; q.down = 0; q.x = p.x + Math.cos(p.a) * 50; q.y = p.y + Math.sin(p.a) * 50; s.cool = 0;
     k.aim = 1; step(3); k.fire = 1; step(10); k.fire = 0; k.aim = 0;
-    const shot = q.down > 0 && s.heat > 0;
-    step(60 * 7); const cleared = !q.down && s.peds.includes(q);
+    const shot = !!q.dead && q.down > 0 && s.heat > 0;
+    step(60 * 7); const stays = s.peds.includes(q) && q.down > 0;
+    step(60 * 9); const cleared = stays && !s.peds.includes(q);
     // knocked out by the police
     s.heat = 3; s.health = 0; step(); const ko = s.ko > 0; s.heat = 0;
     step(60 * 3); const back = s.ko <= 0 && s.health === 100;

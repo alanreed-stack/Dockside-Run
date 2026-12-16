@@ -26,6 +26,7 @@ export interface Ped {
   mode: 'walk' | 'go' | 'free'; tx?: number; ty?: number; next?: Nav;
   // peds have no type or color; declared so Car | Ped checks read the same as the original
   type?: undefined; color?: undefined;
+  dead?: boolean;  // hit by a bullet, a car or the bat: stays down (no blood) and fades away when down runs out
   shirt?: string; hang?: number[]; hangId?: string; // a crowd member: shirt colour, and the spot [x, y, facing] they stay at (world/events.ts)
 }
 export type Body = Car | Ped;

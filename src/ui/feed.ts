@@ -22,6 +22,7 @@ const EVENTS: Record<string, string[]> = {
   star5: ['ROADBLOCKS in {d}. whole street shut down. I just wanted wings', 'five-alarm chase energy in {d} tonight', 'this is the craziest thing I\'ve seen in {d} and I\'ve lived here 30 years'],
   wreck: ['car just turned into a barbecue in {d} 🔥', 'somebody\'s insurance agent is crying in {d}', 'smoke over {d}. a car just gave up on life'],
   runover: ['somebody got hit in {d}. please slow down out here', 'hit and run in {d}. if you saw a car speeding off, call it in', 'another pedestrian hurt in {d}. drivers are wild'],
+  down: ['shots fired in {d} and somebody didn\'t make it. stay inside y\'all', 'police tape going up in {d}. praying for that family', 'news says a person was killed in {d} today. this city, man'],
   ko: ['cops bagged somebody in {d} with the beanbag gun. down like a sack of grits', 'chase in {d} just ended the hard way'],
   race: ['street race through {d} just now. whoever won, my ears are still ringing', 'saw a car fly past at like 120 in {d}. respect but also no'],
   job: ['shout out to the courier who got my order across town in record time', 'my rideshare driver drove like they were in a movie. 5 stars?', 'Big Clutch Garage got my car back to me in one piece. unlike last time'],

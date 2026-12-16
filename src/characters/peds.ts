@@ -94,17 +94,24 @@ function idle(p: Ped) {
   p.act = r < .12 ? 'dance' : r < .45 ? 'chat' : 'wait'; p.actT = 2.5 + Math.random() * 3;
 }
 
-/** Knocked-down peds respawn; a fast car hitting a ped costs heat. */
+/** A bystander hit by gunfire, a car or the bat dies: they fall and stay down, with no blood (PG-13), and fade
+ * away after a while. It always costs Jo heat. */
+export function kill(p: Ped, from: number) {
+  p.dead = true; p.down = 14; p.a = from; p.scare = 0; p.act = undefined; p.actT = 0; p.hang = undefined; p.hangId = undefined; p.seat = undefined;
+  addHeat(1); feedEvent('down');
+}
+
 export function updatePeds(dt: number, inCar: Car | null) {
   const { peds, player } = S;
   for (let i = 0; i < peds.length; i++) {
     const p = peds[i];
+    if (p.dead) { p.down -= dt; if (p.down <= 0) peds[i] = ped(500, 1200); continue; } // gone: someone new walks in far away
     if (p.down) { p.down -= dt; if (p.down <= 0) { p.down = 0; p.scare = 4; p.mode = 'free'; } continue; } // knocked down: gets back up and runs off
     if (Math.hypot(p.x - player.x, p.y - player.y) > 1500) { peds[i] = ped(500, 1200); continue; }
     p.scare = Math.max(0, p.scare - dt);
     if (inCar && (inCar.layer || 0) === 0 && Math.abs(inCar.v) > 60) {
       const d = Math.hypot(p.x - inCar.x, p.y - inCar.y);
-      if (d < 20) { feedEvent('runover'); addHeat(1); beep(520, .08); p.down = 6; p.a = Math.atan2(p.y - inCar.y, p.x - inCar.x); p.x += Math.cos(p.a) * 14; p.y += Math.sin(p.a) * 14; continue; }
+      if (d < 20) { feedEvent('runover'); beep(520, .08); kill(p, Math.atan2(p.y - inCar.y, p.x - inCar.x)); p.a = Math.atan2(p.y - inCar.y, p.x - inCar.x); p.x += Math.cos(p.a) * 14; p.y += Math.sin(p.a) * 14; continue; }
       if (d < 70) { p.scare = 1; p.mode = 'free'; p.a = Math.atan2(p.y - inCar.y, p.x - inCar.x); p.actT = 0; p.act = undefined; }
     }
     if (p.hang) { if (p.scare) { p.hang = undefined; p.hangId = undefined; p.act = undefined; p.actT = 0; } else { hangOut(p, dt); continue; } }

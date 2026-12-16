@@ -1,8 +1,10 @@
-// Arcade weapons, PG-13: no blood. Anyone hit is knocked down, then gets back up and runs off.
+// Arcade weapons, PG-13: no blood. A bystander hit by a bullet or the bat dies and fades away (peds.ts kill);
+// the taser and a shove only knock people down, and they get back up.
 // The weapon list, magazines and reloading are in arsenal.ts; smoke grenades in smoke.ts.
 import { feedEvent } from '../ui/feed';
 import { R, angDiff } from '../config';
 import { S, keys, Car, Ped, Body } from '../state';
+import { kill } from '../characters/peds';
 import { solid, sight } from '../world/collision';
 import { roadPoint, heightAt } from '../world/roadgraph';
 import { bang, beep } from '../audio/sound';
@@ -79,7 +81,7 @@ function shoot() {
     if (len < w.range) spark(player.x + dx * len, player.y + dy * len, h);
     if (!hit) continue;
     S.hitT = .18;
-    if (S.peds.includes(hit as Ped)) { const p = hit as Ped; if (!p.down) { p.down = w.kind === 'zap' ? 5 : 6; hit.a = d + Math.PI; addHeat(w.heat ?? 1); if (w.kind === 'zap') S.zaps.push({ x: p.x, y: p.y, t: .6 }); } }
+    if (S.peds.includes(hit as Ped)) { const p = hit as Ped; if (!p.down) { if (w.kind === 'zap') { p.down = 5; hit.a = d + Math.PI; addHeat(w.heat ?? 1); S.zaps.push({ x: p.x, y: p.y, t: .6 }); } else { addHeat(w.heat ?? 1); kill(p, d + Math.PI); } } }
     else if (w.kind === 'zap') { const c = hit as Car; c.stun = 2.5; if (S.cops.includes(c)) addHeat(.12); S.zaps.push({ x: c.x, y: c.y, t: .6 }); } // a taser stalls a car for a moment
     else { hurtCar(hit as Car, w.dmg); if (S.cops.includes(hit as Car)) addHeat(.12); }
   }
@@ -122,7 +124,7 @@ export function shove() {
   spark((best.x + player.x) / 2, (best.y + player.y) / 2, heightAt(player.x, player.y, 0) + 11); S.hitT = .18;
 }
 
-/** The bat: a swing in front of Jo. Everyone in the arc goes down and gets back up; cars take a dent. */
+/** The bat: a swing in front of Jo. Anyone in the arc is killed (no blood); cars take a dent. */
 function swing() {
   const { player } = S, w = guns[BAT]; S.cool = w.rate; S.shotAt = S.clock; S.fx.swingAt = S.clock; bang(.05, 500, .12);
   let hits = 0;
@@ -130,7 +132,7 @@ function swing() {
     const d = Math.hypot(o.x - player.x, o.y - player.y), r = (o as Car).type ? w.range + 12 : w.range;
     if (d > r || Math.abs(angDiff(Math.atan2(o.y - player.y, o.x - player.x), player.a)) > 1.1) continue;
     hits++;
-    if (S.peds.includes(o as Ped)) { const p = o as Ped; p.down = 4; p.a = Math.atan2(p.y - player.y, p.x - player.x) + Math.PI; p.scare = 0; addHeat(w.heat); feedEvent('shove'); }
+    if (S.peds.includes(o as Ped)) { const p = o as Ped; if (!p.down) { addHeat(w.heat); kill(p, Math.atan2(p.y - player.y, p.x - player.x) + Math.PI); } }
     else { hurtCar(o as Car, w.dmg); if (S.cops.includes(o as Car)) addHeat(.3); }
     spark((o.x + player.x) / 2, (o.y + player.y) / 2, heightAt(player.x, player.y, 0) + 11);
   }

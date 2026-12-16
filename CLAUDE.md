@@ -4,7 +4,9 @@ This is an original open-world driving game set in a stylized Atlanta, built wit
 
 ## Content rating: PG-13
 Alan set the rating back to PG-13 on 2026-12-15 (after a short Mature 17+ pass).
-- No blood, gore, dismemberment or lingering bodies. People get knocked down, then get up and run off.
+- No blood, gore or dismemberment. On 2026-12-15 Alan asked for NPCs who get hit to die: people hit by gunfire, the bat
+  or a car fall and stay down with no blood, then fade away after about 14 seconds (no lingering bodies).
+  A shove or the taser only knocks people down; they get back up and run off.
 - No sexual content or nudity. No strip clubs.
 - No depicted drug use or drug dealing as gameplay.
 - Mild language only (damn, hell, crap at most). No slurs or strong profanity.

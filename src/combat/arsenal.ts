@@ -1,4 +1,4 @@
-// The weapon list, what Jo owns, magazines and reloading. PG-13: nothing here hurts anyone for real.
+// The weapon list, what Jo owns, magazines and reloading. PG-13: no blood or gore.
 // People who are hit are knocked down and get back up; the taser and the bat do the same, with less heat;
 // smoke grenades make a cloud the police can't see through.
 import { S } from '../state';

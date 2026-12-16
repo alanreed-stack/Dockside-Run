@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 
 // The arsenal: magazines and reloading, switching only through weapons Jo owns, the bat, the shop's taser,
-// marksman rifle and smoke grenades (which hide Jo from the police). PG-13: everyone hit gets back up.
+// marksman rifle and smoke grenades (which hide Jo from the police). PG-13: no blood; the bat and guns kill, the taser only knocks down.
 test('weapons: reloading, bat, taser, rifle and smoke', async ({ page }) => {
   test.setTimeout(600_000);
   const errors: string[] = [];
@@ -28,11 +28,11 @@ test('weapons: reloading, bat, taser, rifle and smoke', async ({ page }) => {
     // a manual reload tops up a half-empty magazine
     s.mag[1] = 5; k.reload = 1; step(); const started = s.reloadT > 0; step(80); out.manual = { started, mag: s.mag[1] };
     // the bat knocks over whoever is right in front, for less heat than a gun
-    const q = s.peds[0], place = (d: number) => Object.assign(q, { x: p.x + Math.cos(p.a) * d, y: p.y + Math.sin(p.a) * d, v: 0, scare: 0, mode: 'free', down: 0 });
-    A.select(4); step(20); place(18); s.heat = 0; s.cool = 0; k.fire = 1; step(2); k.fire = 0; out.bat = { down: q.down > 0, heat: s.heat };
+    const q = s.peds[0], place = (d: number) => Object.assign(q, { x: p.x + Math.cos(p.a) * d, y: p.y + Math.sin(p.a) * d, v: 0, scare: 0, mode: 'free', down: 0, dead: false });
+    A.select(4); step(20); place(18); s.heat = 0; s.cool = 0; k.fire = 1; step(2); k.fire = 0; out.bat = { down: q.down > 0 && !!q.dead, heat: s.heat };
     // bought weapons: taser, rifle, smoke
     for (const i of [5, 6, 7]) A.owned.add(i);
-    A.select(5); step(20); place(90); q.down = 0; s.heat = 0; s.cool = 0; k.aim = 1; step(3); k.fire = 1; step(3); k.fire = 0; k.aim = 0;
+    A.select(5); step(20); place(90); s.heat = 0; s.cool = 0; k.aim = 1; step(3); k.fire = 1; step(3); k.fire = 0; k.aim = 0;
     out.taser = { down: q.down, heat: s.heat, zap: s.shots.some((x: any) => x.zap) || q.down > 0 };
     step(60 * 6); out.taserUp = !q.down;
     // rifle: a parked car far down the street takes a heavy hit
@@ -62,7 +62,7 @@ test('weapons: reloading, bat, taser, rifle and smoke', async ({ page }) => {
   expect(r.manual).toEqual({ started: true, mag: 12 });
   expect(r.bat.down).toBe(true);
   expect(r.bat.heat).toBeGreaterThan(0);
-  expect(r.bat.heat).toBeLessThan(1);
+  expect(r.bat.heat).toBeLessThan(2);
   expect(r.taser.down).toBeGreaterThan(0);
   expect(r.taser.heat).toBeLessThan(1);
   expect(r.taserUp).toBe(true);
