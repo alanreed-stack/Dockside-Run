@@ -11,6 +11,7 @@ import { solid } from './collision';
 import { terrainH } from './terrain';
 import { zone } from './districts';
 import { earn } from '../missions/jobs';
+import { progress } from '../missions/challenges';
 import { toast } from '../ui/hud';
 import { post } from '../ui/feed';
 import { beep, bang } from '../audio/sound';
@@ -78,7 +79,7 @@ export function tickBodyShops(dt: number) {
   state.t = 0; state.cool = 8;
   if (S.heat > 0 && !S.searching) { toast('Fresh Coat: "Not with the cops watching! Lose them first."'); beep(200, .15); return; }
   if (S.cash < PRICE) { toast(`Fresh Coat: "It's $${PRICE}, friend. Come back with cash."`); beep(200, .15); return; }
-  earn(-PRICE);
+  earn(-PRICE); progress('respray');
   const options = PAINTS.filter(p => p !== c.color); c.color = options[(Math.random() * options.length) | 0]; c.hp = 100;
   const hot = S.heat > 0; S.heat = 0; S.seen = null; S.searching = false;
   toast(hot ? `New paint, new plates. The cops lost you. -$${PRICE}` : `Fresh paint and the dents knocked out. -$${PRICE}`);

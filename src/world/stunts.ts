@@ -11,6 +11,7 @@ import { solid, tryMove } from './collision';
 import { terrainH } from './terrain';
 import { zone } from './districts';
 import { earn } from '../missions/jobs';
+import { progress } from '../missions/challenges';
 import { toast } from '../ui/hud';
 import { post } from '../ui/feed';
 import { beep, bang } from '../audio/sound';
@@ -123,6 +124,7 @@ function air(c: Car, dt: number) {
   let msg = `Stunt jump: ${ft} ft, ${j.t.toFixed(1)} s in the air · $${pay}`;
   if (fresh) { cleared.add(j.i); msg += ` · new ramp ${cleared.size} of ${kickers.length}, +$${UNIQUE}`; }
   if (dist > best) best = dist;
+  progress('jump');
   earn(pay + (fresh ? UNIQUE : 0)); toast(msg); beep(1100, .08);
   if (fresh && cleared.size === kickers.length) { earn(ALL_BONUS); setTimeout(() => toast(`Every stunt ramp cleared! Bonus $${ALL_BONUS}`), 2300); post('somebody just cleared every ramp in the city. legend'); }
   else if (ft > 140) post(`just watched a car fly ${ft} feet off a ramp`);

@@ -9,7 +9,7 @@ export const posts: Post[] = [];
 export let unread = 0;
 export const readAll = () => { unread = 0; ping(); };
 
-const HANDLES = ['@peachfuzz404', '@grits_n_bits', '@MARTA_mike', '@kudzuqueen', '@l5p_skater', '@sweettea_tia', '@beltline_bae', '@connector_carl',
+const HANDLES = ['@peachfuzz404', '@grits_n_bits', '@peachrail_mike', '@kudzuqueen', '@l5p_skater', '@sweettea_tia', '@beltline_bae', '@connector_carl',
   '@westend_wes', '@o4w_otis', '@buckhead_brynn', '@midtown_maya', '@hotlanta_hank', '@pothole_patrol', '@yall_ok', '@dirtyspritegranny'];
 const pickOf = <T>(a: T[]) => a[(Math.random() * a.length) | 0];
 export const where = () => DIST[districtAt(S.player.x, S.player.y)].name;
@@ -39,7 +39,7 @@ const AMBIENT = [
   'Burnt Toast Bakery sold out of peach hand pies by 8am. who is waking up that early', 'Neon Noodle at 2am hits different', 'pothole on my street now has its own zip code',
   'saw a guy walking a cat on a leash in Little Five. normal Tuesday', 'Gritsy\'s Diner waitress called me sugar and I paid double. worth it', 'pollen season got me looking like a yellow highlighter',
   'Vinyl Vortex found me a record I been looking for since 2009', 'Peach 98.1 played the same song 4 times in an hour and I\'m not even mad', 'Dough-Nutz is open 24/7 and that should be illegal',
-  'why does every apartment in Midtown cost a kidney', 'the airport security line is longer than my last relationship', 'MARTA was on time today. screenshotting this for proof',
+  'why does every apartment in Midtown cost a kidney', 'the airport security line is longer than my last relationship', 'PeachRail was on time today. screenshotting this for proof',
 ];
 
 let cool: Record<string, number> = {}, ambientT = 20, lastRain = 0;

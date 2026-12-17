@@ -4,6 +4,7 @@ import { found, PEACH_COUNT } from '../world/peaches';
 import { cleared as rampsDone, kickers, bestJump } from '../world/stunts';
 import { owned as propsOwned, props, income } from '../world/properties';
 import { kept } from '../world/car-lot';
+import { dailyLines } from '../missions/challenges';
 import { $ } from '../config';
 import { S, keys } from '../state';
 import { audio } from '../audio/sound';
@@ -33,6 +34,7 @@ function render() {
   panel.innerHTML = '<h2>Paused</h2>';
   const add = (label: string, cls: string, on: () => void) => { const b = document.createElement('button'); b.textContent = label; b.className = cls; b.onclick = on; panel.appendChild(b); return b; };
   add('Resume', 'big', () => setPaused(false));
+  { const d = document.createElement('div'); d.className = 'hint'; d.innerHTML = '<b>Today\'s challenges</b><br>' + dailyLines().join('<br>'); panel.appendChild(d); }
   add('Settings and keys', '', () => { setPaused(false); ($('gfx') as HTMLButtonElement).click(); });
   add(`Sound: ${audio.mute ? 'Off' : 'On'}`, '', () => { ($('snd') as HTMLButtonElement)?.click(); render(); });
   const t = document.createElement('table'); t.innerHTML = '<tr><th></th><th>Keyboard</th><th>Controller</th></tr>';
@@ -42,7 +44,7 @@ function render() {
   const pc = document.createElement('p'); pc.className = 'hint'; pc.textContent = `Golden peaches found: ${found.size} of ${PEACH_COUNT}. Stunt ramps cleared: ${rampsDone.size} of ${kickers.length}${bestJump() ? ` (longest jump ${Math.round(bestJump() * .328)} ft)` : ''}. Businesses owned: ${propsOwned.size} of ${props.length}${propsOwned.size ? ` ($${income()} every 2 min)` : ''}. Cars kept at Big Clutch: ${kept.filter(Boolean).length} of 3 (stop any car on a numbered spot to keep it). Your spot saves on its own when things are calm.`; panel.appendChild(pc);
   add(wipeArmed ? 'Click again to wipe your save and start over' : 'New game', wipeArmed ? 'danger' : '', () => {
     if (!wipeArmed) { wipeArmed = true; render(); return; }
-    for (const k of ['dockside-story', 'dockside-garage', 'dockside-best', 'dockside-spot', 'dockside-peaches', 'dockside-stunts', 'dockside-props', 'dockside-lot']) try { localStorage.removeItem(k); } catch (e) { /* storage blocked */ }
+    for (const k of ['dockside-story', 'dockside-garage', 'dockside-best', 'dockside-spot', 'dockside-peaches', 'dockside-stunts', 'dockside-props', 'dockside-lot', 'dockside-daily']) try { localStorage.removeItem(k); } catch (e) { /* storage blocked */ }
     location.reload();
   });
 }

@@ -4,6 +4,7 @@
 //   fare    - drive a passenger; the tip shrinks with every bump
 //   race    - hit a line of checkpoints before the clock runs out
 //   repo    - collect a car whose owner stopped paying; the neighbours call the cops
+import { progress } from './challenges';
 import { startRivals, updateRivals, finishRace, clearRivals, place, ordinal } from './rivals';
 import { feedEvent } from '../ui/feed';
 import { S, Car } from '../state';
@@ -154,11 +155,11 @@ function finish() {
     let pay = m.pay;
     if (m.kind === 'fare') { const tip = Math.max(0, Math.round(m.base * (.5 - .15 * m.hits) * Math.min(1, m.time / 20) / 5) * 5); pay += tip; }
     if (m.kind === 'race' && m.rivals) {
-      const r = finishRace(m); pay = r.pay;
+      const r = finishRace(m); pay = r.pay; progress('race'); if (r.at === 1) progress('win');
       if (pay) earn(pay);
       toast(r.at === 1 ? `You won the race! +$${pay}` : r.at < 4 ? `${ordinal(r.at)} place. +$${pay}` : 'Last place. No prize money this time.');
       if (r.at === 1) feedEvent('race');
-    } else { earn(pay); toast(`Job done! +$${pay}`); feedEvent('job'); }
+    } else { earn(pay); toast(`Job done! +$${pay}`); feedEvent('job'); progress('job'); }
   }
   clearHeist(m); clearRivals(m); S.mission = null; refreshOffers();
 }

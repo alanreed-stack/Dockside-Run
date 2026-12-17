@@ -11,6 +11,7 @@ import { toast } from '../ui/hud';
 import { post } from '../ui/feed';
 import { beep } from '../audio/sound';
 import { saveGarage } from '../missions/shop';
+import { progress } from '../missions/challenges';
 
 export const PEACH_COUNT = 30, PEACH_PAY = 250;
 const KEY = 'dockside-peaches', SEE = 1600;
@@ -89,7 +90,7 @@ export function checkPeaches() {
 
 export function collect(i: number) {
   if (found.has(i)) return;
-  found.add(i); save();
+  found.add(i); save(); progress('peach');
   const n = found.size, bonus = MILESTONES[n] || 0;
   S.cash += PEACH_PAY + bonus; saveGarage();
   beep(988, .08); setTimeout(() => beep(1319, .12), 90);

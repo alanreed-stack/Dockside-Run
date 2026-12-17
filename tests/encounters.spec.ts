@@ -22,7 +22,7 @@ test('street encounters: bag thief and stranded driver', async ({ page }) => {
     pl.x = p.x - 8; pl.y = p.y; step(2); const tackled = p.down > 0, bag = E.enc.cur && E.enc.cur.bag;
     const cash0 = s.cash; if (bag) { pl.x = bag.x; pl.y = bag.y; } step(2); const paid = s.cash - cash0, over = !E.enc.cur, done = E.enc.done;
     // a thief run down pays nothing
-    E.startEncounter('thief'); const q = E.enc.cur.p; q.dead = true; q.down = 14; const cash1 = s.cash; step(2); const noPay = s.cash === cash1 && !E.enc.cur;
+    Object.assign(s.peds[3], { x: pl.x + 120, y: pl.y, down: 0, dead: false, scare: 0, hang: undefined, thief: false }); E.startEncounter('thief'); const q = E.enc.cur.p; q.dead = true; q.down = 14; const cash1 = s.cash; step(2); const noPay = s.cash === cash1 && !E.enc.cur;
     // the stranded driver
     const st = E.startEncounter('stranded'), car = E.enc.cur && E.enc.cur.c, hp0 = car && car.hp;
     pl.x = car.x + 20; pl.y = car.y; const cash2 = s.cash; step(60 * 3.5);

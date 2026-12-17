@@ -15,6 +15,7 @@ import { mkCar } from '../vehicles/traffic';
 import { ride } from '../vehicles/train';
 import { zone } from '../world/districts';
 import { earn } from './jobs';
+import { progress } from './challenges';
 import { toast } from '../ui/hud';
 import { post } from '../ui/feed';
 import { beep } from '../audio/sound';
@@ -79,7 +80,7 @@ function thief(e: Thief, dt: number) {
   const pl = S.player, p = e.p, car = pl.inCar;
   if (e.bag) {
     const reach = car ? Math.hypot(car.x - e.bag.x, car.y - e.bag.y) < 22 && Math.abs(car.v) < 120 : Math.hypot(pl.x - e.bag.x, pl.y - e.bag.y) < 12;
-    if (reach) { const pay = 150 + ((Math.random() * 4) | 0) * 25; earn(pay); enc.done++; end(`You got the bag back to its owner. +$${pay}`); beep(1100, .08); post('stranger chased down a bag thief and brought it right back. faith in people: restored'); }
+    if (reach) { const pay = 150 + ((Math.random() * 4) | 0) * 25; earn(pay); progress('thief'); enc.done++; end(`You got the bag back to its owner. +$${pay}`); beep(1100, .08); post('stranger chased down a bag thief and brought it right back. faith in people: restored'); }
     return;
   }
   if (!S.peds.includes(p) || p.dead) { end(p.dead ? 'That\'s not how you stop a thief. No reward.' : 'The thief got away.'); return; }
@@ -104,7 +105,7 @@ function stranded(e: Stranded, dt: number) {
   if (e.hold === 0) toast('Stay with the car while you get it going…');
   e.hold += dt; S.fx.pickAt = S.clock - .2; // she leans in to work on it
   if (e.hold < FIX_TIME) return;
-  c.hp = 100; const pay = 100 + ((Math.random() * 3) | 0) * 25; earn(pay); enc.done++;
+  c.hp = 100; const pay = 100 + ((Math.random() * 3) | 0) * 25; earn(pay); progress('help'); enc.done++;
   end(`The engine turns over. The driver thanks you. +$${pay}`); beep(1100, .08);
 }
 

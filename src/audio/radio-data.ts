@@ -13,7 +13,7 @@ export const STATIONS: Station[] = [
 export const TITLE_A = ['Midnight on', 'Riding Through', 'Lost in', 'Sunday in', 'Rain over', 'Back Roads of', 'Neon', 'Summer in', 'Slow Dance in', 'Heaven Over'];
 export const TITLE_B = ['Moreland', 'Ponce', 'the Connector', 'Little Five', 'the BeltLine', 'Peachtree', 'West End', 'the Old Fourth', 'Cascade', 'Edgewood'];
 export const ARTISTS: Record<string, string[]> = {
-  trap: ['Lil Kudzu', 'Young Pothole', 'MARTA Boyz', 'Peach Fuzz', 'Chainlink Kev', 'Big Sweet Tea'],
+  trap: ['Lil Kudzu', 'Young Pothole', 'PeachRail Boyz', 'Peach Fuzz', 'Chainlink Kev', 'Big Sweet Tea'],
   rnb: ['Velour', 'Honey Ward', 'The Satin Hours', 'Jasmine Rae', 'Midtown Mood', 'Cocoa Bloom'],
   country: ['Dusty Ray Walton', 'The Red Clay Ramblers', 'Lainey Pickett', 'Buck & the Pines', 'Cotton Hollow', 'Tammy Jo Ketchum'],
   gospel: ['The Sweet Auburn Choir', 'Brother Isaiah Mays', 'Grace Notes', 'The Lifted Voices', 'Mother Ruth & Family'],
