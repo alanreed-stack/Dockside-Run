@@ -39,6 +39,7 @@ import { updatePropLod } from './world/prop-models';
 import { updateReflections } from './core/reflections';
 import { dressing } from './ui/wardrobe';
 import { drawBodyShops } from './world/body-shops';
+import { drawGlow } from './vehicles/underglow';
 import { drawEncounter } from './missions/encounters';
 import { move as joMove, JOG } from './characters/jo-move';
 
@@ -98,6 +99,7 @@ export function draw() {
   const dc = mv.useCar, dm = dc && dc.kind !== 'bike' && meshes.get(dc);
   if (dm) { const sx = mv.entering ? mv.ex : player.x, sy = mv.entering ? mv.ey : player.y; swingDoor(dm, useT, -(sx - dc.x) * Math.sin(dc.a) + (sy - dc.y) * Math.cos(dc.a) > 0 ? 1 : -1); }
   pose(); walk(me, player.x, player.y, S.ko > 0);
+  drawGlow(inCar && meshes.get(inCar), !!bike, now / 1000);
 
   // chase camera, pulled in when a building is in the way
   camA += angDiff(a, camA) * (1 - Math.pow(.02, dt));

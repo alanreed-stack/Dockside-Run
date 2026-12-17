@@ -3,7 +3,7 @@
 import { $ } from '../config';
 import { isKey, keyName, keyOf } from './keymap';
 import { S } from '../state';
-import { UPGRADES, up, nextPrice, buy, buyAmmo, AMMO_PRICE, atGarage, contractsDone, buyGun } from '../missions/shop';
+import { UPGRADES, up, nextPrice, buy, buyAmmo, AMMO_PRICE, atGarage, contractsDone, buyGun, look, SHOP_PAINTS, NEONS, PAINT_PRICE, GLOW_PRICE, paintCar, setGlow } from '../missions/shop';
 import { guns, owned } from '../combat/arsenal';
 import { toast } from './hud';
 import { beep } from '../audio/sound';
@@ -26,6 +26,22 @@ function render() {
   guns.forEach((g, i) => { if (!g.price) return; const have = owned.has(i), more = have && g.kind === 'throw';
     row(g.name, g.what || '', have && !more ? 'Owned' : `$${g.price}`, () => { const t = buyGun(i); toast(t); beep(/bought|\+/.test(t) ? 880 : 200, .12); }, have && !more); });
   row('Ammo', 'Tops every gun back up to a full load', `$${AMMO_PRICE}`, () => { const t = buyAmmo(guns.map(g => g.start || 0)); toast(t); beep(/topped/.test(t) ? 880 : 200, .12); });
+  // looks: swatches for paint (on the car Jo is in) and underglow neon
+  const swatches = (id: string, name: string, what: string, colors: string[], cur: string, pick: (c: string) => string, off = false) => {
+    const r = document.createElement('div'); r.className = 'row'; r.id = id;
+    r.innerHTML = `<span><b></b><br><small></small></span><div class="seg"></div>`;
+    r.querySelector('b')!.textContent = name; r.querySelector('small')!.textContent = what;
+    const seg = r.querySelector('.seg')!;
+    for (const c of off ? ['', ...colors] : colors) {
+      const b = document.createElement('button'); b.className = 'sw' + (c === cur ? ' on' : ''); b.dataset.c = c;
+      b.setAttribute('aria-label', c || 'off'); b.style.background = c || '#29414a'; if (!c) b.textContent = 'Off';
+      b.onclick = () => { const t = pick(c); toast(t); beep(/sharp|fitted|changed|off/i.test(t) ? 880 : 200, .12); render(); }; seg.appendChild(b);
+    }
+    panel.appendChild(r);
+  };
+  const car = S.player.inCar;
+  swatches('paintRow', `Paint job ($${PAINT_PRICE})`, car ? 'A fresh coat for the car you drove in' : 'Drive a car into the bay first', SHOP_PAINTS, car?.color || '', paintCar);
+  swatches('glowRow', look.glowOwned ? 'Underglow' : `Underglow ($${GLOW_PRICE})`, look.glowOwned ? 'Pick a colour any time, free' : 'Neon under every car you drive. Pay once', NEONS, look.glow, setGlow, look.glowOwned);
   const close = document.createElement('button'); close.className = 'close'; close.textContent = 'Back to the street'; close.onclick = () => toggle(false); panel.appendChild(close);
 }
 

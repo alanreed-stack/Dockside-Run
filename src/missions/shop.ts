@@ -17,15 +17,20 @@ export const AMMO_PRICE = 250;
 const KEY = 'dockside-garage';
 export const up: Record<UpId, number> = { engine: 0, grip: 0, plating: 0, vest: 0 };
 export let contractsDone = 0;
+/** Looks Mari's crew does: underglow neon (bought once, colour free to change after). */
+export const look = { glowOwned: false, glow: '' };
+export const PAINT_PRICE = 300, GLOW_PRICE = 500;
+export const SHOP_PAINTS = ['#c0392b', '#2e86de', '#27ae60', '#f39c12', '#8e44ad', '#ecf0f1', '#1b1d21', '#e84393', '#f1c40f', '#16a085'];
+export const NEONS = ['#ff2bd6', '#28e0ff', '#7dff3a', '#ffb627', '#9b5bff', '#ff3b3b'];
 
 export function loadGarage() {
   try {
     const g = JSON.parse(localStorage.getItem(KEY) || 'null');
-    if (g) { for (const u of UPGRADES) up[u.id] = Math.min(u.prices.length, g.up?.[u.id] | 0); S.cash = Math.max(0, +g.cash || 0); S.best = Math.max(S.best, S.cash); contractsDone = g.contracts | 0; for (const i of g.guns || []) if (guns[i]) owned.add(i); }
+    if (g) { for (const u of UPGRADES) up[u.id] = Math.min(u.prices.length, g.up?.[u.id] | 0); S.cash = Math.max(0, +g.cash || 0); S.best = Math.max(S.best, S.cash); contractsDone = g.contracts | 0; look.glowOwned = !!g.look?.glowOwned; look.glow = look.glowOwned && NEONS.includes(g.look?.glow) ? g.look.glow : ''; for (const i of g.guns || []) if (guns[i]) owned.add(i); }
   } catch (e) { /* storage blocked */ }
 }
 export function saveGarage() {
-  try { localStorage.setItem(KEY, JSON.stringify({ up, cash: S.cash, contracts: contractsDone, guns: [...owned] })); } catch (e) { /* storage blocked */ }
+  try { localStorage.setItem(KEY, JSON.stringify({ up, cash: S.cash, contracts: contractsDone, guns: [...owned], look })); } catch (e) { /* storage blocked */ }
 }
 export function countContract() { contractsDone++; saveGarage(); }
 
@@ -52,6 +57,22 @@ export function buyGun(i: number): string {
 export function buyAmmo(start: number[]): string {
   if (S.cash < AMMO_PRICE) return `Need $${AMMO_PRICE - S.cash} more for ammo`;
   S.cash -= AMMO_PRICE; S.ammo = S.ammo.map((a, i) => Math.max(a, start[i] || 0)); saveGarage(); return 'Ammo topped up';
+}
+
+/** A fresh coat in the colour Jo picks, on whatever she's driving. */
+export function paintCar(color: string): string {
+  const c = S.player.inCar; if (!c) return 'Drive a car into the bay to paint it';
+  if (c.color === color) return 'It is already that colour';
+  if (S.cash < PAINT_PRICE) return `Need $${PAINT_PRICE - S.cash} more for a paint job`;
+  S.cash -= PAINT_PRICE; c.color = color; saveGarage(); return 'Fresh paint. Looking sharp';
+}
+/** Underglow: $500 the first time, then any colour (or off) for free. */
+export function setGlow(color: string): string {
+  if (!look.glowOwned) {
+    if (S.cash < GLOW_PRICE) return `Need $${GLOW_PRICE - S.cash} more for underglow`;
+    S.cash -= GLOW_PRICE; look.glowOwned = true; look.glow = color; saveGarage(); return 'Underglow fitted. Every car you drive gets it';
+  }
+  look.glow = color; saveGarage(); return color ? 'Underglow colour changed' : 'Underglow off';
 }
 
 // what the upgrades do (used by drive(), hurtCar() and police gunfire)
