@@ -4,6 +4,7 @@
 import { S } from '../state';
 import { nodes, nearestNode, route } from '../world/roadgraph';
 import { ride } from '../vehicles/train';
+import { trialGoal } from '../missions/trials';
 
 const NEAR = 160, REDO = 2, OFF_ROUTE = 140;
 /** pts: the route as world points from Jo to the target; miles: how far along the roads. */
@@ -11,7 +12,7 @@ export const gps = { pts: [] as { x: number; y: number }[], miles: 0, target: nu
 let at = 0, key = '';
 
 /** Where the route goes: the job's marker first, then the map pin. */
-export function gpsTarget() { return S.job || S.wp || null; }
+export function gpsTarget() { return trialGoal() || S.job || S.wp || null; }
 
 const segDist = (p: { x: number; y: number }, a: { x: number; y: number }, b: { x: number; y: number }) => {
   const dx = b.x - a.x, dy = b.y - a.y, l = dx * dx + dy * dy, t = l ? Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / l)) : 0;
@@ -25,7 +26,7 @@ function offRoute() {
 }
 
 function rebuild(t: { x: number; y: number }) {
-  const p = S.player, from = nearestNode(p.x, p.y, p.layer || 0), to = nearestNode(t.x, t.y, 0);
+  const p = S.player, from = nearestNode(p.x, p.y, p.layer || 0), to = nearestNode(t.x, t.y, (t as any).layer || 0);
   const ids = route(from, to), pts = ids.map(i => ({ x: nodes[i].x, y: nodes[i].y }));
   // trim a first node that is behind Jo, and a last one past the target
   if (pts.length > 1 && Math.hypot(pts[1].x - p.x, pts[1].y - p.y) < Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y)) pts.shift();

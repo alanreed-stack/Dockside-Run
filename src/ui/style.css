@@ -93,3 +93,6 @@ body.big #toast{font-size:38px}body.big #talk{font-size:21px;width:min(760px,94v
 #drift{position:fixed;left:50%;top:20%;transform:translateX(-50%);font-size:26px;font-weight:800;color:#ffd84a;text-shadow:0 2px 8px #000;pointer-events:none;z-index:2;letter-spacing:.04em}
 #drift[hidden]{display:none}
 #drift b{color:#ff8a3d;margin-right:6px}#drift i{font-style:normal;color:#7df9ff;margin-left:6px}
+#trial{position:fixed;left:50%;top:12%;transform:translateX(-50%);font-size:22px;font-weight:700;color:#e9fbff;text-shadow:0 2px 8px #000;pointer-events:none;z-index:2;white-space:nowrap}
+#trial[hidden]{display:none}
+#trial b{color:#36e3ff;font-size:28px;font-variant-numeric:tabular-nums}#trial span{opacity:.85;margin:0 6px}#trial i{font-style:normal;color:#ffd84a;font-size:17px}#trial small{opacity:.7;font-size:14px;margin-left:6px}

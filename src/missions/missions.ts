@@ -4,6 +4,7 @@
 //   fare    - drive a passenger; the tip shrinks with every bump
 //   race    - hit a line of checkpoints before the clock runs out
 //   repo    - collect a car whose owner stopped paying; the neighbours call the cops
+import { trialOn } from './trials';
 import { progress } from './challenges';
 import { startRivals, updateRivals, finishRace, clearRivals, place, ordinal } from './rivals';
 import { feedEvent } from '../ui/feed';
@@ -174,7 +175,7 @@ let lastHit = 0;
 export function updateMissions(dt: number) {
   const { player } = S, m: Mission = S.mission;
   if (!m) {
-    if (player.layer !== 0) return;
+    if (player.layer !== 0 || trialOn()) return;
     // an offer only triggers after the player has been away from it, so finishing a chapter at the
     // garage doesn't start the next one on the spot
     for (const o of S.offers) if (!o.armed) { if (dist(player, o) > 70) o.armed = true; }
