@@ -13,6 +13,7 @@ import { KIND_COLOR } from '../missions/missions';
 import { searchRadius } from '../police/police';
 import { colorblind, KIND_LETTER } from './access';
 import { RX, RY0, RY1, STATIONS } from '../world/rail';
+import { tickGps, drawGps } from './gps';
 
 let mm: CanvasRenderingContext2D;
 const VIEW = 1800; // world units across the map
@@ -42,6 +43,9 @@ export function drawMinimap(a: number) {
   // the police search ring, around where they last saw the player
   if (S.heat > 0 && S.seen) { mm.strokeStyle = S.searching ? '#ff4d42' : '#ff4d4255'; mm.fillStyle = '#ff4d4222'; mm.lineWidth = 1.5; mm.beginPath(); mm.arc(X(S.seen.x), Y(S.seen.y), searchRadius() * s, 0, 7); mm.fill(); mm.stroke(); }
   if (S.heli) md(S.heli, '#ffd36b', 3);
+  // the GPS route to the job or the map pin, in that marker's colour
+  tickGps(performance.now() / 1000);
+  drawGps(mm, X, Y, job ? (S.mission ? KIND_COLOR[S.mission.kind as keyof typeof KIND_COLOR] : '#ffc247') : '#ff5ad1');
   const [gx, gy, gw, gh] = zone('garage').rect;
   md({ x: gx + gw / 2, y: gy + gh / 2 }, '#3ddc91', 3, true); crates.forEach(c => c.wait <= 0 && md(c, c.kind === 'health' ? '#ff8fb0' : '#9fd4ff', 2));
   // golden peaches close by show as small gold dots (only nearby ones, so it's still a hunt)
