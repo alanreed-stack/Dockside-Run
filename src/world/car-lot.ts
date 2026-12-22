@@ -57,7 +57,7 @@ export function buildCarLot() {
 /** The kept cars, parked on their spots (called when a round starts). */
 export function lotCars(): Car[] {
   if (!built) return [];
-  return slots.map((s, i) => kept[i] ? mkCar(s.x, s.y, s.a, kept[i]!.color, 'parked', kept[i]!.kind) : null).filter(Boolean) as Car[];
+  return slots.map((s, i) => kept[i] ? { ...mkCar(s.x, s.y, s.a, kept[i]!.color, 'parked', kept[i]!.kind), own: true } : null).filter(Boolean) as Car[];
 }
 
 const slotAt = (x: number, y: number) => slots.findIndex(s => Math.hypot(s.x - x, s.y - y) < 16);

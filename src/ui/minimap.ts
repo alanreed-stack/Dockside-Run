@@ -15,6 +15,7 @@ import { colorblind, KIND_LETTER } from './access';
 import { RX, RY0, RY1, STATIONS } from '../world/rail';
 import { tickGps, drawGps } from './gps';
 import { courses, trialOn, trialGoal } from '../missions/trials';
+import { yard, exportTarget } from '../missions/exports';
 
 let mm: CanvasRenderingContext2D;
 const VIEW = 1800; // world units across the map
@@ -46,7 +47,7 @@ export function drawMinimap(a: number) {
   if (S.heli) md(S.heli, '#ffd36b', 3);
   // the GPS route to the job or the map pin, in that marker's colour
   tickGps(performance.now() / 1000);
-  drawGps(mm, X, Y, trialGoal() ? '#36e3ff' : job ? (S.mission ? KIND_COLOR[S.mission.kind as keyof typeof KIND_COLOR] : '#ffc247') : '#ff5ad1');
+  drawGps(mm, X, Y, trialGoal() ? '#36e3ff' : !job && !S.wp && exportTarget() ? '#ff8a2a' : job ? (S.mission ? KIND_COLOR[S.mission.kind as keyof typeof KIND_COLOR] : '#ffc247') : '#ff5ad1');
   const [gx, gy, gw, gh] = zone('garage').rect;
   md({ x: gx + gw / 2, y: gy + gh / 2 }, '#3ddc91', 3, true); crates.forEach(c => c.wait <= 0 && md(c, c.kind === 'health' ? '#ff8fb0' : '#9fd4ff', 2));
   // golden peaches close by show as small gold dots (only nearby ones, so it's still a hunt)
@@ -59,6 +60,8 @@ export function drawMinimap(a: number) {
   for (const s of lotSlots) { mm.fillStyle = '#ffc24788'; mm.fillRect(X(s.x) - 1.5, Y(s.y) - 1.5, 3, 3); } // Jo's parking spots
   // time-trial flags: a little checkered square; the next checkpoint during a run
   if (!trialOn()) for (const co of courses) { const x = X(co.start.x), y = Y(co.start.y); if (x < -4 || y < -4 || x > 154 || y > 154) continue; for (let i = 0; i < 4; i++) { mm.fillStyle = (i === 0 || i === 3) ? '#fff' : '#111'; mm.fillRect(x - 4 + (i & 1) * 4, y - 4 + (i >> 1) * 4, 4, 4); } }
+  // the export yard: an orange box with a dark middle, kept on the edge of the map
+  { const x = Math.max(5, Math.min(145, X(yard.x))), y = Math.max(5, Math.min(145, Y(yard.y))); mm.fillStyle = '#ff8a2a'; mm.fillRect(x - 4, y - 4, 8, 8); mm.fillStyle = '#16242a'; mm.fillRect(x - 2, y - 2, 4, 4); }
   { const tg = trialGoal(); if (tg) md(tg, '#36e3ff', 4.5, true); }
   { const g = encounterTarget(); if (g) md(g, '#2f8cff', 3.5, true); } // a street encounter
   // stunt ramps: a small arrow pointing the way to hit them, dimmed once cleared

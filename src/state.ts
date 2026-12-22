@@ -2,6 +2,7 @@
 export interface Car {
   x: number; y: number; a: number; v: number; vx: number; vy: number;
   color: string; type: string; hit: number;
+  own?: boolean;   // Jo's own car (the one she starts in, or one kept at Big Clutch): never on the export list
   hp?: number; gone?: number; cool?: number; stuck?: number; slow?: number;
   layer?: number;  // 0 ground, 1 highway deck
   nav?: Nav;       // AI traffic: where on the road graph it is

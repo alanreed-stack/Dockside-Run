@@ -17,6 +17,7 @@ import { buildPeaches } from './peaches';
 import { buildStunts } from './stunts';
 import { buildCourses, loadTrials } from '../missions/trials';
 import { initTrialView } from './trial-view';
+import { buildYard, loadExports } from '../missions/exports';
 import { buildBodyShops } from './body-shops';
 import { buildProperties } from './properties';
 import { buildCarLot } from './car-lot';
@@ -35,5 +36,5 @@ export function buildCity() {
   buildTrafficLights();
   planEvents();
   buildPeaches(); buildStunts(); buildBodyShops(); buildProperties(); buildCarLot();
-  buildCourses(); loadTrials(); initTrialView();
+  buildCourses(); loadTrials(); initTrialView(); buildYard(); loadExports();
 }

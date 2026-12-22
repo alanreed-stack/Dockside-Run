@@ -3,6 +3,7 @@
 import { found, PEACH_COUNT } from '../world/peaches';
 import { owned as propsOwned, props, income } from '../world/properties';
 import { dailyLines } from '../missions/challenges';
+import { exportLines, yard } from '../missions/exports';
 import { S } from '../state';
 import { $ } from '../config';
 import { nodes, edges } from '../world/roadgraph';
@@ -89,6 +90,9 @@ function render(full: boolean) {
       const b = el('button', `${name} · ${Math.round(dist(S.player, o) / 10)} m`, 'row'); b.style.borderLeft = `5px solid ${KIND_COLOR[o.kind as keyof typeof KIND_COLOR]}`;
       b.onclick = () => { S.wp = { x: o.x, y: o.y }; toast('Pinned on your map'); }; body.append(b);
     }
+    // Mari's export list, with a button that pins the yard
+    body.append(el('h4', "Mari's export list"), el('p', exportLines().join(' · ') + '. Bring one to the Dockside Exports yard (orange box on the map) and stop in it.', 'hint'));
+    { const y = el('button', 'Pin the export yard', 'row'); y.onclick = () => { S.wp = { x: yard.x, y: yard.y }; toast('Pinned on your map'); }; body.append(y); }
   } else if (t === 'Contacts') {
     const have = ['Mari', ...crew(S.story)];
     for (const who of Object.keys(FAVOURS)) {
