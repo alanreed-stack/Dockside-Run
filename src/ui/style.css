@@ -90,3 +90,6 @@ body.big #toast{font-size:38px}body.big #talk{font-size:21px;width:min(760px,94v
 #shop .seg button.sw{width:22px;height:22px;min-width:0;padding:0;border-radius:50%;border:2px solid #0006;font-size:9px}
 #shop .seg button.sw.on{outline:2px solid #fff;outline-offset:1px}
 #shop .seg button.sw:not([data-c=""]){color:transparent}
+#drift{position:fixed;left:50%;top:20%;transform:translateX(-50%);font-size:26px;font-weight:800;color:#ffd84a;text-shadow:0 2px 8px #000;pointer-events:none;z-index:2;letter-spacing:.04em}
+#drift[hidden]{display:none}
+#drift b{color:#ff8a3d;margin-right:6px}#drift i{font-style:normal;color:#7df9ff;margin-left:6px}

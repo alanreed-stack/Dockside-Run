@@ -21,6 +21,7 @@ import { tickBodyShops } from './world/body-shops';
 import { tickProperties } from './world/properties';
 import { tickCarLot, lotCars } from './world/car-lot';
 import { tickChallenges, loadDaily } from './missions/challenges';
+import { tickDrift } from './missions/drift';
 import { tickEncounters, resetEncounters } from './missions/encounters';
 
 /** The street right outside the respray garage, the Southside home base. */
@@ -73,5 +74,5 @@ export function update(dt: number) {
   updateTraffic(dt, inCar);
   updatePeds(dt, inCar); tickEvents(dt);
   if (updatePolice(dt, inCar)) { restart(); return; }
-  updateMissions(dt); checkPeaches(); tickDrops(dt); tickBodyShops(dt); tickProperties(dt); tickCarLot(dt); tickChallenges(dt); tickEncounters(dt); tickSave(dt);
+  updateMissions(dt); checkPeaches(); tickDrops(dt); tickBodyShops(dt); tickProperties(dt); tickCarLot(dt); tickChallenges(dt); tickDrift(dt); tickEncounters(dt); tickSave(dt);
 }

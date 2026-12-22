@@ -6,7 +6,7 @@ import { earn } from './jobs';
 import { toast } from '../ui/hud';
 import { beep } from '../audio/sound';
 
-export type Kind = 'jump' | 'thief' | 'help' | 'race' | 'win' | 'job' | 'peach' | 'speed' | 'respray' | 'drive';
+export type Kind = 'jump' | 'thief' | 'help' | 'race' | 'win' | 'job' | 'peach' | 'speed' | 'respray' | 'drive' | 'drift';
 /** [kind, goal, text, pay]: the text has {n} for the goal. */
 const POOL: [Kind, number, string, number][] = [
   ['jump', 1, 'Land a stunt jump', 300], ['jump', 3, 'Land {n} stunt jumps', 700],
@@ -14,7 +14,7 @@ const POOL: [Kind, number, string, number][] = [
   ['race', 2, 'Finish {n} street races', 500], ['win', 1, 'Win a street race', 600],
   ['job', 3, 'Finish {n} side jobs', 600], ['peach', 1, 'Find a golden peach', 400],
   ['speed', 100, 'Hit {n} mph', 300], ['respray', 1, 'Get a Fresh Coat paint job', 250],
-  ['drive', 3, 'Drive {n} miles', 450],
+  ['drive', 3, 'Drive {n} miles', 450], ['drift', 500, 'Bank a {n}-point drift', 400],
 ];
 const KEY = 'dockside-daily';
 export interface Challenge { kind: Kind; goal: number; text: string; pay: number; have: number; done: boolean }
@@ -52,7 +52,7 @@ export function progress(kind: Kind, n = 1) {
   let changed = false;
   for (const c of daily.list) {
     if (c.done || c.kind !== kind) continue;
-    const before = c.have; c.have = kind === 'speed' ? Math.max(c.have, n) : Math.round((c.have + n) * 100) / 100; if (c.have === before) continue;
+    const before = c.have; c.have = kind === 'speed' || kind === 'drift' ? Math.max(c.have, n) : Math.round((c.have + n) * 100) / 100; if (c.have === before) continue;
     changed = true;
     if (c.have >= c.goal) { c.done = true; c.have = c.goal; earn(c.pay); toast(`Daily challenge done: ${c.text}! +$${c.pay}`); beep(990, .08); setTimeout(() => beep(1320, .1), 140); }
   }

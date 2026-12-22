@@ -13,6 +13,7 @@ import { initWeather } from './core/weather';
 import { initSettingsMenu } from './ui/settings-menu';
 import { initShopMenu, tickShop } from './ui/shop-menu';
 import { initSpeedo, tickSpeedo } from './ui/speedo';
+import { initDrift, drift } from './missions/drift';
 import { drops, dropCash } from './world/dropped-cash';
 import { initWardrobe, tickWardrobe, change as changeOutfit } from './ui/wardrobe';
 import { tickLocker, room as lockerRoom } from './world/locker-room';
@@ -96,7 +97,7 @@ async function start() {
   initDaylight();
   initWeather();
   initReflections();
-  initAccess(); initSettingsMenu(); initShopMenu(); initWardrobe(me); initSpeedo(); initPause(); initPhone();
+  initAccess(); initSettingsMenu(); initShopMenu(); initWardrobe(me); initSpeedo(); initDrift(); initPause(); initPhone();
   initTyres();
   addSoundButton();
   initCombatView(me); initDamageView(); initHeliView();
@@ -120,5 +121,5 @@ async function start() {
   requestAnimationFrame(loop);
 
   // Hooks for automated tests (only with ?test in the URL): game state, held keys, and a fixed-step update.
-  if (new URLSearchParams(location.search).has('test')) Object.assign(window, { __dockside: S, __docksideKeys: keys, __docksideStep: (dt: number) => { update(dt); tickTalk(dt); }, __docksideDrops: { drops, dropCash }, __docksideLocker: { room: lockerRoom, outfit: joOutfit, change: changeOutfit, mesh: me }, __docksideNav: { nodes, edges, route, nearestNode, heightAt }, __docksideRefresh: refreshOffers, __docksideSolid: solid, __docksideTryMove: tryMove, __docksideRenderer: renderer, __docksideScene: scene, __docksidePeach: peachDoor, __docksidePeachLot: peachLot, __docksideBenches: benchSpots, __docksideEvents: { truckSpots, billboardSpots, gameState }, __docksideRail: { STATIONS, trains, ride }, __docksidePhoto: lastPhoto, __docksidePeaches: { peaches, found }, __docksideStunts: { kickers, cleared: stuntsCleared }, __docksideJo: joMove, __docksideShops: { shops, state: bodyShopState }, __docksideEnc: { enc, startEncounter }, __docksideLot: { slots, kept, state: lotState }, __docksideGlow: { look, info: glowInfo }, __docksideDaily: { daily, progress, loadDaily }, __docksideProps: { props, owned: propsOwned, state: propState, useProperty }, __docksideArms: { guns, owned, select, smokes, smokeBlocks } });
+  if (new URLSearchParams(location.search).has('test')) Object.assign(window, { __dockside: S, __docksideKeys: keys, __docksideStep: (dt: number) => { update(dt); tickTalk(dt); }, __docksideDrops: { drops, dropCash }, __docksideLocker: { room: lockerRoom, outfit: joOutfit, change: changeOutfit, mesh: me }, __docksideNav: { nodes, edges, route, nearestNode, heightAt }, __docksideRefresh: refreshOffers, __docksideSolid: solid, __docksideTryMove: tryMove, __docksideRenderer: renderer, __docksideScene: scene, __docksidePeach: peachDoor, __docksidePeachLot: peachLot, __docksideBenches: benchSpots, __docksideEvents: { truckSpots, billboardSpots, gameState }, __docksideRail: { STATIONS, trains, ride }, __docksidePhoto: lastPhoto, __docksidePeaches: { peaches, found }, __docksideStunts: { kickers, cleared: stuntsCleared }, __docksideJo: joMove, __docksideShops: { shops, state: bodyShopState }, __docksideEnc: { enc, startEncounter }, __docksideLot: { slots, kept, state: lotState }, __docksideGlow: { look, info: glowInfo }, __docksideDrift: drift, __docksideDaily: { daily, progress, loadDaily }, __docksideProps: { props, owned: propsOwned, state: propState, useProperty }, __docksideArms: { guns, owned, select, smokes, smokeBlocks } });
 }
